@@ -4,6 +4,7 @@ import { Books } from '../_model/books';
 import { BooksService } from '../_service/books.service';
 
 @Component({
+  standalone: false,
   selector: 'app-create-book',
   templateUrl: './create-book.component.html',
   styleUrls: ['./create-book.component.css']

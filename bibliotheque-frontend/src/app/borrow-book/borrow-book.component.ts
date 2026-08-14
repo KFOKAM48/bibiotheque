@@ -6,6 +6,7 @@ import { BorrowService } from '../_service/borrow.service';
 import { UserAuthService } from '../_service/user-auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-borrow-book',
   templateUrl: './borrow-book.component.html',
   styleUrls: ['./borrow-book.component.css']
@@ -20,9 +21,10 @@ export class BorrowBookComponent implements OnInit {
     private borrowService: BorrowService,
   ) { }
 
-  userId = this.userAuthService.getUserId();
+  userId!: number;
 
   ngOnInit(): void {
+    this.userId = this.userAuthService.getUserId();
     this.getBooks();
   }
 

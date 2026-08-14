@@ -5,6 +5,7 @@ import { Books } from '../_model/books';
 import { BooksService } from '../_service/books.service';
 
 @Component({
+  standalone: false,
   selector: 'app-update-book',
   templateUrl: './update-book.component.html',
   styleUrls: ['./update-book.component.css']

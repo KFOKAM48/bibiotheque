@@ -7,6 +7,7 @@ import { BorrowService } from '../_service/borrow.service';
 import { UserAuthService } from '../_service/user-auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-return-book',
   templateUrl: './return-book.component.html',
   styleUrls: ['./return-book.component.css']
@@ -22,9 +23,10 @@ export class ReturnBookComponent implements OnInit {
     private userAuthService: UserAuthService
   ) { }
 
-  userId = this.userAuthService.getUserId();
+  userId!: number;
 
   ngOnInit(): void {
+    this.userId = this.userAuthService.getUserId();
     this.getBooks();
     this.getBooksByUser();
   }
