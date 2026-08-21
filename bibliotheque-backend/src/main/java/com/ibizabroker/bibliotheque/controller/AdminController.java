@@ -1,6 +1,8 @@
 package com.ibizabroker.bibliotheque.controller;
 
+import com.ibizabroker.bibliotheque.dao.RoleRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.entity.Role;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +11,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @CrossOrigin("http://localhost:4200/")
 @RestController
@@ -20,22 +24,28 @@ public class AdminController {
     private UsersRepository usersRepository;
 
     @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @PreAuthorize("hasRole('Admin')")
     @PostMapping("/users")
-//    @PreAuthorize("hasRole('Admin')")
     public Users addUserByAdmin(@RequestBody Users user) {
-//        Role role = new Role();
-////        role.setRoleName(UserConstant.DEFAULT_ROLE);
-//        role.setRoleName(role.getRoleName());
-//        Set<Role> setRole = new HashSet<>();
-//        setRole.add(role);
-//        user.setRole(setRole);
-        String password = user.getPassword();
-        String encryptPassword = passwordEncoder.encode(password);
-        user.setPassword(encryptPassword);
-        usersRepository.save(user);
-        return user;
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole(defaultRole());
+        return usersRepository.save(user);
+    }
+
+    private Set<Role> defaultRole() {
+        Role role = roleRepository.findByRoleName("User").orElseGet(() -> {
+            Role newRole = new Role();
+            newRole.setRoleName("User");
+            return newRole;
+        });
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+        return roles;
     }
 
     @GetMapping("/users")

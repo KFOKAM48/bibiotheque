@@ -6,6 +6,7 @@ import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
+import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
@@ -30,8 +31,10 @@ public class BorrowController {
 
     @PostMapping
     public String borrowBook(@RequestBody Borrow borrow) {
-        Users user = usersRepository.findById(borrow.getUserId()).get();
-        Books book = booksRepository.findById(borrow.getBookId()).get();
+        Users user = usersRepository.findById(borrow.getUserId())
+                .orElseThrow(() -> new NotFoundException("User with id " + borrow.getUserId() + " does not exist."));
+        Books book = booksRepository.findById(borrow.getBookId())
+                .orElseThrow(() -> new NotFoundException("Book with id " + borrow.getBookId() + " does not exist."));
 
         if (book.getNoOfCopies() < 1) {
             return "The book \"" + book.getBookName() + "\" is out of stock!";
@@ -59,8 +62,10 @@ public class BorrowController {
 
     @PutMapping
     public Borrow returnBook(@RequestBody Borrow borrow) {
-        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
-        Books book = booksRepository.findById(borrowBook.getBookId()).get();
+        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId())
+                .orElseThrow(() -> new NotFoundException("Borrow with id " + borrow.getBorrowId() + " does not exist."));
+        Books book = booksRepository.findById(borrowBook.getBookId())
+                .orElseThrow(() -> new NotFoundException("Book with id " + borrowBook.getBookId() + " does not exist."));
 
         book.returnBook();
         booksRepository.save(book);

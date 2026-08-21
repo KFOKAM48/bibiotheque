@@ -1,0 +1,455 @@
+openapi: 3.0.1
+info:
+  title: Bibliotheque API
+  description: >
+    Library Management System (Spring Boot + Spring Security + JWT).
+
+    ## Authentication
+    Call `POST /authenticate` with a username/password to receive a JWT
+    (bearer token) plus the user object. Then send the token on protected
+    requests via the `Authorization: Bearer <token>` header.
+
+    ## Roles
+    Role names in the database must be written as `Admin` (JwtService prefixes
+    `ROLE_`, so `hasRole('Admin')` matches `ROLE_Admin`).
+  version: 0.0.1-SNAPSHOT
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: Login / token issuing
+  - name: Books
+    description: Book management (admin)
+  - name: Users
+    description: User management (admin)
+  - name: Borrow
+    description: Borrowing and returning books
+
+paths:
+  /authenticate:
+    post:
+      tags: [Authentication]
+      summary: Authenticate a user and receive a JWT
+      operationId: authenticate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JwtRequest'
+      responses:
+        '200':
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwtResponse'
+        '401':
+          description: Invalid credentials
+  /admin/books:
+    get:
+      tags: [Books]
+      summary: List all books
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Books'
+        '401':
+          description: Unauthorized
+    post:
+      tags: [Books]
+      summary: Create a book (Admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Books'
+      responses:
+        '200':
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+  /admin/books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Book id
+    get:
+      tags: [Books]
+      summary: Get a book by id (Admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+        '404':
+          description: Book not found
+    put:
+      tags: [Books]
+      summary: Update a book (Admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Books'
+      responses:
+        '200':
+          description: Book updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+        '404':
+          description: Book not found
+    delete:
+      tags: [Books]
+      summary: Delete a book (Admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Book deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    example: true
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+        '404':
+          description: Book not found
+  /admin/users:
+    get:
+      tags: [Users]
+      summary: List all users (Admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Users'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+    post:
+      tags: [Users]
+      summary: Create a user (intended for Admin, currently any authenticated user)
+      description: >
+        Admin only. The caller-supplied `role` is ignored and forced to `User`;
+        the password is BCrypt-encoded before storage.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Users'
+      responses:
+        '200':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '401':
+          description: Unauthorized
+  /admin/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: User id
+    get:
+      tags: [Users]
+      summary: Get a user by id (Admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+        '404':
+          description: User not found
+    put:
+      tags: [Users]
+      summary: Update a user (Admin) - name, username and role
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Users'
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden (requires Admin role)
+        '404':
+          description: User not found
+  /borrow:
+    post:
+      tags: [Borrow]
+      summary: Borrow a book (public - no authentication required)
+      description: >
+        Decrements the book copy count (fails with a message if out of stock),
+        sets `issueDate` to now and `dueDate` to +7 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Borrow'
+      responses:
+        '200':
+          description: Borrowed (message string) or out-of-stock message
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: 'John has borrowed one copy of "The Hobbit"!'
+    get:
+      tags: [Borrow]
+      summary: List all borrows (public)
+      responses:
+        '200':
+          description: List of borrows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+    put:
+      tags: [Borrow]
+      summary: Return a book (public - no authentication required)
+      description: >
+        Increments the book copy count and sets `returnDate` to now. The request
+        body only needs the `borrowId`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Borrow'
+      responses:
+        '200':
+          description: Borrow updated with return date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Borrow'
+  /borrow/user/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: User id
+    get:
+      tags: [Borrow]
+      summary: Borrow history of a user (public)
+      responses:
+        '200':
+          description: List of borrows for the user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+  /borrow/book/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Book id
+    get:
+      tags: [Borrow]
+      summary: Borrow history of a book (public)
+      responses:
+        '200':
+          description: List of borrows for the book
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT obtained from POST /authenticate
+  schemas:
+    Books:
+      type: object
+      properties:
+        bookId:
+          type: integer
+          format: int32
+          example: 1
+        bookName:
+          type: string
+          example: The Hobbit
+        bookAuthor:
+          type: string
+          example: J.R.R. Tolkien
+        bookGenre:
+          type: string
+          example: Fantasy
+        noOfCopies:
+          type: integer
+          format: int32
+          example: 5
+    Borrow:
+      type: object
+      properties:
+        borrowId:
+          type: integer
+          format: int32
+          example: 1
+        bookId:
+          type: integer
+          format: int32
+          example: 1
+        userId:
+          type: integer
+          format: int32
+          example: 1
+        issueDate:
+          type: string
+          format: date
+          description: dd-MM-yyyy
+          example: 14-08-2026
+        returnDate:
+          type: string
+          format: date
+          nullable: true
+          description: dd-MM-yyyy
+          example: 21-08-2026
+        dueDate:
+          type: string
+          format: date
+          description: dd-MM-yyyy
+          example: 21-08-2026
+    Role:
+      type: object
+      properties:
+        roleId:
+          type: integer
+          format: int32
+          example: 1
+        roleName:
+          type: string
+          example: Admin
+    Users:
+      type: object
+      properties:
+        userId:
+          type: integer
+          format: int32
+          example: 1
+        username:
+          type: string
+          example: jdoe
+        name:
+          type: string
+          example: John Doe
+        password:
+          type: string
+          format: password
+          description: Sent when creating a user; BCrypt hash is returned in responses
+        role:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    JwtRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: jdoe
+        password:
+          type: string
+          format: password
+          example: secret
+    JwtResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/Users'
+        jwtToken:
+          type: string
+          example: eyJhbGciOiJIUzUxMiJ9...
