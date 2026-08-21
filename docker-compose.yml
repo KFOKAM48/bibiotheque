@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: bibliotheque
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mysql}
+    ports:
+      - "5433:5432"        # porte 5433 de ta machine → porte 5432 du conteneur (5432 est déjà pris !)
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:                      # le « réveil » de la base
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+ 
+  backend:
+    build: ./bibliotheque-backend
+    environment:
+      # Ces variables SURCHARGENT application.properties sans y toucher (contrainte de l'épreuve)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bibliotheque
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-mysql}
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy    # on ne démarre qu'une fois la base VRAIMENT prête
+ 
+  frontend:
+    build: ./bibliotheque-frontend
+    ports:
+      - "4200:80"                     # ta machine :4200 → nginx du conteneur :80
+    depends_on:
+      - backend
+ 
+volumes:
+  db-data:
