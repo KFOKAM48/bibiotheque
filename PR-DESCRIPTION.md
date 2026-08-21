@@ -23,7 +23,18 @@ Ajout du module Réservation à la bibliothèque. Un adhérent peut réserver un
 | GET | `/api/reservations/expirees` | Lister les expirées (bonus) (200) |
 
 ## Captures Swagger
-> 📸 **À insérer** : capture d'écran de Swagger UI montrant les 6 endpoints avec leurs codes de retour.
+> 📸 Les captures Swagger UI sont dans `captures-seance2/` :
+
+| # | Capture | Description |
+|---|---------|-------------|
+| 01 | `01-swagger-vue-ensemble.png` | Vue d'ensemble Swagger UI |
+| 02 | `02-swagger-reservation-endpoints.png` | Liste des endpoints réservation |
+| 03 | `03-swagger-post-creer.png` | POST /api/reservations — Créer |
+| 04 | `04-swagger-get-lister.png` | GET /api/reservations — Lister |
+| 05 | `05-swagger-patch-annuler.png` | PATCH /api/reservations/{id}/annuler |
+| 06 | `06-swagger-authenticate.png` | POST /authenticate — Authentification |
+
+> Les tests détaillés (20/20) sont documentés dans `captures-seance2/TESTS-RESERVATION.md`.
 
 ## Règles de gestion
 
