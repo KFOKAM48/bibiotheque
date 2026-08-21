@@ -1,0 +1,13 @@
+package com.ibizabroker.bibliotheque.dto;
+
+public class ReservationRequestDTO {
+    private Integer livreId;
+    private Integer adherentId;
+
+    // Getters et Setters
+    public Integer getLivreId() { return livreId; }
+    public void setLivreId(Integer livreId) { this.livreId = livreId; }
+
+    public Integer getAdherentId() { return adherentId; }
+    public void setAdherentId(Integer adherentId) { this.adherentId = adherentId; }
+}
