@@ -42,7 +42,7 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
-                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/books/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/users","/admin/books/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**","/api/reservations/**").permitAll()
                 .antMatchers(HttpHeaders.ALLOW).permitAll()
                 .anyRequest().authenticated()
                 .and()
