@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: bibliotheque_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bibliotheque
+      POSTGRES_USER: bibliotheque
+      POSTGRES_PASSWORD: bibliotheque
+    ports:
+      - "5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bibliotheque -d bibliotheque"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./bibliotheque-backend
+    container_name: bibliotheque_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bibliotheque
+      SPRING_DATASOURCE_USERNAME: bibliotheque
+      SPRING_DATASOURCE_PASSWORD: bibliotheque
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./bibliotheque-frontend
+      network: host
+    container_name: bibliotheque_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+  adminer:
+    # Interface web pour naviguer dans la base (image déjà présente localement)
+    image: adminer:latest
+    container_name: bibliotheque_adminer
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "8082:8080"
+
+volumes:
+  db_data:
