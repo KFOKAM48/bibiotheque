@@ -15,12 +15,12 @@ votre machine, et suivre le trajet d'une donnée à travers les couches.
 
 Installer et vérifier :
 
-| Outil | Version minimale | Commande de vérification |
-|---|---|---|
-| JDK | 17 | `java -version` |
-| Node.js | 20 | `node -v` |
-| Docker Desktop | à jour, **lancé** | `docker compose version` |
-| IDE | IntelliJ IDEA ou VS Code | — |
+| Outil          | Version minimale         | Commande de vérification |
+|----------------|--------------------------|--------------------------|
+| JDK            | 17                       | `java -version`          |
+| Node.js        | 20                       | `node -v`                |
+| Docker Desktop | à jour, **lancé**        | `docker compose version` |
+| IDE            | IntelliJ IDEA ou VS Code | —                        |
 
 Ne venez pas avec une machine vierge. Une installation ratée le matin même,
 c'est une demi-journée perdue pour vous et pour le groupe.
@@ -77,11 +77,11 @@ vous allez les écrire.
 
 Ce qu'il faut faire tourner ensemble :
 
-| Service | Rôle | Port |
-|---|---|---|
-| `db` | MySQL, schéma `bibliotheque` | 3306 |
-| `backend` | l'API Spring Boot | 8080 |
-| `frontend` | l'interface Angular | 4200 |
+| Service    | Rôle                         | Port   |
+|------------|------------------------------|--------|
+| `db`       | MySQL, schéma `bibliotheque` | 3306   |
+| `backend`  | l'API Spring Boot            | 8080   |
+| `frontend` | l'interface Angular          | 4200   |
 
 Trois difficultés à anticiper, dans cet ordre :
 

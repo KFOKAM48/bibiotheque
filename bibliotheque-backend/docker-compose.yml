@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    container_name: bibliotheque-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bibliotheque_db
+      POSTGRES_USER: bibliotheque
+      POSTGRES_PASSWORD: bibliotheque-pass
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bibliotheque -d bibliotheque_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres-data:
