@@ -44,6 +44,13 @@ public class ReservationController {
         return reservationService.listerReservations(statut, adherentId);
     }
 
+    @Operation(summary = "Lister les réservations expirées")
+    @ApiResponse(responseCode = "200", description = "Liste des réservations au statut EXPIREE")
+    @GetMapping("/expirees")
+    public List<ReservationResponseDTO> listerReservationsExpirees() {
+        return reservationService.listerReservationsExpirees();
+    }
+
     @Operation(summary = "Consulter une réservation")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Réservation trouvée"),

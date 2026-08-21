@@ -13,6 +13,7 @@ import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
 import com.ibizabroker.bibliotheque.exceptions.InvalidRequestException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.Calendar;
@@ -113,6 +114,18 @@ public class ReservationService {
 
     public void supprimer(Integer id) {
         reservationRepository.delete(getOuLeve(id));
+    }
+
+    public List<ReservationResponseDTO> listerReservationsExpirees() {
+        return listerReservations(StatusReservation.EXPIREE, null);
+    }
+
+    @Scheduled(fixedRate = 60_000)
+    public void expirerReservationsPerimees() {
+        List<Reservation> perimees = reservationRepository
+                .findByStatutInAndDateExpirationBefore(STATUTS_ACTIFS, new Date());
+        perimees.forEach(r -> r.setStatut(StatusReservation.EXPIREE));
+        reservationRepository.saveAll(perimees);
     }
 
     private Reservation getOuLeve(Integer id) {
