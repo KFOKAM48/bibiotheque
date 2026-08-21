@@ -146,6 +146,164 @@ Les 5 endpoints apparaissent dans Swagger avec leurs méthodes HTTP, chemins et 
 
 ---
 
+## Données de test initialisées
+
+Le fichier `data.sql` initialise automatiquement la base au démarrage avec :
+
+### 10 Livres
+
+| ID | Titre | Auteur | Genre | Exemplaires | Disponible ? |
+|---|---|---|---|---|---|
+| 1 | Le Petit Prince | Antoine de Saint-Exupéry | Conte | 3 | ✅ Oui |
+| 2 | L'Étranger | Albert Camus | Roman | 0 | ❌ Non (réservable) |
+| 3 | Les Misérables | Victor Hugo | Roman | 2 | ✅ Oui |
+| 4 | Germinal | Émile Zola | Roman | 0 | ❌ Non (réservable) |
+| 5 | Madame Bovary | Gustave Flaubert | Roman | 1 | ✅ Oui |
+| 6 | Le Rouge et le Noir | Stendhal | Roman | 0 | ❌ Non (réservable) |
+| 7 | Notre-Dame de Paris | Victor Hugo | Roman | 4 | ✅ Oui |
+| 8 | Candide | Voltaire | Philosophie | 0 | ❌ Non (réservable) |
+| 9 | Du côté de chez Swann | Marcel Proust | Roman | 2 | ✅ Oui |
+| 10 | La Peste | Albert Camus | Roman | 0 | ❌ Non (réservable) |
+
+> **5 livres réservables** (noOfCopies = 0) : IDs 2, 4, 6, 8, 10
+> **5 livres non réservables** (noOfCopies > 0) : IDs 1, 3, 5, 7, 9
+
+### 3 Utilisateurs de test
+
+| ID | Nom | Identifiant | Mot de passe |
+|---|---|---|---|
+| 1 | Samuel Essino | samuel.essino | password123 |
+| 2 | Jean Dupont | jean.dupont | password123 |
+| 3 | Marie Martin | marie.martin | password123 |
+
+---
+
+## Instructions de test
+
+### Prérequis
+1. Le serveur doit tourner : `cd bibliotheque-backend && mvn spring-boot:run`
+2. La base PostgreSQL doit être accessible sur `localhost:5434/bibliotheque`
+3. Les données sont insérées automatiquement au démarrage via `data.sql`
+
+### Lancer le serveur
+```bash
+cd bibliotheque-backend && mvn spring-boot:run
+```
+
+### Tester avec Swagger UI
+1. Ouvre `http://localhost:8080/swagger-ui.html`
+2. Cherche le groupe **Reservation**
+3. Clique sur chaque endpoint pour le tester directement depuis l'interface
+
+### Tester avec curl (terminal)
+
+#### Test 1 — Créer une réservation (✅ Succès attendu)
+Réserver le livre "L'Étranger" (ID 2, indisponible) pour Samuel Essino (ID 1) :
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 2, "adherentId": 1}'
+```
+**Attendu** : 201 Created avec le statut `EN_ATTENTE`
+
+#### Test 2 — Créer une réservation pour un livre disponible (❌ RG-01)
+Essayer de réserver "Le Petit Prince" (ID 1, disponible) :
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 1, "adherentId": 1}'
+```
+**Attendu** : 409 Conflict — "RG-01 : On ne peut réserver qu'un livre indisponible"
+
+#### Test 3 — Réservation en double (❌ RG-02)
+Réserver à nouveau "L'Étranger" pour Samuel Essino :
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 2, "adherentId": 1}'
+```
+**Attendu** : 409 Conflict — "RG-02 : Un adhérent ne peut avoir qu'une seule réservation active"
+
+#### Test 4 — Dépasser 3 réservations (❌ RG-03)
+Samuel Essino réserve les livres 4, 6 et 8 (encore indisponibles) :
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 4, "adherentId": 1}'
+
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 6, "adherentId": 1}'
+
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 8, "adherentId": 1}'
+```
+Les 3 premières réservations créées (dont celle du Test 1) passent. La 4e est refusée :
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 10, "adherentId": 1}'
+```
+**Attendu** : 409 Conflict — "RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives"
+
+#### Test 5 — Lister les réservations
+```bash
+curl http://localhost:8080/api/reservations
+```
+Filtrer par adhérent :
+```bash
+curl "http://localhost:8080/api/reservations?adherentId=1"
+```
+Filtrer par statut :
+```bash
+curl "http://localhost:8080/api/reservations?statut=EN_ATTENTE"
+```
+**Attendu** : 200 OK avec la liste des réservations
+
+#### Test 6 — Consulter une réservation par ID
+Remplace `{id}` par l'ID d'une réservation existante :
+```bash
+curl http://localhost:8080/api/reservations/{id}
+```
+**Attendu** : 200 OK avec les détails de la réservation
+
+#### Test 7 — Annuler une réservation (✅ Succès attendu)
+Annule la réservation ID 1 (statut EN_ATTENTE) :
+```bash
+curl -X PATCH http://localhost:8080/api/reservations/1/annuler
+```
+**Attendu** : 200 OK avec statut `ANNULEE`
+
+#### Test 8 — Annuler une réservation déjà annulée (❌ RG-06)
+Réessayer d'annuler la même réservation :
+```bash
+curl -X PATCH http://localhost:8080/api/reservations/1/annuler
+```
+**Attendu** : 409 Conflict — "RG-06 : Une réservation ANNULEE ne peut plus changer d'état"
+
+#### Test 9 — Champs manquants (❌ Validation 400)
+```bash
+curl -X POST http://localhost:8080/api/reservations \
+  -H "Content-Type: application/json" \
+  -d '{"livreId": 2}'
+```
+**Attendu** : 400 Bad Request — "Le champ 'adherentId' est obligatoire."
+
+#### Test 10 — ID inexistant (❌ 404)
+```bash
+curl http://localhost:8080/api/reservations/9999
+```
+**Attendu** : 404 Not Found — "Réservation avec l'id 9999 introuvable."
+
+#### Test 11 — Supprimer une réservation
+```bash
+curl -X DELETE http://localhost:8080/api/reservations/1
+```
+**Attendu** : 204 No Content
+
+---
+
 ## Résumé des fichiers créés/modifiés
 
 | Fichier | Action |
@@ -158,5 +316,7 @@ Les 5 endpoints apparaissent dans Swagger avec leurs méthodes HTTP, chemins et 
 | `service/ReservationService.java` | **Créé** |
 | `controller/ReservationController.java` | **Créé** |
 | `exceptions/ConflictException.java` | **Créé** |
+| `resources/data.sql` | **Créé** (10 livres + 3 utilisateurs de test) |
 | `pom.xml` | **Modifié** (ajout springdoc-openapi-ui) |
 | `WebSecurityConfiguration.java` | **Modifié** (ouverture des endpoints réservation + swagger) |
+| `application.properties` | **Modifié** (exécution de data.sql après Hibernate) |
