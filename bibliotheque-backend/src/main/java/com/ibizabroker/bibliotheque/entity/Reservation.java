@@ -22,11 +22,11 @@ public class Reservation {
     @JoinColumn(name = "user_id", nullable = false)
     private Users adherent;
 
-    @Temporal(TemporalType.TIMESTAMP)
+    // Pas de @Temporal : l'annotation est depreciee depuis Hibernate 6, qui
+    // mappe deja java.util.Date en TIMESTAMP par defaut.
     @Column(nullable = false)
     private Date dateReservation;
 
-    @Temporal(TemporalType.TIMESTAMP)
     @Column(nullable = false)
     private Date dateExpiration;
 
