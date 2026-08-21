@@ -1,0 +1,959 @@
+openapi: 3.0.3
+
+# =============================================================================
+# Spécification écrite à la main, à partir des contrôleurs du dépôt.
+#
+# POURQUOI CE FICHIER EXISTE
+# Le projet n'embarque aucune dépendance springdoc/springfox : les URL usuelles
+# (/swagger-ui.html, /v3/api-docs, ...) répondent toutes 404. Or l'épreuve
+# interdit de modifier pom.xml. Cette spécification, servie par un conteneur
+# swagger-ui distinct, donne donc une documentation navigable et testable sans
+# toucher une seule ligne du projet.
+#
+# CONTREPARTIE À CONNAÎTRE
+# Ce fichier ne se met pas à jour tout seul. Contrairement à springdoc, qui
+# lirait les annotations à chaque démarrage, il faut le maintenir à la main
+# quand un contrôleur change. C'est le prix de la contrainte.
+#
+# Chaque route ci-dessous a été relevée dans le code, et les niveaux d'accès
+# proviennent du croisement de WebSecurityConfiguration et des @PreAuthorize.
+# =============================================================================
+
+info:
+  title: Gestion de Bibliothèque — API
+  version: 0.0.1-SNAPSHOT
+  description: |
+    API REST du projet bibliothèque (Spring Boot 2.4.5).
+
+    ## Comptes disponibles
+
+    Mot de passe `admin123` pour tous.
+
+    | Identifiant | Rôle | Rôle dans le scénario de test |
+    |---|---|---|
+    | `admin` | Admin | administration des livres et des utilisateurs |
+    | `a1` | User | **A1**, adhérent réservataire — `adherentId` = 2 |
+    | `a2` | User | **A2**, celui qui saturera son quota (RG-03) — `adherentId` = 3 |
+    | `a3` | User | **A3**, l'emprunteur : il détient L2 à L5 — `adherentId` = 4 |
+
+    ## Livres du scénario de test
+
+    | Réf. | `livreId` | État |
+    |---|---|---|
+    | **L1** | 1 | disponible, 3 exemplaires — le réserver déclenche RG-01 |
+    | **L2** à **L5** | 2, 3, 4, 5 | empruntés par A3 et non rendus — réservables |
+
+servers:
+  - url: http://localhost:8080
+    description: Pile docker compose locale
+
+tags:
+  - name: Authentification
+  - name: Livres
+  - name: Utilisateurs
+  - name: Emprunts
+  - name: Réservations
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Jeton renvoyé par POST /authenticate. Ajouté automatiquement par
+        auth.interceptor.ts côté Angular, et lu ici par JwtRequestFilter.
+
+  schemas:
+
+    Books:
+      type: object
+      properties:
+        bookId:
+          type: integer
+          readOnly: true
+          description: >
+            Attribué par hibernate_sequence, et non par un auto_increment :
+            l'entité déclare GenerationType.AUTO.
+          example: 1
+        bookName:
+          type: string
+          example: L1 — Le Petit Prince
+        bookAuthor:
+          type: string
+          example: Antoine de Saint-Exupéry
+        bookGenre:
+          type: string
+          example: Conte
+        noOfCopies:
+          type: integer
+          description: Décrémenté par un emprunt, incrémenté par un retour.
+          example: 3
+
+    Role:
+      type: object
+      properties:
+        roleId:
+          type: integer
+          readOnly: true
+          example: 1
+        roleName:
+          type: string
+          enum: [Admin, User]
+          example: Admin
+
+    Users:
+      type: object
+      properties:
+        userId:
+          type: integer
+          readOnly: true
+          example: 1
+        username:
+          type: string
+          example: a1
+        name:
+          type: string
+          example: A1 Réservataire principal
+        password:
+          type: string
+          description: >
+            Chiffré en BCrypt par AdminController avant enregistrement.
+            ATTENTION : le haché est malgré tout renvoyé dans les réponses,
+            l'entité ne masque pas ce champ.
+          example: motdepasse
+        role:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+
+    Borrow:
+      type: object
+      properties:
+        borrowId:
+          type: integer
+          readOnly: true
+          description: >
+            Auto_increment, contrairement à bookId et userId. Le jeu de données
+            de test démarre ce compteur à 100.
+          example: 100
+        bookId:
+          type: integer
+          example: 3
+        userId:
+          type: integer
+          example: 2
+        issueDate:
+          type: string
+          readOnly: true
+          description: Formaté en dd-MM-yyyy par JsonDataSerializer.
+          example: 14-08-2026
+        dueDate:
+          type: string
+          readOnly: true
+          description: Fixée à 7 jours après l'emprunt.
+          example: 21-08-2026
+        returnDate:
+          type: string
+          readOnly: true
+          description: Nulle tant que le livre n'est pas rendu.
+          example: 18-08-2026
+
+    JwtRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          example: admin123
+
+    JwtResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/Users'
+        jwtToken:
+          type: string
+          example: eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhZG1pbiJ9...
+
+    # -------------------------------------------------------------------------
+    # Module Réservation (séance 2)
+    #
+    # Deux schémas distincts, et non l'entité : ReservationRequest décrit ce que
+    # le client a le droit d'envoyer, ReservationResponse ce que le serveur
+    # renvoie. C'est la traduction, en documentation, de la règle « l'entité
+    # Reservation ne sort jamais du service ».
+    # -------------------------------------------------------------------------
+
+    StatutReservation:
+      type: string
+      enum: [EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE]
+      description: >
+        EN_ATTENTE et DISPONIBLE sont les statuts « actifs » : eux seuls
+        comptent pour RG-02 et RG-03, et eux seuls autorisent une annulation
+        (RG-05). ANNULEE, EXPIREE et HONOREE sont définitifs (RG-06).
+      example: EN_ATTENTE
+
+    ReservationRequest:
+      type: object
+      description: >
+        Le corps accepté par POST /api/reservations. Deux champs, pas un de
+        plus : les dates et le statut sont posés par le serveur. Envoyer un
+        dateExpiration n'aurait aucun effet — le champ est simplement ignoré.
+      required: [livreId, adherentId]
+      properties:
+        livreId:
+          type: integer
+          description: bookId d'un livre dont noOfCopies vaut 0 (RG-01).
+          example: 2
+        adherentId:
+          type: integer
+          description: userId de l'adhérent qui réserve.
+          example: 2
+
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          description: >
+            Auto_increment MySQL, distinct de hibernate_sequence qui numérote
+            les livres et les utilisateurs. Le jeu de données de test démarre
+            ce compteur à 100, pour qu'un identifiant de réservation ne puisse
+            pas être confondu avec un livreId ou un adherentId.
+          example: 100
+        livreId:
+          type: integer
+          example: 2
+        livreTitre:
+          type: string
+          example: L2 — L'Étranger
+        adherentId:
+          type: integer
+          example: 2
+        adherentNom:
+          type: string
+          description: >
+            Le nom, et rien d'autre. Contrairement à /admin/users, aucun haché
+            de mot de passe ne transite : c'est tout l'intérêt du DTO.
+          example: A1 Réservataire principal
+        dateReservation:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Horodatage serveur, ISO-8601.
+          example: '2026-08-21T10:32:07.412'
+        dateExpiration:
+          type: string
+          format: date-time
+          readOnly: true
+          description: 'RG-04 : dateReservation + 7 jours.'
+          example: '2026-08-28T10:32:07.412'
+        statut:
+          $ref: '#/components/schemas/StatutReservation'
+
+    ApiError:
+      type: object
+      description: >
+        Corps d'erreur du module Réservation. Un @ResponseStatus seul aurait
+        renvoyé le bon code avec un corps muet (server.error.include-message
+        vaut « never » depuis Spring Boot 2.3) : l'appelant aurait lu « 409 »
+        sans savoir quelle règle il enfreint.
+      properties:
+        horodatage:
+          type: string
+          format: date-time
+          example: '2026-08-21T10:32:07.412'
+        statut:
+          type: integer
+          example: 409
+        erreur:
+          type: string
+          example: Conflict
+        message:
+          type: string
+          example: 'RG-01 : le livre « L1 — Le Petit Prince » est disponible (3 exemplaire(s) en rayon) ; il doit être emprunté, pas réservé.'
+
+paths:
+
+  # ---------------------------------------------------------------------------
+  /authenticate:
+    post:
+      tags: [Authentification]
+      summary: Obtenir un jeton JWT
+      description: >
+        Seule route explicitement ouverte à tous dans WebSecurityConfiguration.
+        Renvoie l'utilisateur complet et son jeton.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JwtRequest'
+      responses:
+        '200':
+          description: Authentification réussie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwtResponse'
+        '401':
+          description: Identifiants invalides
+
+  # ---------------------------------------------------------------------------
+  /admin/books:
+    get:
+      tags: [Livres]
+      summary: Lister tous les livres
+      description: >
+        Aucun @PreAuthorize sur cette méthode : n'importe quel utilisateur
+        authentifié y accède, quel que soit son rôle.
+
+        À noter : WebSecurityConfiguration ouvre "/admin/books/" — avec une
+        barre oblique finale — qui ne correspond à aucune route réelle. Cette
+        règle est donc sans effet, et l'authentification reste requise ici.
+      responses:
+        '200':
+          description: Liste des livres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Books'
+        '401':
+          description: Jeton absent ou invalide (JwtAuthenticationEntryPoint)
+
+    post:
+      tags: [Livres]
+      summary: Créer un livre
+      description: Réservé au rôle Admin (@PreAuthorize).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Books'
+      responses:
+        '200':
+          description: Livre créé, avec son bookId attribué
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '401':
+          description: Jeton absent ou invalide
+        '403':
+          description: Authentifié, mais sans le rôle Admin
+
+  # ---------------------------------------------------------------------------
+  /admin/books/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Livres]
+      summary: Consulter un livre
+      description: Réservé au rôle Admin.
+      responses:
+        '200':
+          description: Le livre demandé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '403':
+          description: Rôle insuffisant
+        '404':
+          description: Aucun livre avec cet identifiant (NotFoundException)
+
+    put:
+      tags: [Livres]
+      summary: Modifier un livre
+      description: Réservé au rôle Admin. Les quatre champs sont écrasés.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Books'
+      responses:
+        '200':
+          description: Livre modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '403':
+          description: Rôle insuffisant
+        '404':
+          description: Aucun livre avec cet identifiant
+
+    delete:
+      tags: [Livres]
+      summary: Supprimer un livre
+      description: >
+        Réservé au rôle Admin. Aucun contrôle des emprunts en cours :
+        un livre emprunté peut être supprimé, laissant des lignes orphelines
+        dans la table borrow.
+      responses:
+        '200':
+          description: Suppression effectuée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                    example: true
+        '403':
+          description: Rôle insuffisant
+        '404':
+          description: Aucun livre avec cet identifiant
+
+  # ---------------------------------------------------------------------------
+  /admin/users:
+    get:
+      tags: [Utilisateurs]
+      summary: Lister les utilisateurs
+      description: Réservé au rôle Admin.
+      responses:
+        '200':
+          description: Liste des utilisateurs, hachés de mots de passe compris
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Users'
+        '403':
+          description: Rôle insuffisant
+
+    post:
+      tags: [Utilisateurs]
+      summary: Créer un utilisateur
+      description: >
+        Le @PreAuthorize("hasRole('Admin')") est COMMENTÉ dans AdminController :
+        tout utilisateur authentifié peut donc créer un compte, y compris avec
+        le rôle Admin. Le mot de passe est chiffré en BCrypt à cet endroit.
+
+        C'est aussi pourquoi le premier administrateur ne peut pas naître de
+        cette route sur une base vide : elle exige déjà un jeton. D'où le
+        service seed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Users'
+      responses:
+        '200':
+          description: Utilisateur créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '401':
+          description: Jeton absent ou invalide
+
+  # ---------------------------------------------------------------------------
+  /admin/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 1
+
+    get:
+      tags: [Utilisateurs]
+      summary: Consulter un utilisateur
+      description: Réservé au rôle Admin.
+      responses:
+        '200':
+          description: L'utilisateur demandé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '403':
+          description: Rôle insuffisant
+        '404':
+          description: Aucun utilisateur avec cet identifiant
+
+    put:
+      tags: [Utilisateurs]
+      summary: Modifier un utilisateur
+      description: >
+        Réservé au rôle Admin. Le mot de passe n'est pas modifiable ici :
+        updateUser ne recopie que name, role et username.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Users'
+      responses:
+        '200':
+          description: Utilisateur modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Users'
+        '403':
+          description: Rôle insuffisant
+        '404':
+          description: Aucun utilisateur avec cet identifiant
+
+  # ---------------------------------------------------------------------------
+  # ATTENTION — Tout ce bloc est PUBLIC.
+  # WebSecurityConfiguration place "/borrow/**" en permitAll, et BorrowController
+  # ne porte aucun @PreAuthorize. Ces routes sont donc accessibles sans le
+  # moindre jeton. Voir la section "défaut relevé" du rapport.
+  # ---------------------------------------------------------------------------
+  /borrow:
+    get:
+      tags: [Emprunts]
+      summary: Lister tous les emprunts
+      description: >
+        PUBLIQUE, sans authentification : expose l'historique d'emprunt de
+        tous les utilisateurs à quiconque atteint le port 8080.
+      security: []
+      responses:
+        '200':
+          description: Tous les emprunts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+
+    post:
+      tags: [Emprunts]
+      summary: Emprunter un livre
+      description: >
+        PUBLIQUE. Le userId provient du corps de la requête et non de
+        l'utilisateur authentifié : n'importe qui peut emprunter au nom de
+        n'importe qui.
+
+        Seule route à écrire dans DEUX tables : UPDATE sur books
+        (noOfCopies décrémenté) puis INSERT dans borrow, le tout sans
+        @Transactional.
+
+        Renvoie du texte brut, pas du JSON. En rupture de stock, répond 200
+        avec un message d'erreur — un code 409 serait attendu.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bookId:
+                  type: integer
+                  example: 3
+                userId:
+                  type: integer
+                  example: 2
+      responses:
+        '200':
+          description: Emprunt enregistré, ou message de rupture de stock
+          content:
+            text/plain:
+              schema:
+                type: string
+              examples:
+                succes:
+                  value: A3 Emprunteur has borrowed one copy of "L4 — Ville cruelle"!
+                rupture:
+                  value: The book "L4 — Ville cruelle" is out of stock!
+        '500':
+          description: >
+            bookId ou userId inexistant. Le code appelle .get() sur un Optional
+            vide au lieu d'un orElseThrow : l'erreur remonte en 500 là où un
+            404 conviendrait.
+
+    put:
+      tags: [Emprunts]
+      summary: Rendre un livre
+      description: >
+        PUBLIQUE. Incrémente noOfCopies et pose la date de retour.
+        Attend un borrowId, non un bookId.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                borrowId:
+                  type: integer
+                  example: 100
+      responses:
+        '200':
+          description: Retour enregistré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Borrow'
+        '500':
+          description: borrowId inexistant
+
+  # ---------------------------------------------------------------------------
+  /borrow/user/{id}:
+    get:
+      tags: [Emprunts]
+      summary: Emprunts d'un utilisateur
+      description: PUBLIQUE.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 2
+      responses:
+        '200':
+          description: Les emprunts de cet utilisateur
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+
+  # ---------------------------------------------------------------------------
+  /borrow/book/{id}:
+    get:
+      tags: [Emprunts]
+      summary: Historique d'un livre
+      description: PUBLIQUE.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 3
+      responses:
+        '200':
+          description: L'historique d'emprunt de ce livre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Borrow'
+
+  # ===========================================================================
+  # MODULE RÉSERVATION — séance 2
+  # ---------------------------------------------------------------------------
+  # Réserver, c'est se mettre en file d'attente sur un livre qu'on ne peut pas
+  # emprunter. Six règles encadrent le module ; chacune est implémentée dans
+  # ReservationService et citée par son numéro dans le message d'erreur.
+  #
+  #   RG-01  On ne réserve qu'un livre indisponible ...... verifierLivreIndisponible
+  #   RG-02  Une seule réservation active par livre ...... verifierAbsenceDeDoublon
+  #   RG-03  Trois réservations actives au maximum ....... verifierPlafondDeReservations
+  #   RG-04  Expiration = réservation + 7 jours .......... creer
+  #   RG-05  On n'annule que depuis un statut actif ...... annuler
+  #   RG-06  Un statut définitif ne change plus .......... StatutReservation.estDefinitif
+  #
+  # Contrairement à /borrow/**, ce bloc n'est PAS public : WebSecurityConfiguration
+  # laisse ces routes sous "anyRequest().authenticated()". Il faut donc un jeton,
+  # obtenu via POST /authenticate puis collé dans « Authorize ».
+  # ===========================================================================
+  /api/reservations:
+    post:
+      tags: [Réservations]
+      summary: Créer une réservation
+      description: >
+        Le client n'envoie que livreId et adherentId. dateReservation,
+        dateExpiration et statut sont déterminés par le serveur.
+
+
+        Ordre des contrôles : champs obligatoires (400), existence du livre et
+        de l'adhérent (404), puis règles de gestion (409). Un identifiant
+        inconnu est donc signalé comme tel avant qu'on ne se prononce sur la
+        disponibilité du livre.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationRequest'
+      responses:
+        '201':
+          description: >
+            Réservation créée, au statut EN_ATTENTE. L'en-tête Location pointe
+            sur la ressource.
+          headers:
+            Location:
+              description: URL de la réservation créée
+              schema:
+                type: string
+                example: http://localhost:8080/api/reservations/100
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          description: >
+            livreId ou adherentId absent. Le message nomme le champ manquant :
+            « Le champ « livreId » est obligatoire. »
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 400
+                erreur: Bad Request
+                message: 'Le champ « livreId » est obligatoire.'
+        '401':
+          description: Jeton absent ou invalide
+        '404':
+          description: Aucun livre, ou aucun adhérent, avec cet identifiant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 404
+                erreur: Not Found
+                message: "Aucun livre avec l'identifiant 987654."
+        '409':
+          description: >
+            Règle de gestion enfreinte. Le message commence par la référence de
+            la règle : RG-01 (livre disponible), RG-02 (doublon actif) ou RG-03
+            (plus de trois réservations actives).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              examples:
+                RG-01:
+                  value:
+                    horodatage: '2026-08-21T10:32:07.412'
+                    statut: 409
+                    erreur: Conflict
+                    message: 'RG-01 : le livre « L1 — Le Petit Prince » est disponible (3 exemplaire(s) en rayon) ; il doit être emprunté, pas réservé.'
+                RG-02:
+                  value:
+                    horodatage: '2026-08-21T10:32:07.412'
+                    statut: 409
+                    erreur: Conflict
+                    message: 'RG-02 : A1 Réservataire principal a déjà une réservation active sur « L2 — L''Étranger ».'
+                RG-03:
+                  value:
+                    horodatage: '2026-08-21T10:32:07.412'
+                    statut: 409
+                    erreur: Conflict
+                    message: 'RG-03 : A2 Quota à saturer a déjà 3 réservations actives ; le maximum est de 3.'
+
+    get:
+      tags: [Réservations]
+      summary: Lister les réservations
+      description: >
+        Les deux filtres sont facultatifs et cumulables. Un adherentId inconnu
+        ne déclenche pas de 404 : un filtre sans résultat renvoie une liste
+        vide, ce qui est la réponse correcte à « montre-moi ses réservations ».
+      parameters:
+        - name: statut
+          in: query
+          required: false
+          description: Filtre par statut. Insensible à la casse.
+          schema:
+            $ref: '#/components/schemas/StatutReservation'
+        - name: adherentId
+          in: query
+          required: false
+          description: Filtre par adhérent (userId).
+          schema:
+            type: integer
+          example: 2
+      responses:
+        '200':
+          description: Les réservations correspondant aux filtres
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          description: >
+            Statut inconnu. Le message liste les valeurs acceptées plutôt que
+            de laisser échouer la conversion d'enum.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 400
+                erreur: Bad Request
+                message: 'Statut « PIZZA » inconnu. Valeurs acceptées : EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE.'
+        '401':
+          description: Jeton absent ou invalide
+
+  # ---------------------------------------------------------------------------
+  /api/reservations/expirees:
+    get:
+      tags: [Réservations]
+      summary: Lister les réservations expirées
+      description: >
+        BONUS. Les réservations au statut EXPIREE.
+
+
+        Le statut n'est pas déduit à l'affichage mais écrit en base par
+        ReservationExpirationScheduler, qui balaie les réservations échues
+        toutes les heures. Sinon une réservation périmée continuerait de peser
+        dans RG-02 et RG-03, et bloquerait l'adhérent.
+
+
+        Chemin littéral déclaré à côté de /{id} : Spring donne toujours la
+        priorité au littéral sur le gabarit, « expirees » n'est donc jamais
+        interprété comme un identifiant.
+      responses:
+        '200':
+          description: Les réservations expirées
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+        '401':
+          description: Jeton absent ou invalide
+
+  # ---------------------------------------------------------------------------
+  /api/reservations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        example: 100
+
+    get:
+      tags: [Réservations]
+      summary: Consulter une réservation
+      responses:
+        '200':
+          description: La réservation demandée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '401':
+          description: Jeton absent ou invalide
+        '404':
+          description: Aucune réservation avec cet identifiant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 404
+                erreur: Not Found
+                message: "Aucune réservation avec l'identifiant 987654."
+
+    delete:
+      tags: [Réservations]
+      summary: Supprimer une réservation
+      description: >
+        Suppression définitive de la ligne, quel que soit son statut. À ne pas
+        confondre avec l'annulation : annuler conserve la trace au statut
+        ANNULEE, supprimer efface.
+      responses:
+        '204':
+          description: Suppression effectuée, sans corps de réponse
+        '401':
+          description: Jeton absent ou invalide
+        '404':
+          description: Aucune réservation avec cet identifiant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 404
+                erreur: Not Found
+                message: "Aucune réservation avec l'identifiant 987654."
+
+  # ---------------------------------------------------------------------------
+  /api/reservations/{id}/annuler:
+    patch:
+      tags: [Réservations]
+      summary: Annuler une réservation
+      description: >
+        Bascule le statut en ANNULEE. PATCH et non PUT : un seul champ change,
+        la ressource n'est pas remplacée.
+
+
+        RG-05 et RG-06 sont les deux faces du même contrôle : on n'annule que
+        depuis EN_ATTENTE ou DISPONIBLE, donc jamais depuis un statut définitif.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+          example: 100
+      responses:
+        '200':
+          description: Réservation annulée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '401':
+          description: Jeton absent ou invalide
+        '404':
+          description: Aucune réservation avec cet identifiant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 404
+                erreur: Not Found
+                message: "Aucune réservation avec l'identifiant 987654."
+        '409':
+          description: 'RG-05 / RG-06 : la réservation est déjà dans un statut définitif.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                horodatage: '2026-08-21T10:32:07.412'
+                statut: 409
+                erreur: Conflict
+                message: 'RG-05 : seule une réservation EN_ATTENTE ou DISPONIBLE peut être annulée ; celle-ci est ANNULEE. RG-06 : un statut définitif ne peut plus changer.'
+
+# Toutes les routes exigent un jeton, sauf celles qui redéfinissent
+# "security: []" ci-dessus.
+security:
+  - bearerAuth: []

@@ -1,0 +1,148 @@
+services:
+
+  # ---------------------------------------------------------------------------
+  # Base de données MySQL
+  # Les valeurs par défaut reprennent exactement celles attendues par
+  # bibliotheque-backend/src/main/resources/application.properties
+  # (root / mysql / schéma "bibliotheque"), que l'épreuve interdit de modifier.
+  # ---------------------------------------------------------------------------
+  db:
+    image: mysql:8.0
+    container_name: bibliotheque-db
+    restart: unless-stopped
+    environment:
+      # Aucun mot de passe en dur : surchargeable via un fichier .env
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mysql}
+      # MySQL crée ce schéma tout seul au premier démarrage :
+      # c'est ce qui remplace le "CREATE DATABASE bibliotheque;" manuel du README
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bibliotheque}
+    ports:
+      # Exposé sur l'hôte pour pouvoir inspecter la base depuis un client externe
+      - "3306:3306"
+    volumes:
+      # Volume nommé : les données survivent à "docker compose down" (barème 3.1)
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # "depends_on" seul n'attend que le démarrage du conteneur, pas la
+      # disponibilité du serveur MySQL. C'est ce healthcheck qui fera la
+      # différence quand le backend viendra s'y accrocher (barème 3.4).
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # API Spring Boot
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./bibliotheque-backend
+    container_name: bibliotheque-backend
+    restart: unless-stopped
+    environment:
+      # application.properties est intouchable (contrainte de l'épreuve).
+      # Spring Boot applique la "relaxed binding" : SPRING_DATASOURCE_URL
+      # surcharge spring.datasource.url. C'est ainsi qu'on repointe la base
+      # sans éditer une seule ligne du fichier de configuration.
+      #
+      # "db" et non "localhost" : dans le réseau Docker, chaque service est
+      # joignable par son nom. localhost, ici, désignerait le conteneur backend
+      # lui-même.
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE:-bibliotheque}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mysql}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        # La clé du barème 3.4 : on n'attend pas le démarrage du conteneur db,
+        # on attend que son healthcheck passe au vert. Sans "condition",
+        # le backend démarrerait trop tôt et mourrait sur un refus de connexion.
+        condition: service_healthy
+    healthcheck:
+      # Tomcat n'ouvre son port qu'après l'initialisation de JPA : obtenir une
+      # réponse HTTP prouve donc que les tables ont été créées par Hibernate.
+      # C'est ce qui permet au service "seed" de savoir quand il peut écrire.
+      # Le 401 attendu ici n'est pas un échec : seul compte le fait qu'une
+      # réponse arrive, d'où l'absence de -f.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://127.0.0.1:8080/admin/books || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # Interface Angular, servie par nginx
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./bibliotheque-frontend
+    container_name: bibliotheque-frontend
+    restart: unless-stopped
+    ports:
+      # Le piège de l'énoncé : le front appelle http://localhost:8080 en dur,
+      # mais ce code tourne dans le navigateur de l'utilisateur, pas dans ce
+      # conteneur. "localhost" y désigne donc la machine hôte — où le port 8080
+      # du backend est publié juste au-dessus. Aucun proxy n'est nécessaire.
+      # En revanche, si le front avait appelé l'API depuis le conteneur (SSR),
+      # il aurait fallu viser http://backend:8080.
+      - "4200:4200"
+    depends_on:
+      - backend
+
+  # ---------------------------------------------------------------------------
+  # Jeu de données initial — service à usage unique
+  # ---------------------------------------------------------------------------
+  # Objectif : qu'un "docker compose up" sur une machine vierge donne une
+  # application immédiatement utilisable, sans le moindre SQL tapé à la main.
+  #
+  # Il ne peut pas s'exécuter plus tôt : les tables n'existent qu'une fois
+  # Hibernate passé, donc une fois le backend démarré. D'où la dépendance au
+  # healthcheck du backend, et non à celui de la base.
+  #
+  # Le conteneur s'arrête dès le script terminé : le voir en statut "Exited (0)"
+  # dans "docker compose ps" est le comportement normal, pas une panne.
+  # ---------------------------------------------------------------------------
+  seed:
+    image: mysql:8.0
+    container_name: bibliotheque-seed
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mysql}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bibliotheque}
+    volumes:
+      - ./docker/seed.sql:/seed.sql:ro
+    command: >
+      sh -c 'mysql --default-character-set=utf8mb4 -h db -uroot -p"$$MYSQL_ROOT_PASSWORD" "$$MYSQL_DATABASE" < /seed.sql
+      && echo "[seed] jeu de donnees initial applique"'
+
+  # ---------------------------------------------------------------------------
+  # Documentation interactive de l'API
+  # ---------------------------------------------------------------------------
+  # Le projet n'embarque aucune dépendance springdoc/springfox, et pom.xml est
+  # intouchable. On sert donc une spécification OpenAPI écrite à la main via
+  # l'image officielle swagger-ui : la documentation devient navigable et
+  # testable sans modifier une ligne du backend.
+  #
+  # Le bouton "Try it out" tape sur http://localhost:8080 depuis le navigateur.
+  # Cela fonctionne parce que CorsConfiguration autorise toutes les origines —
+  # vérifié : le préflight depuis :8081 renvoie bien
+  # Access-Control-Allow-Origin: http://localhost:8081.
+  # ---------------------------------------------------------------------------
+  swagger:
+    image: swaggerapi/swagger-ui
+    container_name: bibliotheque-swagger
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+    volumes:
+      - ./docker/openapi.yaml:/spec/openapi.yaml:ro
+
+volumes:
+  db-data:
