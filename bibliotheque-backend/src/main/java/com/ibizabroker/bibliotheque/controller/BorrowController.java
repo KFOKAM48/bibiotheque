@@ -6,6 +6,8 @@ import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,7 @@ import java.util.List;
 @Repository
 @RestController
 @RequestMapping("/borrow")
+@Tag(name = "Emprunts", description = "Emprunter et rendre des livres, consulter l'historique des emprunts.")
 public class BorrowController {
 
     @Autowired
@@ -29,6 +32,8 @@ public class BorrowController {
     private BooksRepository booksRepository;
 
     @PostMapping
+    @Operation(summary = "Emprunter un livre", description = "Décrémente le nombre d'exemplaires du livre et fixe l'échéance à 7 jours. "
+            + "Refuse si le livre est en rupture de stock. Exemple de corps : { \"bookId\": 3, \"userId\": 5 }")
     public String borrowBook(@RequestBody Borrow borrow) {
         Users user = usersRepository.findById(borrow.getUserId()).get();
         Books book = booksRepository.findById(borrow.getBookId()).get();
@@ -53,11 +58,14 @@ public class BorrowController {
     }
 
     @GetMapping
+    @Operation(summary = "Lister tous les emprunts", description = "Accessible sans authentification.")
     public List<Borrow> getAllBorrow() {
         return borrowRepository.findAll();
     }
 
     @PutMapping
+    @Operation(summary = "Rendre un livre", description = "Incrémente le nombre d'exemplaires du livre et pose la date de retour. "
+            + "Exemple de corps : { \"borrowId\": 1 }")
     public Borrow returnBook(@RequestBody Borrow borrow) {
         Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
         Books book = booksRepository.findById(borrowBook.getBookId()).get();
@@ -71,11 +79,13 @@ public class BorrowController {
     }
 
     @GetMapping("user/{id}")
+    @Operation(summary = "Emprunts d'un utilisateur", description = "Historique des emprunts de l'utilisateur dont l'identifiant est passé en paramètre.")
     public List<Borrow> booksBorrowedByUser(@PathVariable Integer id) {
         return borrowRepository.findByUserId(id);
     }
 
     @GetMapping("book/{id}")
+    @Operation(summary = "Historique d'un livre", description = "Historique des emprunts du livre dont l'identifiant est passé en paramètre.")
     public List<Borrow> bookBorrowHistory(@PathVariable Integer id) {
         return borrowRepository.findByBookId(id);
     }

@@ -3,6 +3,8 @@ package com.ibizabroker.bibliotheque.controller;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,6 +16,7 @@ import java.util.List;
 @CrossOrigin("http://localhost:4200/")
 @RestController
 @RequestMapping("/admin")
+@Tag(name = "Utilisateurs", description = "Gestion des utilisateurs. La liste, le détail et la modification exigent le rôle **Admin**.")
 public class AdminController {
 
     @Autowired
@@ -23,7 +26,8 @@ public class AdminController {
     private PasswordEncoder passwordEncoder;
 
     @PostMapping("/users")
-//    @PreAuthorize("hasRole('Admin')")
+    @Operation(summary = "Créer un utilisateur", description = "Accessible à tout utilisateur **authentifié**. Le mot de passe est chiffré (BCrypt) côté serveur. "
+            + "Exemple de corps : { \"username\": \"marie\", \"name\": \"Marie Dupont\", \"password\": \"motdepasse\", \"role\": [ { \"roleName\": \"User\" } ] }")
     public Users addUserByAdmin(@RequestBody Users user) {
 //        Role role = new Role();
 ////        role.setRoleName(UserConstant.DEFAULT_ROLE);
@@ -40,12 +44,14 @@ public class AdminController {
 
     @GetMapping("/users")
     @PreAuthorize("hasRole('Admin')")
+    @Operation(summary = "Lister tous les utilisateurs", description = "Rôle requis : **Admin**.")
     public List<Users> getAllUsers() {
         return usersRepository.findAll();
     }
 
     @PreAuthorize("hasRole('Admin')")
     @GetMapping("/users/{id}")
+    @Operation(summary = "Détail d'un utilisateur", description = "Rôle requis : **Admin**. Renvoie 404 si l'utilisateur n'existe pas.")
     public ResponseEntity<Users> getUserById(@PathVariable Integer id) {
         Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
         return ResponseEntity.ok(user);
@@ -53,6 +59,7 @@ public class AdminController {
 
     @PreAuthorize("hasRole('Admin')")
     @PutMapping("/users/{id}")
+    @Operation(summary = "Modifier un utilisateur", description = "Rôle requis : **Admin**. Le mot de passe n'est pas modifié par cet appel. Renvoie 404 si l'utilisateur n'existe pas.")
     public ResponseEntity<Users> updateUser(@PathVariable Integer id, @RequestBody Users userDetails) {
         Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
 
