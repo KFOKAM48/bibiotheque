@@ -15,6 +15,9 @@
 	<description>Library Management System</description>
 	<properties>
 		<java.version>1.8</java.version>
+		<!-- Lombok 1.18.18 (géré par Spring Boot 2.4.5) casse la compilation sur JDK 17+. -->
+		<!-- Version explicite compatible JDK 21, nécessaire pour compiler sur cette machine. -->
+		<lombok.version>1.18.30</lombok.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -42,6 +45,11 @@
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
 			<optional>true</optional>
@@ -50,6 +58,11 @@
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt</artifactId>
 			<version>0.9.1</version>
+		</dependency>
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-ui</artifactId>
+			<version>1.6.15</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
