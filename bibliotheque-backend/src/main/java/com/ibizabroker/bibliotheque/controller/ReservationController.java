@@ -45,7 +45,19 @@ public class ReservationController {
     public ResponseEntity<List<ReservationResponse>> lister(
             @RequestParam(required = false) Integer adherentId,
             @RequestParam(required = false) ReservationStatut statut) {
+        // Bonus : passer automatiquement en EXPIREE les réservations périmées
+        reservationService.marquerExpirees();
         List<ReservationResponse> reservations = reservationService.lister(adherentId, statut);
+        return ResponseEntity.ok(reservations);
+    }
+
+    @GetMapping("/expirees")
+    @Operation(summary = "Lister les réservations expirées", description = "Retourne toutes les réservations dont la date d'expiration est dépassée.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des réservations expirées")
+    })
+    public ResponseEntity<List<ReservationResponse>> listerExpirees() {
+        List<ReservationResponse> reservations = reservationService.listerExpirees();
         return ResponseEntity.ok(reservations);
     }
 

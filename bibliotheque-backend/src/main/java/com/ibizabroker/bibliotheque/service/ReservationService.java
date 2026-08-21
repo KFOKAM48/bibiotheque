@@ -151,6 +151,31 @@ public class ReservationService {
     }
 
     /**
+     * GET /api/reservations/expirees — Lister les réservations expirées (bonus)
+     */
+    public List<ReservationResponse> listerExpirees() {
+        List<Reservation> expirees = reservationRepository.findByDateExpirationBefore(new Date());
+        return expirees.stream()
+                .map(this::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Passe automatiquement en EXPIREE les réservations dont la date d'expiration est dépassée (bonus)
+     * Appelé avant chaque lecture pour assurer la fraîcheur des statuts.
+     */
+    public int marquerExpirees() {
+        List<ReservationStatut> statutsActifs = Arrays.asList(ReservationStatut.EN_ATTENTE, ReservationStatut.DISPONIBLE);
+        List<Reservation> aExpirer = reservationRepository
+                .findByStatutInAndDateExpirationBefore(statutsActifs, new Date());
+        for (Reservation r : aExpirer) {
+            r.setStatut(ReservationStatut.EXPIREE);
+        }
+        reservationRepository.saveAll(aExpirer);
+        return aExpirer.size();
+    }
+
+    /**
      * Convertit une entité Reservation en DTO de réponse
      */
     private ReservationResponse toResponse(Reservation reservation) {
