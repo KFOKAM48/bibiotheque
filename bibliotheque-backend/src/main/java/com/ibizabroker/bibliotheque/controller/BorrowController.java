@@ -6,6 +6,11 @@ import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
@@ -14,9 +19,13 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
+// @SecurityRequirements au niveau de la classe : /borrow/** est en permitAll
+// dans WebSecurityConfiguration, ces routes s'appellent donc sans jeton.
 @Repository
 @RestController
 @RequestMapping("/borrow")
+@SecurityRequirements
+@Tag(name = "Emprunts", description = "Emprunt et retour des livres. Routes ouvertes, sans jeton.")
 public class BorrowController {
 
     @Autowired
@@ -29,6 +38,18 @@ public class BorrowController {
     private BooksRepository booksRepository;
 
     @PostMapping
+    @Operation(summary = "Emprunter un livre",
+            description = """
+                    Enregistre un emprunt pour le couple userId / bookId envoye, decremente le
+                    nombre d'exemplaires, pose la date du jour et une echeance a +7 jours.
+
+                    La reponse est une phrase en texte brut, pas du JSON. Livre en rupture :
+                    la reponse reste un 200, avec le message « is out of stock ! » et aucun
+                    emprunt enregistre — c'est le message qu'il faut lire, pas le code HTTP.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Emprunt enregistre, ou message de rupture de stock"),
+            @ApiResponse(responseCode = "500", description = "userId ou bookId inconnu")
+    })
     public String borrowBook(@RequestBody Borrow borrow) {
         Users user = usersRepository.findById(borrow.getUserId()).get();
         Books book = booksRepository.findById(borrow.getBookId()).get();
@@ -53,11 +74,22 @@ public class BorrowController {
     }
 
     @GetMapping
+    @Operation(summary = "Lister les emprunts",
+            description = "Renvoie tous les emprunts, en cours comme rendus. Un emprunt rendu a une returnDate renseignee.")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Liste des emprunts"))
     public List<Borrow> getAllBorrow() {
         return borrowRepository.findAll();
     }
 
     @PutMapping
+    @Operation(summary = "Rendre un livre",
+            description = """
+                    Marque l'emprunt comme rendu (returnDate = maintenant) et remet un exemplaire
+                    en stock. Seul borrowId est lu dans le corps de la requete.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Emprunt clos, renvoye avec sa date de retour"),
+            @ApiResponse(responseCode = "500", description = "borrowId inconnu")
+    })
     public Borrow returnBook(@RequestBody Borrow borrow) {
         Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
         Books book = booksRepository.findById(borrowBook.getBookId()).get();
@@ -71,11 +103,17 @@ public class BorrowController {
     }
 
     @GetMapping("user/{id}")
+    @Operation(summary = "Emprunts d'un adherent",
+            description = "Historique des emprunts d'un utilisateur. Identifiant inconnu : liste vide, pas de 404.")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Emprunts de cet adherent"))
     public List<Borrow> booksBorrowedByUser(@PathVariable Integer id) {
         return borrowRepository.findByUserId(id);
     }
 
     @GetMapping("book/{id}")
+    @Operation(summary = "Historique d'un livre",
+            description = "Tous les emprunts qui ont porte sur ce livre. Identifiant inconnu : liste vide, pas de 404.")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Emprunts de ce livre"))
     public List<Borrow> bookBorrowHistory(@PathVariable Integer id) {
         return borrowRepository.findByBookId(id);
     }

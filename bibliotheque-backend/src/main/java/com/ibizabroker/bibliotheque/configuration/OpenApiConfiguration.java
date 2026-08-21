@@ -7,14 +7,11 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
-import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
-
 /**
- * Documentation interactive de l'API : http://localhost:8080/swagger-ui.html
+ * Documentation interactive de l'API, servie sur /swagger-ui.html.
  *
  * Le schema de securite declare ici fait apparaitre le bouton "Authorize" de
  * Swagger UI. On y colle le jwtToken renvoye par POST /authenticate, et toutes
@@ -31,20 +28,33 @@ public class OpenApiConfiguration {
                 .info(new Info()
                         .title("API Bibliotheque")
                         .description("""
-                                Gestion de bibliotheque : livres, utilisateurs et emprunts.
+                                Gestion de bibliotheque : livres, utilisateurs, emprunts et reservations.
 
                                 **Pour essayer les routes protegees :**
                                 1. Appelez `POST /authenticate` avec `{"username":"admin","password":"admin123"}`.
                                 2. Copiez le champ `jwtToken` de la reponse.
                                 3. Cliquez sur **Authorize** en haut a droite et collez-le.
 
-                                Les routes `/admin/**` exigent le role `Admin`.""")
+                                **Comptes crees par les migrations** (identifiants sensibles a la casse) :
+
+                                | Identifiant | Mot de passe | Role |
+                                |---|---|---|
+                                | `admin` | `admin123` | Admin |
+                                | `A1` | `a1123` | User |
+                                | `A2` | `a2123` | User |
+                                | `A3` | `a3123` | User |
+
+                                Les routes `/admin/**` exigent le role `Admin`, a deux exceptions pres
+                                signalees sur les operations concernees. `/authenticate` et `/borrow/**`
+                                sont ouvertes, sans jeton.""")
                         .version("v1")
                         .contact(new Contact().name("Bibliotheque"))
                         .license(new License().name("Usage pedagogique")))
-                .servers(List.of(
-                        new Server().url("http://localhost:8080").description("Acces direct au backend"),
-                        new Server().url("http://localhost:4200/api").description("Via nginx (comme le fait l'interface)")))
+                // Pas de .servers(...) en dur : springdoc deduit alors l'URL du
+                // serveur de la requete courante. Une liste figee sur le port 8080
+                // envoyait le bouton "Try it out" dans le vide des que BACKEND_PORT
+                // etait autre chose (8090 dans le .env), et ne marchait pas non plus
+                // derriere nginx.
                 .components(new Components()
                         .addSecuritySchemes(BEARER_SCHEME, new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
