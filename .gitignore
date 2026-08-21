@@ -1,2 +1,7 @@
 # Réglages locaux des outils
 .claude/
+
+# Fichiers générés par les builds Java et Angular
+bibliotheque-backend/target/
+bibliotheque-frontend/node_modules/
+bibliotheque-frontend/dist/
