@@ -3,9 +3,11 @@ package com.ibizabroker.bibliotheque.controller;
 import com.ibizabroker.bibliotheque.entity.JwtRequest;
 import com.ibizabroker.bibliotheque.entity.JwtResponse;
 import com.ibizabroker.bibliotheque.service.JwtService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "Authentification", description = "Connexion et obtention du token JWT")
 @RestController
 @CrossOrigin
 //@RequestMapping("/")
