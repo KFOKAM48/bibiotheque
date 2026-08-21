@@ -3,7 +3,7 @@
     Bibliothèque
     <br>
 </h1>
-
+Tu vas suivre uniquement les instruction qui sont dans lese fichier KFOKAM-Baatch2-Seance2-Exeercice et le faire en backend uniquement
 [![Spring Boot](https://img.shields.io/badge/Spring-6DB33F?style=for-the-badge&logo=spring&logoColor=white)]()
 [![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)]()
 [![MySQL](https://img.shields.io/badge/MySQL-00000F?style=for-the-badge&logo=mysql&logoColor=white)]()
@@ -32,6 +32,7 @@ Application full-stack de gestion de bibliothèque : **Spring Boot** (API REST) 
 7. [Les API](#7-les-api)
 8. [Rappel Git](#8-rappel-git)
 9. [Captures d'écran](#9-captures-décran)
+10. [Démarrage rapide (PostgreSQL)](#10-démarrage-rapide-postgresql)
 
 ---
 
@@ -419,3 +420,41 @@ Quelques réflexes :
 | Emprunter | ![Emprunter](./screenshots/borrow_book.png) |
 | Rendre | ![Rendre](./screenshots/return_book.png) |
 | Accès refusé | ![Forbidden](./screenshots/forbidden.png) |
+
+---
+
+## 10. Démarrage rapide (PostgreSQL)
+
+Version testée : Java 21, Node 22, Docker Desktop. La base tourne dans Docker
+(PostgreSQL 16), le backend et le frontend sur la machine.
+
+```bash
+# 1. Base de données — PostgreSQL dans Docker, port 5434, volume persistant
+docker run -d --name bibliotheque-postgres \
+  -e POSTGRES_DB=bibliotheque -e POSTGRES_USER=root -e POSTGRES_PASSWORD=mysql \
+  -p 5434:5432 -v bibliotheque-pgdata:/var/lib/postgresql/data postgres:16-alpine
+
+# 2. Backend — API sur http://localhost:8080
+cd bibliotheque-backend && ./mvnw spring-boot:run
+
+# 3. Frontend — interface sur http://localhost:4200
+cd bibliotheque-frontend && npm start
+```
+
+Au premier démarrage, Hibernate crée les tables (`books`, `borrow`, `role`,
+`user_role`, `users`). Le projet a été branché sur PostgreSQL : driver
+`org.postgresql` dans `pom.xml` et URL `jdbc:postgresql://localhost:5434/bibliotheque`
+dans `application.properties`.
+
+Compte de départ à insérer en base (mot de passe haché BCrypt, correspond à
+`admin123`) :
+
+```sql
+INSERT INTO role (role_name) VALUES ('Admin'), ('User');
+INSERT INTO users (user_id, username, name, password)
+VALUES (1, 'admin', 'Administrateur', '$2b$10$RN5ij7XXjDpRBALhITW.2uzYGontX4U9c9ZRH5i3e.5l6RvkjZ696');
+INSERT INTO user_role (user_id, role_id) VALUES (1, 1);
+SELECT setval('hibernate_sequence', 100, true);
+```
+
+Connexion : `admin` / `admin123`.
