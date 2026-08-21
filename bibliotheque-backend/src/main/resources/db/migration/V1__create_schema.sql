@@ -1,3 +1,4 @@
+
 -- V1 : création du schéma.
 -- Flyway est désormais propriétaire du schéma : spring.jpa.hibernate.ddl-auto=none.
 -- Les tables correspondent exactement aux entités JPA (users, role, books, borrow, user_role).
