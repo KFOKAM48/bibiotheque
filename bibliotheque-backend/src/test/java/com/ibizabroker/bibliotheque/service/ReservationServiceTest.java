@@ -335,4 +335,114 @@ class ReservationServiceTest {
         assertDoesNotThrow(() -> reservationService.supprimerReservation(1));
         verify(reservationRepository, times(1)).delete(reservation);
     }
+
+    // ========== Bonus : Lister les réservations expirées ==========
+
+    @Test
+    void listerReservationsExpirees_doitRetournerLaListe() {
+        Reservation r1 = new Reservation();
+        r1.setId(10);
+        r1.setLivre(livreIndisponible);
+        r1.setAdherent(adherent);
+        r1.setStatut(ReservationStatut.EXPIREE);
+        r1.setDateReservation(new Date());
+        r1.setDateExpiration(new Date());
+
+        Reservation r2 = new Reservation();
+        r2.setId(11);
+        r2.setLivre(livreIndisponible);
+        r2.setAdherent(adherent);
+        r2.setStatut(ReservationStatut.EXPIREE);
+        r2.setDateReservation(new Date());
+        r2.setDateExpiration(new Date());
+
+        when(reservationRepository.findByStatut(ReservationStatut.EXPIREE))
+                .thenReturn(Arrays.asList(r1, r2));
+
+        List<ReservationResponseDTO> result = reservationService.listerReservationsExpirees();
+        assertEquals(2, result.size());
+        assertEquals(ReservationStatut.EXPIREE, result.get(0).getStatut());
+        assertEquals(ReservationStatut.EXPIREE, result.get(1).getStatut());
+    }
+
+    @Test
+    void listerReservationsExpirees_aucuneExpiree_doitRetournerListeVide() {
+        when(reservationRepository.findByStatut(ReservationStatut.EXPIREE))
+                .thenReturn(Collections.emptyList());
+
+        List<ReservationResponseDTO> result = reservationService.listerReservationsExpirees();
+        assertTrue(result.isEmpty());
+    }
+
+    // ========== Bonus : Expirer les réservations dépassées automatiquement ==========
+
+    @Test
+    void expirerReservationsPassees_avecReservationsPassees_doitExpirer() {
+        // Réservation EN_ATTENTE dont dateExpiration est dans le passé
+        Reservation r1 = new Reservation();
+        r1.setId(20);
+        r1.setLivre(livreIndisponible);
+        r1.setAdherent(adherent);
+        r1.setStatut(ReservationStatut.EN_ATTENTE);
+        r1.setDateReservation(new Date());
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DATE, -1);
+        r1.setDateExpiration(cal.getTime()); // expiration hier
+
+        // Réservation DISPONIBLE dont dateExpiration est dans le passé
+        Reservation r2 = new Reservation();
+        r2.setId(21);
+        r2.setLivre(livreIndisponible);
+        r2.setAdherent(adherent);
+        r2.setStatut(ReservationStatut.DISPONIBLE);
+        r2.setDateReservation(new Date());
+        r2.setDateExpiration(cal.getTime()); // expiration hier
+
+        when(reservationRepository.findReservationsPassees(any(Date.class)))
+                .thenReturn(Arrays.asList(r1, r2));
+        when(reservationRepository.save(any(Reservation.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        int count = reservationService.expirerReservationsPassees();
+        assertEquals(2, count);
+        assertEquals(ReservationStatut.EXPIREE, r1.getStatut());
+        assertEquals(ReservationStatut.EXPIREE, r2.getStatut());
+        verify(reservationRepository, times(2)).save(any(Reservation.class));
+    }
+
+    @Test
+    void expirerReservationsPassees_aucunePassee_doitRetournerZero() {
+        when(reservationRepository.findReservationsPassees(any(Date.class)))
+                .thenReturn(Collections.emptyList());
+
+        int count = reservationService.expirerReservationsPassees();
+        assertEquals(0, count);
+        verify(reservationRepository, never()).save(any(Reservation.class));
+    }
+
+    @Test
+    void creerReservation_apresExiration_doitReussir() {
+        // RG-03: après qu'une réservation a été expirée, l'adhérent peut en créer une nouvelle
+        when(booksRepository.findById(1)).thenReturn(Optional.of(livreIndisponible));
+        when(usersRepository.findById(1)).thenReturn(Optional.of(adherent));
+        when(reservationRepository.findByAdherentUserIdAndStatut(1, ReservationStatut.EN_ATTENTE))
+                .thenReturn(Collections.emptyList());
+        when(reservationRepository.findByAdherentUserIdAndStatut(1, ReservationStatut.DISPONIBLE))
+                .thenReturn(Collections.emptyList());
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(eq(1), anyList()))
+                .thenReturn(1L); // 1 réservation active restante (les autres ont été expirées)
+        when(reservationRepository.save(any(Reservation.class))).thenAnswer(invocation -> {
+            Reservation r = invocation.getArgument(0);
+            r.setId(30);
+            return r;
+        });
+
+        ReservationRequestDTO dto = new ReservationRequestDTO();
+        dto.setLivreId(1);
+        dto.setAdherentId(1);
+
+        ReservationResponseDTO result = reservationService.creerReservation(dto);
+        assertNotNull(result);
+        assertEquals(ReservationStatut.EN_ATTENTE, result.getStatut());
+    }
 }

@@ -81,4 +81,24 @@ public class ReservationController {
         reservationService.supprimerReservation(id);
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Lister les réservations expirées", description = "Retourne toutes les réservations dont le statut est EXPIREE.")
+    @GetMapping("/expirees")
+    public ResponseEntity<List<ReservationResponseDTO>> listerReservationsExpirees() {
+        List<ReservationResponseDTO> reservations = reservationService.listerReservationsExpirees();
+        return ResponseEntity.ok(reservations);
+    }
+
+    @Operation(summary = "Expirer les réservations dépassées", description = "Passe automatiquement en EXPIREE toutes les réservations EN_ATTENTE ou DISPONIBLE dont la date d'expiration est dépassée.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Nombre de réservations expirées")
+    })
+    @PostMapping("/expirer")
+    public ResponseEntity<Map<String, Object>> expirerReservationsPassees() {
+        int count = reservationService.expirerReservationsPassees();
+        return ResponseEntity.ok(Map.of(
+                "message", count + " réservation(s) expirée(s) traitée(s)",
+                "nombreExpirées", count
+        ));
+    }
 }

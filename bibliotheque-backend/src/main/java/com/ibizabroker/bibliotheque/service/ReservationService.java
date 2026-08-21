@@ -7,6 +7,7 @@ import com.ibizabroker.bibliotheque.entity.*;
 import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -165,28 +166,29 @@ public class ReservationService {
     }
 
     /**
-     * Passer automatiquement en EXPIREE les réservations dont la date est dépassée.
-     * (Fonctionnalité bonus)
+     * Lister les réservations expirées (statut = EXPIREE).
      */
+    public List<ReservationResponseDTO> listerReservationsExpirees() {
+        List<Reservation> reservations = reservationRepository.findByStatut(ReservationStatut.EXPIREE);
+        return reservations.stream()
+                .map(ReservationResponseDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Passer automatiquement en EXPIREE les réservations dont la date d'expiration est dépassée.
+     * Traite les statuts EN_ATTENTE et DISPONIBLE dont dateExpiration < maintenant.
+     * S'exécute toutes les heures automatiquement via @Scheduled.
+     */
+    @Scheduled(fixedRate = 3600000) // toutes les heures
     public int expirerReservationsPassees() {
-        List<Reservation> reservations = reservationRepository.findByStatut(ReservationStatut.EN_ATTENTE);
         Date maintenant = new Date();
+        List<Reservation> reservationsPassees = reservationRepository.findReservationsPassees(maintenant);
         int count = 0;
-        for (Reservation r : reservations) {
-            if (r.getDateExpiration().before(maintenant)) {
-                r.setStatut(ReservationStatut.EXPIREE);
-                reservationRepository.save(r);
-                count++;
-            }
-        }
-        // Aussi pour DISPONIBLE
-        List<Reservation> disponibles = reservationRepository.findByStatut(ReservationStatut.DISPONIBLE);
-        for (Reservation r : disponibles) {
-            if (r.getDateExpiration().before(maintenant)) {
-                r.setStatut(ReservationStatut.EXPIREE);
-                reservationRepository.save(r);
-                count++;
-            }
+        for (Reservation r : reservationsPassees) {
+            r.setStatut(ReservationStatut.EXPIREE);
+            reservationRepository.save(r);
+            count++;
         }
         return count;
     }
