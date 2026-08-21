@@ -8,6 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import com.ibizabroker.bibliotheque.entity.Role;
+import com.ibizabroker.bibliotheque.constants.UserConstant;
+import java.util.HashSet;
+import java.util.Set;
 
 import java.util.List;
 
@@ -23,14 +27,14 @@ public class AdminController {
     private PasswordEncoder passwordEncoder;
 
     @PostMapping("/users")
-//    @PreAuthorize("hasRole('Admin')")
+    @PreAuthorize("hasRole('Admin')")
     public Users addUserByAdmin(@RequestBody Users user) {
-//        Role role = new Role();
-////        role.setRoleName(UserConstant.DEFAULT_ROLE);
-//        role.setRoleName(role.getRoleName());
-//        Set<Role> setRole = new HashSet<>();
-//        setRole.add(role);
-//        user.setRole(setRole);
+       Role role = new Role();
+       role.setRoleName(UserConstant.DEFAULT_ROLE);
+       role.setRoleName(role.getRoleName());
+       Set<Role> setRole = new HashSet<>();
+        setRole.add(role);
+        user.setRole(setRole);
         String password = user.getPassword();
         String encryptPassword = passwordEncoder.encode(password);
         user.setPassword(encryptPassword);
