@@ -53,7 +53,7 @@ public class WebSecurityConfiguration {
                         // Documentation OpenAPI / Swagger UI, consultable sans jeton.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",
                                          "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/authenticate", "/borrow/**", "/admin/books/").permitAll()
+                        .requestMatchers("/authenticate", "/borrow/**", "/api/reservations/**", "/admin/books/").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
