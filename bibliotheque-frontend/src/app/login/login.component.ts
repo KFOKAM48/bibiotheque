@@ -5,6 +5,7 @@ import { UserAuthService } from '../_service/user-auth.service';
 import { UsersService } from '../_service/users.service';
 
 @Component({
+  standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']

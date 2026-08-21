@@ -1,10 +1,10 @@
 package com.ibizabroker.bibliotheque.entity;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Date;
 
 @Data
@@ -18,16 +18,13 @@ public class Borrow {
     Integer bookId;
     Integer userId;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonSerialize(using=JsonDataSerializer.class)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
     Date issueDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonSerialize(using=JsonDataSerializer.class)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
     Date returnDate;
 
-    @Temporal(TemporalType.TIMESTAMP)
-    @JsonSerialize(using=JsonDataSerializer.class)
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
     Date dueDate;
 
 }

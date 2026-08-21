@@ -1,2 +1,13 @@
 # Réglages locaux des outils
 .claude/
+.idea/
+*.iml
+
+# Secrets locaux (docker compose)
+.env
+
+# Artefacts de build (doublon volontaire des .gitignore des sous-projets)
+bibliotheque-backend/target/
+bibliotheque-frontend/node_modules/
+bibliotheque-frontend/dist/
+bibliotheque-frontend/.angular/

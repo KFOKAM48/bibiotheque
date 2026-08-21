@@ -4,6 +4,7 @@ import { UserAuthService } from '../_service/user-auth.service';
 import { UsersService } from '../_service/users.service';
 
 @Component({
+  standalone: false,
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.css']
@@ -16,12 +17,19 @@ export class HeaderComponent implements OnInit {
     public userService: UsersService,
   ) { }
 
-  name = this.userAuthService.getName();
+  // Accesseur plutot qu'initialiseur de champ, pour deux raisons :
+  //  - avec target ES2022 les initialiseurs sont evalues avant l'affectation
+  //    des parametres du constructeur (`this.userAuthService` n'existe pas encore) ;
+  //  - le header n'est construit qu'une fois, au demarrage : un champ fige
+  //    resterait vide apres la connexion.
+  get name(): string | null {
+    return this.userAuthService.getName();
+  }
+
   ngOnInit(): void {
   }
 
   public isLoggedIn() {
-    console.log(this.name);
     return this.userAuthService.isLoggedIn();
   }
 
