@@ -10,27 +10,26 @@ import { UsersService } from '../_service/users.service';
 })
 export class UsersListComponent implements OnInit {
 
-  users: Users[];
+  users: Users[] = [];
 
   constructor(private usersService: UsersService,
     private router: Router) { }
 
   ngOnInit(): void {
     this.getUsers();
-    // this.users = [{
-    //   "userId": 1,
-    //   "name": "tarun",
-    //   "username": "tarungowda",
-    //   "role": "STUDENT",
-    //   "password": "sdklfjlakdsf"
-    // }]
   }
 
   private getUsers() {
     this.usersService.getUsersList().subscribe(data =>{
       this.users = data;
-      console.log(this.users);
     });
+  }
+
+  getRoleName(user: Users): string {
+    if (user.role && user.role.length > 0 && user.role[0].roleName) {
+      return user.role[0].roleName;
+    }
+    return 'N/A';
   }
 
   userDetails(userId: number) {

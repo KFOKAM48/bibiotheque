@@ -215,3 +215,71 @@ pour les trois :
 ### 4.3 — La double protection guard / `@PreAuthorize` est-elle redondante ?
 
 Non : elles protègent deux choses différentes. `auth.guard.ts` protège l'**expérience utilisateur** dans le navigateur (éviter d'afficher un écran auquel l'utilisateur n'a pas droit), mais elle s'exécute dans du code contrôlé par le client — n'importe qui peut la contourner (DevTools, appel direct en `curl`). `@PreAuthorize` côté serveur est la **seule** vérification qui ne peut pas être contournée, car elle s'exécute sur une machine que l'attaquant ne contrôle pas. Si on ne devait en garder qu'une, ce serait donc `@PreAuthorize` : sans elle, la sécurité de l'API dépendrait entièrement de la bonne volonté du client, ce qui n'a aucune valeur de protection réelle.
+
+---
+
+## Séance 2 — Module Reservation
+
+### Architecture implémentée
+
+Nouveau module complet : Entity → Repository → Service → Controller → DTO, avec validation Bean, Swagger/OpenAPI, gestion des erreurs 400/404/409.
+
+### Entités ajoutées
+
+- `Reservation` — entité JPA avec `@ManyToOne` vers `Books` et `Users`
+- `StatutReservation` — enum (EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE)
+
+### Règles métier implémentées
+
+| RG | Description | Implémentation |
+|---|---|---|
+| RG-01 | Réservation interdite si livre disponible (`noOfCopies > 0`) | `ReservationService.createReservation()` — HTTP 409 |
+| RG-02 | Une seule réservation active par adhérent/livre | `findByAdherentAndLivreAndStatutIn()` — HTTP 409 |
+| RG-03 | Max 3 réservations actives simultanées | `countByAdherentAndStatutIn()` — HTTP 409 |
+| RG-04 | Dates générées côté serveur (`dateExpiration = dateReservation + 7j`) | `Calendar.add(DAY_OF_MONTH, 7)` |
+| RG-05 | Annulation possible si EN_ATTENTE ou DISPONIBLE | `annulerReservation()` — HTTP 409 sinon |
+| RG-06 | Statuts terminaux (ANNULEE, EXPIREE, HONOREE) immutables | Couvert par RG-05 |
+
+### Endpoints
+
+| Méthode | Chemin | Code succès | Erreurs |
+|---|---|---|---|
+| POST | /api/reservations | 201 | 400, 404, 409 |
+| GET | /api/reservations | 200 | 404 |
+| GET | /api/reservations/{id} | 200 | 404 |
+| PATCH | /api/reservations/{id}/annuler | 200 | 404, 409 |
+| DELETE | /api/reservations/{id} | 204 | 404 |
+
+### Fichiers créés (backend)
+
+- `entity/Reservation.java`, `entity/StatutReservation.java`
+- `dao/ReservationRepository.java`
+- `service/ReservationService.java`
+- `controller/ReservationController.java`
+- `dto/ReservationRequest.java`, `dto/ReservationResponse.java`
+- `exceptions/ConflictException.java`, `exceptions/GlobalExceptionHandler.java`
+- `configuration/OpenApiConfig.java`
+- `service/ReservationServiceTest.java` (16 tests)
+
+### Fichiers modifiés (backend)
+
+- `pom.xml` — ajout `spring-boot-starter-validation`, `springdoc-openapi-ui:1.6.15`, `lombok:1.18.30`
+- `WebSecurityConfiguration.java` — ajout routes `/api/reservations/**` et Swagger
+- `application.properties` — configuration SpringDoc
+
+### Corrections de bugs
+
+- `AdminController.addUserByAdmin` — le rôle n'était pas enregistré (roleName toujours null)
+- `users-list.component.html` — crash JavaScript sur `user.role[0].roleName` quand `role` est vide
+- `users.service.ts` — `roleMatch` retournait `false` prématurément
+
+### Tests
+
+```
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+### Validation Swagger
+
+Tous les endpoints testés fonctionnellement via curl : POST 201, GET 200, PATCH 200, DELETE 204, RG-01 à RG-06 en 409, validation 400, gestion 404. Aucun 500 constaté.

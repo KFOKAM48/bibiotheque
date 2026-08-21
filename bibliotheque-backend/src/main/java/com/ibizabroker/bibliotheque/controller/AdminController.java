@@ -36,9 +36,11 @@ public class AdminController {
     @PostMapping("/users")
     @PreAuthorize("hasRole('Admin')")
     public Users addUserByAdmin(@RequestBody Users user) {
+        String roleName = (user.getRole() != null && !user.getRole().isEmpty())
+                ? user.getRole().iterator().next().getRoleName()
+                : "User";
         Role role = new Role();
-        // role.setRoleName(UserConstant.DEFAULT_ROLE);
-        role.setRoleName(role.getRoleName());
+        role.setRoleName(roleName);
         Set<Role> setRole = new HashSet<>();
         setRole.add(role);
         user.setRole(setRole);
