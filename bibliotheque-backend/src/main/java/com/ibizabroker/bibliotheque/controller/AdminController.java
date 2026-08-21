@@ -1,6 +1,7 @@
 package com.ibizabroker.bibliotheque.controller;
 
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.entity.UserConstant;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import com.ibizabroker.bibliotheque.entity.Role;
-import com.ibizabroker.bibliotheque.constants.UserConstant;
+
 import java.util.HashSet;
 import java.util.Set;
 
