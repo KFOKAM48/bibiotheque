@@ -58,7 +58,7 @@ public class JwtService implements UserDetailsService {
         }
     }
 
-    // private set 
+    // private set getAuthority
 
     private Set getAuthority(Users user) {
         Set<SimpleGrantedAuthority> authorities = new HashSet<>();
