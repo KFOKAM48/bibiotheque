@@ -1,2 +1,5 @@
 # Réglages locaux des outils
 .claude/
+
+# Secrets locaux (mot de passe DB) — voir .env.example
+.env

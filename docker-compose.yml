@@ -1,0 +1,48 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: bibliotheque
+    volumes:
+      # Volume nommé : les données survivent à un "docker compose down"
+      # (qui supprime les conteneurs) tant qu'on ne fait pas
+      # "docker compose down -v".
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  backend:
+    build: ./bibliotheque-backend
+    environment:
+      # On ne touche pas à application.properties : Spring Boot lit
+      # automatiquement les variables d'environnement
+      # SPRING_DATASOURCE_* et les substitue aux valeurs du fichier.
+      # "db" est le nom du service ci-dessus : dans le réseau interne
+      # de Compose, ce nom fait office de hostname pour le conteneur db.
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/bibliotheque?allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_ROOT_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        # Pas juste "le conteneur db a démarré" mais "le healthcheck
+        # ci-dessus passe" = MySQL répond réellement aux connexions.
+        condition: service_healthy
+
+  frontend:
+    build: ./bibliotheque-frontend
+    ports:
+      # Le conteneur écoute sur 80 (nginx), republié en 4200 côté hôte
+      # pour respecter la consigne "l'interface sur le port 4200".
+      - "4200:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
