@@ -6,6 +6,10 @@
 # Secrets locaux (docker compose)
 .env
 
+# Archives locales du projet : elles embarquent target/ et pesent des dizaines
+# de Mo, elles n'ont rien a faire dans l'historique.
+*.zip
+
 # Artefacts de build (doublon volontaire des .gitignore des sous-projets)
 bibliotheque-backend/target/
 bibliotheque-frontend/node_modules/
