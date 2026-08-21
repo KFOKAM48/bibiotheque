@@ -42,6 +42,7 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
         httpSecurity.csrf().disable()
                 .authorizeRequests()
                 .antMatchers("/authenticate", "/borrow/**", "/admin/books/**",
+                             "/api/reservations/**",
                              "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                              "/swagger-resources/**", "/webjars/**").permitAll()
                 .antMatchers(HttpHeaders.ALLOW).permitAll()
