@@ -1,2 +1,20 @@
 # Réglages locaux des outils
 .claude/
+
+# Maven
+target/
+.mvn/
+
+# Node
+node_modules/
+dist/
+.angular/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
