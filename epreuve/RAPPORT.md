@@ -63,43 +63,310 @@ Dans la bibliothèque, un livre déjà emprunté ne peut pas être emprunté par
 
 ---
 
-## Règles de gestion implémentées
+## Flow complet : d'une requête client à la base de données
 
-### RG-01 : Réserver uniquement un livre indisponible
-**Emplacement** : `ReservationService.creerReservation()` — vérification `livre.getNoOfCopies() > 0`
+### Étape 1 — Le client envoie la requête
+L'adhérent envoie un JSON avec uniquement `livreId` et `adherentId` :
+```json
+POST /api/reservations
+{ "livreId": 2, "adherentId": 1 }
+```
 
-Si le livre a encore des exemplaires disponibles (`noOfCopies > 0`), la réservation est refusée avec un message : *"RG-01 : On ne peut réserver qu'un livre indisponible."*
+### Étape 2 — Le contrôleur reçoit la requête
+`ReservationController.creerReservation()` reçoit le body JSON, le désérialise en objet `ReservationRequest` (DTO d'entrée), et appelle le service. **Aucune logique métier dans le contrôleur** — il délègue tout au service.
 
-### RG-02 : Une seule réservation active par livre par adhérent
-**Emplacement** : `ReservationService.creerReservation()` — appel `findByLivreBookIdAndAdherentUserIdAndStatutIn()`
+### Étape 3 — Le service valide et applique les règles de gestion
+`ReservationService.creerReservation()` exécute les vérifications dans cet ordre :
+1. Validation des champs obligatoires (400)
+2. Vérification que le livre existe en base (404)
+3. Vérification que l'adhérent existe en base (404)
+4. **RG-01** : Vérification de la disponibilité du livre
+5. **RG-02** : Vérification de la double réservation
+6. **RG-03** : Vérification du nombre max de réservations
+7. **RG-04** : Calcul de la date d'expiration
+8. Création et sauvegarde de l'entité
 
-On vérifie si l'adhérent a déjà une réservation EN_ATTENTE ou DISPONIBLE pour ce livre. Si oui, refus avec : *"RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur un même livre."*
+### Étape 4 — Le service retourne un DTO de sortie
+L'entité `Reservation` n'est **jamais** retournée au contrôleur. Le service la convertit en `ReservationResponse` (DTO de sortie) via la méthode `toResponse()`. Le contrôleur renvoie ce DTO au client avec le code HTTP approprié (201).
 
-### RG-03 : Maximum 3 réservations actives simultanées
-**Emplacement** : `ReservationService.creerReservation()` — appel `countByAdherentUserIdAndStatutIn()`
+### Schéma résumé du flow
+```
+Client (JSON) → Contrôleur → Service → Repository → Base PostgreSQL
+              (DTO entrée)  (logique)  (requêtes)  (données)
+                  ↑                                              ↓
+              (DTO sortie) ← Service ← Repository ← Base PostgreSQL
+```
 
-On compte les réservations actives (EN_ATTENTE + DISPONIBLE) de l'adhérent. Si >= 3, refus avec : *"RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées."*
+---
+
+## Règles de gestion implémentées (détail technique)
+
+### RG-01 : On ne peut réserver qu'un livre indisponible
+
+**Objectif** : Un livre qui a encore des exemplaires en rayon (noOfCopies > 0) n'a pas besoin d'être réservé — on peut l'emprunter directement. La réservation n'a de sens que quand le livre est **indisponible** (noOfCopies = 0).
+
+**Où dans le code** : `ReservationService.creerReservation()`
+
+**Comment ça marche techniquement** :
+1. Le service récupère l'objet `Books` depuis la base via `booksRepository.findById(livreId)`
+2. Il vérifie la propriété `noOfCopies` de cet objet
+3. Si `noOfCopies > 0` → le livre est encore disponible → **refus** avec `ConflictException` (409)
+4. Si `noOfCopies == 0` → le livre est indisponible → la réservation peut continuer
+
+```java
+// Code exact dans ReservationService.java
+Books livre = booksRepository.findById(request.getLivreId())
+    .orElseThrow(() -> new NotFoundException(...));
+
+if (livre.getNoOfCopies() > 0) {
+    throw new ConflictException(
+        "RG-01 : On ne peut réserver qu'un livre indisponible. " +
+        "Le livre \"" + livre.getBookName() + \"\" est encore disponible (" +
+        livre.getNoOfCopies() + " exemplaire(s)).");
+}
+```
+
+**Exemple concret** : Le livre "L'Étranger" (ID 2) a `noOfCopies = 0` → réservation autorisée. Le livre "Le Petit Prince" (ID 1) a `noOfCopies = 3` → réservation refusée.
+
+---
+
+### RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur un même livre
+
+**Objectif** : Empêcher qu'un même adhérent réserve plusieurs fois le même livre (inutile et bloquant pour les autres).
+
+**Définition** : Une réservation est dite **active** si son statut est `EN_ATTENTE` ou `DISPONIBLE`.
+
+**Où dans le code** : `ReservationService.creerReservation()`
+
+**Comment ça marche techniquement** :
+1. Le service appelle le repository avec une requête JPQL qui cherche les réservations correspondant à ce livre ET cet adhérent ET dont le statut est dans la liste [EN_ATTENTE, DISPONIBLE]
+2. La requête SQL générée est : `SELECT * FROM Reservation WHERE livre_id = ? AND adherent_id = ? AND statut IN ('EN_ATTENTE', 'DISPONIBLE')`
+3. Si la requête retourne **au moins un résultat** → l'adhérent a déjà une réservation active pour ce livre → **refus** (409)
+4. Si la requête retourne **aucun résultat** → pas de doublon → la réservation peut continuer
+
+```java
+// Requête dans ReservationRepository
+List<Reservation> findByLivreBookIdAndAdherentUserIdAndStatutIn(
+    Integer livreId, Integer adherentId, List<StatutReservation> statuts);
+
+// Utilisation dans ReservationService
+List<Reservation> reservationsExistantes = reservationRepository
+    .findByLivreBookIdAndAdherentUserIdAndStatutIn(
+        request.getLivreId(), request.getAdherentId(), STATUTS_ACTIFS);
+if (!reservationsExistantes.isEmpty()) {
+    throw new ConflictException(
+        "RG-02 : Un adhérent ne peut avoir qu'une seule réservation active " +
+        "sur un même livre.");
+}
+```
+
+**Exemple concret** : Samuel Essino (ID 1) réserve "L'Étranger" (ID 2) → la réservation est enregistrée avec statut `EN_ATTENTE`. S'il essaie de réserver à nouveau "L'Étranger" → la requête trouve la réservation existante → refus RG-02.
+
+**Pourquoi c'est important** : Sans cette règle, un adhérent pourrait bloquer un livre en le réservant 10 fois, empêchant d'autres adhérents d'y accéder.
+
+---
+
+### RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées
+
+**Objectif** : Limiter le nombre de réservations actives par adhérent pour éviter qu'un seul utilisateur ne bloque toute la bibliothèque.
+
+**Où dans le code** : `ReservationService.creerReservation()`
+
+**Comment ça marche techniquement** :
+1. Le service appelle une requête de comptage dans le repository
+2. La requête SQL générée est : `SELECT COUNT(*) FROM Reservation WHERE adherent_id = ? AND statut IN ('EN_ATTENTE', 'DISPONIBLE')`
+3. Si le compte est **>= 3** → l'adhérent a déjà atteint la limite → **refus** (409)
+4. Si le compte est **< 3** → la réservation peut continuer
+
+```java
+// Requête dans ReservationRepository
+countByAdherentUserIdAndStatutIn(Integer adherentId, List<StatutReservation> statuts);
+
+// Utilisation dans ReservationService
+long nbReservationsActives = reservationRepository
+    .countByAdherentUserIdAndStatutIn(request.getAdherentId(), STATUTS_ACTIFS);
+if (nbReservationsActives >= 3) {
+    throw new ConflictException(
+        "RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées.");
+}
+```
+
+**Exemple concret** : Samuel Essino a déjà 3 réservations actives (livres 2, 4, 6). Il essaie de réserver le livre 8 → la requête retourne 3 → refus RG-03. Si une de ses réservations est annulée (statut → ANNULEE), elle n'est plus comptée comme active, et il peut à nouveau réserver.
+
+**Cas limite** : La vérification RG-03 est effectuée **après** RG-01 et RG-02. Ainsi, même si les deux premières règles passent, RG-03 peut encore bloquer la réservation.
+
+---
 
 ### RG-04 : dateExpiration = dateReservation + 7 jours
-**Emplacement** : `ReservationService.creerReservation()` — calcul avec `Calendar`
+
+**Objectif** : Donner un délai de 7 jours à l'adhérent pour récupérer son livre une fois la réservation devenue DISPONIBLE (un exemplaire est revenu).
+
+**Où dans le code** : `ReservationService.creerReservation()`
+
+**Comment ça marche techniquement** :
+1. Le service capture la date/heure actuelle : `new Date()` → `dateReservation`
+2. Il crée un objet `Calendar` à partir de cette date
+3. Il ajoute 7 jours avec `calendar.add(Calendar.DAY_OF_MONTH, 7)`
+4. Il récupère le résultat : `calendar.getTime()` → `dateExpiration`
+5. Les deux dates sont sauvegardées dans l'entité Reservation
+6. **Côté client** : le client n'envoie **jamais** ces dates — elles sont 100% calculées par le serveur
 
 ```java
 Date dateReservation = new Date();
 Calendar calendar = Calendar.getInstance();
 calendar.setTime(dateReservation);
-calendar.add(Calendar.DAY_OF_MONTH, 7);
+calendar.add(Calendar.DAY_OF_MONTH, 7);  // +7 jours
 Date dateExpiration = calendar.getTime();
+
+reservation.setDateReservation(dateReservation);
+reservation.setDateExpiration(dateExpiration);
 ```
 
-### RG-05 : Annulation possible uniquement si EN_ATTENTE ou DISPONIBLE
-**Emplacement** : `ReservationService.annulerReservation()` — vérification du statut
+**Pourquoi côté serveur** : Si le client pouvait fournir ces dates, il pourrait manipuler le délai (mettre une date d'expiration dans 1 an, par exemple). Le calcul côté serveur garantit l'intégrité de la règle.
 
-Si le statut n'est ni EN_ATTENTE ni DISPONIBLE, refus avec : *"RG-05 : Une réservation ne peut être annulée que si son statut est EN_ATTENTE ou DISPONIBLE."*
+---
 
-### RG-06 : État final (ANNULEE, EXPIREE, HONOREE) non modifiable
-**Emplant** : `ReservationService.annulerReservation()` — vérification en premier
+### RG-05 : Une réservation ne peut être annulée que si son statut est EN_ATTENTE ou DISPONIBLE
 
-Si le statut est ANNULEE, EXPIREE ou HONOREE, refus avec : *"RG-06 : Une réservation [statut] ne peut plus changer d'état."*
+**Objectif** : Seules les réservations **actives** (en attente ou disponibles) peuvent être annulées. Une réservation déjà honorée (livre récupéré) ou expirée ne peut pas être annulée rétroactivement.
+
+**Où dans le code** : `ReservationService.annulerReservation()`
+
+**Comment ça marche techniquement** :
+1. Le service récupère la réservation par son ID depuis la base
+2. Il vérifie le statut actuel de la réservation
+3. Si le statut est `EN_ATTENTE` ou `DISPONIBLE` → annulation autorisée → le statut passe à `ANNULEE`
+4. Si le statut est **autre chose** (ANNULEE, EXPIREE, HONOREE) → refus avec `ConflictException` (409)
+
+```java
+// Vérification RG-06 (faite en PREMIER avant RG-05)
+if (reservation.getStatut() == StatutReservation.ANNULEE ||
+    reservation.getStatut() == StatutReservation.EXPIREE ||
+    reservation.getStatut() == StatutReservation.HONOREE) {
+    throw new ConflictException(
+        "RG-06 : Une réservation " + reservation.getStatut() +
+        " ne peut plus changer d'état.");
+}
+
+// Vérification RG-05
+if (reservation.getStatut() != StatutReservation.EN_ATTENTE &&
+    reservation.getStatut() != StatutReservation.DISPONIBLE) {
+    throw new ConflictException(
+        "RG-05 : Une réservation ne peut être annulée que si son statut " +
+        "est EN_ATTENTE ou DISPONIBLE.");
+}
+
+// Si tout est OK, on annule
+reservation.setStatut(StatutReservation.ANNULEE);
+reservationRepository.save(reservation);
+```
+
+**Ordre des vérifications** : RG-06 est vérifié **avant** RG-05 pour donner un message d'erreur plus précis. Si une réservation est déjà ANNULEE, le message dit "RG-06 : ... ne peut plus changer d'état" au lieu du message plus générique de RG-05.
+
+**Exemple concret** : 
+- Réservation avec statut `EN_ATTENTE` → annulation autorisée → statut devient `ANNULEE`
+- Réservation avec statut `DISPONIBLE` → annulation autorisée → statut devient `ANNULEE`
+- Réservation avec statut `HONOREE` → annulation refusée (RG-06)
+
+---
+
+### RG-06 : Une réservation ANNULEE, EXPIREE ou HONOREE ne peut plus changer d'état
+
+**Objectif** : Ces trois statuts sont **finaux** — une fois atteints, la réservation est dans un état définitif qui ne peut plus évoluer.
+
+- **ANNULEE** : l'adhérent a annulé sa réservation
+- **EXPIREE** : le délai de 7 jours (RG-04) est dépassé sans que l'adhérent ait récupéré le livre
+- **HONOREE** : l'adhérent a récupéré le livre réservé
+
+**Où dans le code** : `ReservationService.annulerReservation()`
+
+**Comment ça marche techniquement** :
+1. C'est la **première** vérification effectuée dans la méthode `annulerReservation()`
+2. Si le statut est `ANNULEE`, `EXPIREE` ou `HONOREE` → **refus immédiat** (409) sans vérifier aucune autre règle
+3. C'est un "mur" de protection : on ne peut pas passer d'un état final à un autre
+
+```java
+// Premier check dans annulerReservation()
+if (reservation.getStatut() == StatutReservation.ANNULEE ||
+    reservation.getStatut() == StatutReservation.EXPIREE ||
+    reservation.getStatut() == StatutReservation.HONOREE) {
+    throw new ConflictException(
+        "RG-06 : Une réservation " + reservation.getStatut() +
+        " ne peut plus changer d'état.");
+}
+```
+
+**Pourquoi c'est séparé de RG-05** : RG-05 dit "on peut annuler si EN_ATTENTE ou DISPONIBLE". RG-06 dit "on ne peut PAS changer un état final". Ce sont deux règles distinctes qui couvrent des cas différents. RG-06 est plus fort : même si on essayait d'ajouter d'autres opérations de changement d'état (pas seulement l'annulation), RG-06 bloquerait.
+
+**Machine à états des statuts** :
+```
+EN_ATTENTE → DISPONIBLE (quand un exemplaire revient)
+EN_ATTENTE → ANNULEE (annulation par l'adhérent)
+EN_ATTENTE → EXPIREE (délai dépassé)
+DISPONIBLE → HONOREE (adhérent récupère le livre)
+DISPONIBLE → ANNULEE (annulation par l'adhérent)
+DISPONIBLE → EXPIREE (délai dépassé)
+ANNULEE   → [ÉTAT FINAL, pas de transition]
+EXPIREE   → [ÉTAT FINAL, pas de transition]
+HONOREE   → [ÉTAT FINAL, pas de transition]
+```
+
+---
+
+## Validation des données en entrée
+
+**Où dans le code** : `ReservationService.creerReservation()`
+
+**Comment ça marche techniquement** :
+
+Avant même de触er la base de données, le service vérifie que les champs obligatoires sont présents dans le `ReservationRequest` :
+
+```java
+if (request.getLivreId() == null && request.getAdherentId() == null) {
+    throw new IllegalArgumentException(
+        "Les champs 'livreId' et 'adherentId' sont obligatoires.");
+}
+if (request.getLivreId() == null) {
+    throw new IllegalArgumentException(
+        "Le champ 'livreId' est obligatoire.");
+}
+if (request.getAdherentId() == null) {
+    throw new IllegalArgumentException(
+        "Le champ 'adherentId' est obligatoire.");
+}
+```
+
+Spring Boot convertit automatiquement `IllegalArgumentException` en réponse **400 Bad Request** avec le message d'erreur dans le body JSON.
+
+---
+
+## Résumé des 6 règles de gestion
+
+| RG | Règle | Méthode | Vérification technique | Code HTTP |
+|---|---|---|---|---|
+| **RG-01** | Réserver un livre indisponible uniquement | `creerReservation()` | `livre.getNoOfCopies() > 0` | 409 |
+| **RG-02** | Une seule réservation active par livre/adhérent | `creerReservation()` | Requête JPQL sur statut actif | 409 |
+| **RG-03** | Max 3 réservations actives simultanées | `creerReservation()` | `COUNT(*)` sur statuts actifs | 409 |
+| **RG-04** | dateExpiration = dateReservation + 7j | `creerReservation()` | `Calendar.add(DAY_OF_MONTH, 7)` | — |
+| **RG-05** | Annulation si EN_ATTENTE ou DISPONIBLE | `annulerReservation()` | `getStatut() != EN_ATTENTE && != DISPONIBLE` | 409 |
+| **RG-06** | État final non modifiable | `annulerReservation()` | `getStatut() == ANNULEE \|\| EXPIREE \|\| HONOREE` | 409 |
+
+**Ordre d'exécution dans `creerReservation()`** :
+1. Validation 400 (champs manquants)
+2. Vérification 404 (livre existe ?)
+3. Vérification 404 (adhérent existe ?)
+4. RG-01 (livre indisponible ?)
+5. RG-02 (pas de doublon ?)
+6. RG-03 (max 3 ?)
+7. RG-04 (calcul dateExpiration)
+8. Sauvegarde en base
+
+**Ordre d'exécution dans `annulerReservation()`** :
+1. Vérification 404 (réservation existe ?)
+2. RG-06 (état final ?) — vérifié en premier pour message précis
+3. RG-05 (statut annulable ?)
+4. Changement de statut vers ANNULEE
+5. Sauvegarde en base
 
 ---
 
