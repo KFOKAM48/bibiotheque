@@ -17,9 +17,13 @@ export class UpdateUserComponent implements OnInit {
     private router: Router) { }
 
   ngOnInit(): void {
+    this.user.role = [{ roleName: '' }];
     this.userId = this.route.snapshot.params['userId'];
     this.usersService.getUserById(this.userId).subscribe(data => {
       this.user = data;
+      if (!this.user.role?.length) {
+        this.user.role = [{ roleName: '' }];
+      }
     })
   }
 
