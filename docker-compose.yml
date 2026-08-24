@@ -24,6 +24,9 @@ services:
       context: ./bibliotheque-backend
       dockerfile: Dockerfile
     container_name: bibliotheque-backend
+    # unless-stopped et non always : le backend remonte au réveil de Docker,
+    # mais reste à terre si c'est vous qui l'avez arrêté.
+    restart: unless-stopped
     ports:
       - "8080:8080"
     environment:
