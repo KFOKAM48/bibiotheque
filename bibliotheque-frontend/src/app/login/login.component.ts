@@ -11,8 +11,10 @@ import { UsersService } from '../_service/users.service';
 })
 export class LoginComponent implements OnInit {
 
+  errorMessage: string = '';
+
   constructor(private userService: UsersService,
-    private userAuthSerivce: UserAuthService,
+    private userAuthService: UserAuthService,
     private router: Router
   ) { }
 
@@ -20,22 +22,24 @@ export class LoginComponent implements OnInit {
   }
 
   login(loginForm: NgForm) {
+    this.errorMessage = '';
     this.userService.login(loginForm.value).subscribe(
-      (response: any)=>{
-        this.userAuthSerivce.setRoles(response.user.role);
-        this.userAuthSerivce.setToken(response.jwtToken);
-        this.userAuthSerivce.setUserId(response.user.userId);
-        this.userAuthSerivce.setName(response.user.name);
+      (response: any) => {
+        this.userAuthService.setRoles(response.user.role);
+        this.userAuthService.setToken(response.jwtToken);
+        this.userAuthService.setUserId(response.user.userId);
+        this.userAuthService.setName(response.user.name);
 
         const role = response.user.role[0].roleName;
-        if(role === 'Admin') {
+        if (role === 'Admin') {
           this.router.navigate(['/books']);
         } else {
-          this.router.navigate(['/borrow-book']) //update later
+          this.router.navigate(['/borrow-book']);
         }
       },
-      (error)=>{
+      (error) => {
         console.log(error);
+        this.errorMessage = 'Identifiants incorrects. Veuillez réessayer.';
       }
     );
   }

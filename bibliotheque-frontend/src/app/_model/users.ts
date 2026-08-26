@@ -1,7 +1,9 @@
+import { Role } from './role';
+
 export class Users {
     userId: number;
     username: string;
     name: string;
-    password: string;
-    role: any;
+    password?: string;
+    role: Role[];
 }
