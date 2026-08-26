@@ -1,12 +1,12 @@
 package com.ibizabroker.bibliotheque.entity;
 
 import lombok.Data;
-
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Data
 @Entity
 @Table(name = "Books")
+
 public class Books {
 
     @Id

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Users } from '../_model/users';
+import { Role } from '../_model/role';
 import { UsersService } from '../_service/users.service';
 
 @Component({
@@ -11,10 +12,15 @@ import { UsersService } from '../_service/users.service';
 export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
+
   constructor(private usersService: UsersService,
     private router: Router) { }
 
   ngOnInit(): void {
+    const role = new Role();
+    role.roleId = 2;
+    role.roleName = 'User';
+    this.user.role = [role];
   }
 
   saveUser() {

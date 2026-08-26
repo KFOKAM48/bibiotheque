@@ -16,8 +16,9 @@ export class BookDetailsComponent implements OnInit {
 
   id: number;
   book: Books;
-  borrow: Borrow[];
+  borrow: Borrow[] = [];
   user: Users;
+  userNames: Map<number, string> = new Map();
 
   constructor(private route: ActivatedRoute,
     private bookService: BooksService,
@@ -27,29 +28,28 @@ export class BookDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = this.route.snapshot.params['bookId'];
-    // console.log(this.id);
     this.book = new Books();
-    this.bookService.getBookById(this.id).subscribe( data => {
+    this.bookService.getBookById(this.id).subscribe(data => {
       this.book = data;
-      console.log(data);
-    })
+    });
 
     this.getBorrowHistory(this.id);
-    
   }
 
   private getBorrowHistory(bookId: number) {
     this.borrowService.getBookBorrowHistory(bookId).subscribe(data => {
       this.borrow = data;
-      console.log(data);
+      this.borrow.forEach(b => {
+        if (!this.userNames.has(b.userId)) {
+          this.userService.getUserById(b.userId).subscribe(user => {
+            this.userNames.set(b.userId, user.name);
+          });
+        }
+      });
     });
   }
 
-  public getUserData(userId: number):string {
-    this.user = new Users();
-    this.userService.getUserById(userId).subscribe( data => {
-      this.user = data;
-    })
-    return this.user.name;
+  public getUserName(userId: number): string {
+    return this.userNames.get(userId) || 'Chargement...';
   }
 }
