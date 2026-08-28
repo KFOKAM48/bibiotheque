@@ -25,7 +25,7 @@ export class ReservationListComponent implements OnInit {
   classeBadge(statut: string): string {
     switch (statut) {
       case 'EN_ATTENTE':
-        return 'bg-warning text-dark';
+        return 'bg-warning';
       case 'DISPONIBLE':
         return 'bg-success';
       case 'ANNULEE':
@@ -35,7 +35,7 @@ export class ReservationListComponent implements OnInit {
       case 'HONOREE':
         return 'bg-primary';
       default:
-        return 'bg-light text-dark';
+        return 'bg-secondary';
     }
   }
 

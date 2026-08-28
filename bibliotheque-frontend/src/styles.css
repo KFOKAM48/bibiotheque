@@ -1,2 +1,684 @@
-/* You can add global styles to this file, and also import other style files */
-@import "~bootstrap/dist/css/bootstrap.min.css"
+/* Styles globaux de l'application. Le thème repose sur Bootstrap 5, redéfini
+   ci-dessous à l'aide de variables CSS pour obtenir une interface sombre. */
+@import "~bootstrap/dist/css/bootstrap.min.css";
+
+/* ---------------------------------------------------------------------------
+   Jetons de design
+--------------------------------------------------------------------------- */
+
+:root {
+  --fond: #0f1116;
+  --fond-degrade-1: rgba(99, 102, 241, 0.18);
+  --fond-degrade-2: rgba(16, 185, 129, 0.12);
+
+  --surface: #171a21;
+  --surface-haute: #1d212b;
+  --surface-survol: #232733;
+
+  --bordure: rgba(255, 255, 255, 0.08);
+  --bordure-forte: rgba(255, 255, 255, 0.16);
+
+  --texte: #e7e9ee;
+  --texte-attenue: #99a1b3;
+  --texte-faible: #6f7789;
+
+  --accent: #6366f1;
+  --accent-clair: #818cf8;
+  --accent-sombre: #4f46e5;
+  --succes: #10b981;
+  --succes-sombre: #059669;
+  --danger: #ef4444;
+  --danger-sombre: #dc2626;
+  --alerte: #f59e0b;
+  --info: #38bdf8;
+
+  --rayon-sm: 8px;
+  --rayon: 14px;
+  --rayon-lg: 20px;
+
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --ombre-haute: 0 2px 4px rgba(0, 0, 0, 0.4), 0 18px 48px rgba(0, 0, 0, 0.42);
+
+  --transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Variables Bootstrap réalignées sur la palette ci-dessus. */
+  --bs-body-bg: var(--fond);
+  --bs-body-color: var(--texte);
+  --bs-border-color: var(--bordure);
+  --bs-primary: var(--accent);
+  --bs-link-color: var(--accent-clair);
+  --bs-link-hover-color: #a5b4fc;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--fond);
+  background-image:
+    radial-gradient(60rem 40rem at 15% -10%, var(--fond-degrade-1), transparent 60%),
+    radial-gradient(50rem 35rem at 95% 0%, var(--fond-degrade-2), transparent 55%);
+  background-attachment: fixed;
+  color: var(--texte);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Montserrat", "Inter", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin-bottom: 1.25rem;
+}
+
+h3 {
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+}
+
+a {
+  color: var(--accent-clair);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+a:hover {
+  color: #a5b4fc;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-clair);
+  outline-offset: 2px;
+  border-radius: var(--rayon-sm);
+}
+
+/* Barres de défilement discrètes, accordées au thème sombre. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-survol) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--surface-survol);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #333949;
+  background-clip: content-box;
+}
+
+/* ---------------------------------------------------------------------------
+   En-tête de page
+--------------------------------------------------------------------------- */
+
+.entete-page {
+  margin-bottom: 1.75rem;
+}
+
+.entete-page h2 {
+  margin-bottom: 0.35rem;
+}
+
+.entete-page .sous-titre {
+  color: var(--texte-attenue);
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Cartes / surfaces
+--------------------------------------------------------------------------- */
+
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  box-shadow: var(--ombre);
+}
+
+.carte-corps {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  color: var(--texte);
+  box-shadow: var(--ombre);
+}
+
+/* Page centrée autour d'un formulaire unique (création, modification…). */
+.page-formulaire {
+  margin: 0 auto;
+  max-width: 34rem;
+}
+
+.page-formulaire .entete-page {
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Formulaires
+--------------------------------------------------------------------------- */
+
+.form-label,
+label {
+  color: var(--texte-attenue);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.4rem;
+}
+
+.form-group {
+  margin-bottom: 1.1rem;
+}
+
+.form-control,
+.form-select {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-sm);
+  color: var(--texte);
+  padding: 0.65rem 0.9rem;
+  transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+}
+
+.form-control::placeholder {
+  color: var(--texte-faible);
+}
+
+.form-control:hover:not(:disabled),
+.form-select:hover:not(:disabled) {
+  border-color: var(--bordure-forte);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+  color: var(--texte);
+  outline: none;
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  background-color: rgba(255, 255, 255, 0.02);
+  color: var(--texte-attenue);
+  cursor: not-allowed;
+}
+
+.form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2399a1b3' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-position: right 0.85rem center;
+  background-size: 14px 11px;
+  padding-right: 2.5rem;
+}
+
+.form-select option {
+  background-color: var(--surface-haute);
+  color: var(--texte);
+}
+
+.form-text {
+  color: var(--texte-faible);
+  font-size: 0.8125rem;
+}
+
+/* Les couleurs utilitaires de Bootstrap sont trop sombres sur fond sombre. */
+.text-danger {
+  color: #fca5a5 !important;
+}
+
+.text-muted {
+  color: var(--texte-attenue) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Boutons
+--------------------------------------------------------------------------- */
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: var(--rayon-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  padding: 0.55rem 1.1rem;
+  transition: transform var(--transition), box-shadow var(--transition),
+              background-color var(--transition), border-color var(--transition), opacity var(--transition);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-primary:focus {
+  background-color: var(--accent-sombre);
+  border-color: var(--accent-sombre);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+}
+
+.btn-success {
+  background-color: var(--succes);
+  border-color: var(--succes);
+  color: #04241a;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+}
+
+.btn-success:hover:not(:disabled),
+.btn-success:focus {
+  background-color: var(--succes-sombre);
+  border-color: var(--succes-sombre);
+  color: #04241a;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+}
+
+.btn-danger:hover:not(:disabled),
+.btn-danger:focus {
+  background-color: var(--danger-sombre);
+  border-color: var(--danger-sombre);
+  color: #fff;
+}
+
+/* Utilisé pour les actions secondaires des tableaux : un contour suffit. */
+.btn-info,
+.btn-secondary {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: var(--bordure-forte);
+  color: var(--texte);
+}
+
+.btn-info:hover:not(:disabled),
+.btn-info:focus,
+.btn-secondary:hover:not(:disabled),
+.btn-secondary:focus {
+  background-color: var(--surface-survol);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+.btn-sm {
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.75rem;
+}
+
+/* Groupe d'actions d'une ligne de tableau. */
+.actions-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Tableaux
+--------------------------------------------------------------------------- */
+
+.tableau-carte {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-lg);
+  box-shadow: var(--ombre);
+  overflow: hidden;
+}
+
+.tableau-carte .table-responsive {
+  border-radius: inherit;
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--texte);
+  --bs-table-striped-bg: transparent;
+  --bs-table-striped-color: var(--texte);
+  --bs-table-hover-bg: transparent;
+  --bs-table-hover-color: var(--texte);
+  color: var(--texte);
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+.table > thead {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.table > thead th {
+  border-bottom: 1px solid var(--bordure);
+  color: var(--texte-attenue);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 0.9rem 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.table > tbody td {
+  border-bottom: 1px solid var(--bordure);
+  padding: 0.85rem 1rem;
+}
+
+.table > tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table > tbody tr {
+  transition: background-color var(--transition);
+}
+
+.table > tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+/* Bouton de tri intégré à l'en-tête du tableau. */
+.tri-entete {
+  background: none;
+  border: none;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: inherit;
+  letter-spacing: inherit;
+  padding: 0;
+  text-transform: inherit;
+  transition: color var(--transition);
+}
+
+.tri-entete:hover {
+  color: var(--texte);
+}
+
+.tri-entete .fleche-tri {
+  color: var(--accent-clair);
+  font-size: 0.7em;
+}
+
+/* ---------------------------------------------------------------------------
+   Badges
+--------------------------------------------------------------------------- */
+
+.badge {
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 0.35em 0.75em;
+}
+
+.badge.bg-success {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7 !important;
+}
+
+.badge.bg-danger {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5 !important;
+}
+
+.badge.bg-warning {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d !important;
+}
+
+.badge.bg-info {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc !important;
+}
+
+.badge.bg-primary {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: #c7d2fe !important;
+}
+
+.badge.bg-secondary {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid var(--bordure-forte);
+  color: var(--texte-attenue) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Alertes
+--------------------------------------------------------------------------- */
+
+.alert {
+  align-items: center;
+  backdrop-filter: blur(6px);
+  border-radius: var(--rayon);
+  border-width: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  padding: 0.9rem 1.1rem;
+}
+
+.alert-info {
+  background-color: rgba(56, 189, 248, 0.1);
+  border-color: rgba(56, 189, 248, 0.3);
+  color: #bae6fd;
+}
+
+.alert-danger {
+  background-color: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fecaca;
+}
+
+.alert-warning {
+  background-color: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fde68a;
+}
+
+.alert-success {
+  background-color: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #a7f3d0;
+}
+
+/* ---------------------------------------------------------------------------
+   Pagination
+--------------------------------------------------------------------------- */
+
+.pagination {
+  gap: 0.35rem;
+  margin-bottom: 0;
+}
+
+.page-link {
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-sm) !important;
+  color: var(--texte-attenue);
+  font-size: 0.875rem;
+  min-width: 2.4rem;
+  padding: 0.45rem 0.8rem;
+  text-align: center;
+  transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.page-link:hover:not(:disabled) {
+  background-color: var(--surface-survol);
+  border-color: var(--bordure-forte);
+  color: #fff;
+}
+
+.page-link:focus {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+}
+
+.page-item.active .page-link {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.page-item.disabled .page-link {
+  background-color: transparent;
+  color: var(--texte-faible);
+  opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------------------
+   Fenêtres modales
+--------------------------------------------------------------------------- */
+
+.modal-content {
+  background-color: var(--surface-haute);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-lg);
+  box-shadow: var(--ombre-haute);
+  color: var(--texte);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--bordure);
+  padding: 1.1rem 1.35rem;
+}
+
+.modal-body {
+  color: var(--texte-attenue);
+  padding: 1.35rem;
+}
+
+.modal-backdrop.show {
+  opacity: 0.7;
+}
+
+.btn-close {
+  filter: invert(1) grayscale(1) brightness(1.6);
+  opacity: 0.6;
+  transition: opacity var(--transition);
+}
+
+.btn-close:hover {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Animations
+--------------------------------------------------------------------------- */
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animer-apparition {
+  animation: apparition 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Petits écrans
+--------------------------------------------------------------------------- */
+
+@media (max-width: 575.98px) {
+  body {
+    font-size: 14px;
+  }
+
+  .carte-corps {
+    padding: 1.1rem;
+  }
+
+  .table > thead th,
+  .table > tbody td {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .actions-ligne .btn {
+    flex: 1 1 auto;
+  }
+}

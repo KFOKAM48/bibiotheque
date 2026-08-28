@@ -1,10 +1,20 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+<header class="entete">
+  <nav class="navbar navbar-expand-lg">
     <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Gestion de bibliothèque</a>
+      <a class="navbar-brand marque" routerLink="/">
+        <span class="marque-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </span>
+        <span class="marque-texte">Gestion de bibliothèque</span>
+      </a>
+
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Afficher la navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
+
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
@@ -40,17 +50,12 @@
             <a routerLink="/mes-reservations" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Mes réservations</a>
           </li>
 
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Bonjour {{name}}
-              </strong>
-            </div>
-          </li>
-
         </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Connexion</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Déconnexion</button>
+
+        <div class="zone-compte">
+          <button *ngIf="!isLoggedIn()" type="button" class="btn btn-primary" routerLink="/login">Connexion</button>
+          <button *ngIf="isLoggedIn()" type="button" class="btn btn-secondary" (click)="logout()">Déconnexion</button>
+        </div>
       </div>
     </div>
   </nav>

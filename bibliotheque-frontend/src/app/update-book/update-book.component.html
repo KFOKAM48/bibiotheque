@@ -1,27 +1,35 @@
-<div class="container col-md-6 offset-md-3">
-    <h3> Modifier le livre </h3>
-    <form (ngSubmit) = "onSubmit()">
+<div class="page-formulaire animer-apparition">
+    <div class="entete-page">
+        <h2>Modifier le livre</h2>
+        <p class="sous-titre">Mettez à jour les informations de l'ouvrage.</p>
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Titre </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookName" [(ngModel)] = "book.bookName" name="bookName">
+    <div class="carte">
+        <div class="carte-corps">
+            <form (ngSubmit)="onSubmit()">
+
+                <div class="form-group">
+                    <label for="bookName">Titre</label>
+                    <input type="text" class="form-control" id="bookName" [(ngModel)]="book.bookName" name="bookName">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookAuthor">Auteur</label>
+                    <input type="text" class="form-control" id="bookAuthor" [(ngModel)]="book.bookAuthor" name="bookAuthor">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookGenre">Genre</label>
+                    <input type="text" class="form-control" id="bookGenre" [(ngModel)]="book.bookGenre" name="bookGenre">
+                </div>
+
+                <div class="form-group">
+                    <label for="noOfCopies">Nombre d'exemplaires</label>
+                    <input type="text" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies">
+                </div>
+
+                <button class="btn btn-success w-100" type="submit">Enregistrer</button>
+            </form>
         </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Auteur </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookAuthor" [(ngModel)] = "book.bookAuthor" name="bookAuthor">
-        </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Genre </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookGenre" [(ngModel)] = "book.bookGenre" name="bookGenre">
-        </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Nombre d'exemplaires </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="noOfCopies" [(ngModel)] = "book.noOfCopies" name="noOfCopies">
-        </div>
-
-        <button class="btn btn-success" type="submit"> Enregistrer </button>
-    </form>
+    </div>
 </div>
