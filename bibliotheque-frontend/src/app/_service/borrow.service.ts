@@ -16,8 +16,12 @@ export class BorrowService {
     return this.httpClient.get<Borrow[]>(`${this.baseURL}`);
   }
 
-  borrowBook(borrow: Borrow): Observable<Object> {
-    return this.httpClient.post(`${this.baseURL}`, borrow);
+  /**
+   * L'API répond par un message en texte brut, aussi bien pour un emprunt
+   * enregistré que pour un livre indisponible.
+   */
+  borrowBook(borrow: Borrow): Observable<string> {
+    return this.httpClient.post(`${this.baseURL}`, borrow, { responseType: 'text' });
   }
 
   returnBook(borrow: Borrow): Observable<Object> {

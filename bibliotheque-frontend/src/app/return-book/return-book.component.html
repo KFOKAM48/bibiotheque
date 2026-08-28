@@ -1,4 +1,8 @@
 <h2>List of books to be returned</h2>
+
+<div *ngIf="message" class="alert alert-info"> {{ message }} </div>
+<div *ngIf="erreur" class="alert alert-danger"> {{ erreur }} </div>
+
 <table class="table table-success table-striped">
     <thead>
         <tr>
