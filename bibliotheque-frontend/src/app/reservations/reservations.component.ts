@@ -5,6 +5,7 @@ import { Books } from '../_model/books';
 import { Reservation, ReservationRequest, STATUTS_RESERVATION } from '../_model/reservation';
 import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
+import { HttpErrorService } from '../_service/http-error.service';
 import { ReservationService } from '../_service/reservation.service';
 import { UserAuthService } from '../_service/user-auth.service';
 import { UsersService } from '../_service/users.service';
@@ -40,6 +41,7 @@ export class ReservationsComponent implements OnInit {
     private booksService: BooksService,
     private usersService: UsersService,
     private userAuthService: UserAuthService,
+    private httpErrorService: HttpErrorService,
     private route: ActivatedRoute
   ) { }
 
@@ -69,7 +71,7 @@ export class ReservationsComponent implements OnInit {
       },
       (error: HttpErrorResponse) => {
         this.reservations = [];
-        this.erreurChargement = this.reservationService.getErrorMessage(error,
+        this.erreurChargement = this.httpErrorService.getErrorMessage(error,
           "Les réservations demandées sont introuvables.");
         this.chargement = false;
       });
@@ -82,7 +84,7 @@ export class ReservationsComponent implements OnInit {
       this.getReservations();
     },
     (error: HttpErrorResponse) => {
-      this.erreurCreation = this.reservationService.getErrorMessage(error,
+      this.erreurCreation = this.httpErrorService.getErrorMessage(error,
         "Le livre ou l'adhérent sélectionné n'existe pas.");
     });
   }
@@ -100,7 +102,7 @@ export class ReservationsComponent implements OnInit {
       this.getReservations();
     },
     (error: HttpErrorResponse) => {
-      this.erreurAnnulation = this.reservationService.getErrorMessage(error,
+      this.erreurAnnulation = this.httpErrorService.getErrorMessage(error,
         "Cette réservation n'existe pas.");
     });
   }
