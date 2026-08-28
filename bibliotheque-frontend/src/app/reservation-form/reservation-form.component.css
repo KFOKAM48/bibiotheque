@@ -1,0 +1,30 @@
+.reservation-form-container {
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.form-label {
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .reservation-form-container {
+    padding: 15px;
+  }
+
+  h3 {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .reservation-form-container {
+    padding: 10px;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}

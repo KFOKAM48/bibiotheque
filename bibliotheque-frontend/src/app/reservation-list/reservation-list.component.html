@@ -1,0 +1,67 @@
+<div class="reservation-container">
+  <h2>Gestion des Réservations</h2>
+
+  <!-- Formulaire de création -->
+  <app-reservation-form (reservationCreee)="loadReservations()"></app-reservation-form>
+
+  <hr class="my-4">
+
+  <!-- Filtre par statut -->
+  <div class="filter-container mb-3">
+    <label for="statutFilter" class="form-label">Filtrer par statut :</label>
+    <select id="statutFilter" class="form-select" [(ngModel)]="statutFilter" (change)="onFilterChange()">
+      <option value="">Tous</option>
+      <option *ngFor="let statut of statuts" [value]="statut">{{ statut }}</option>
+    </select>
+  </div>
+
+  <!-- État de chargement -->
+  <div *ngIf="loading" class="text-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Chargement...</span>
+    </div>
+    <p class="mt-2">Chargement des réservations...</p>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="error" class="alert alert-danger">
+    {{ error }}
+    <button class="btn btn-sm btn-outline-danger ms-2" (click)="loadReservations()">Réessayer</button>
+  </div>
+
+  <!-- Liste vide -->
+  <div *ngIf="!loading && !error && filteredReservations.length === 0" class="alert alert-info">
+    Aucune réservation trouvée.
+  </div>
+
+  <!-- Tableau des réservations -->
+  <div *ngIf="!loading && !error && filteredReservations.length > 0" class="table-responsive">
+    <table class="table table-success table-striped">
+      <thead>
+        <tr>
+          <th>Livre</th>
+          <th>Adhérent</th>
+          <th>Statut</th>
+          <th>Réservation</th>
+          <th>Expiration</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let reservation of filteredReservations">
+          <td>{{ reservation.livre?.bookName }}</td>
+          <td>{{ reservation.adherent?.name }}</td>
+          <td>{{ reservation.statut }}</td>
+          <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <app-reservation-cancel
+              [reservation]="reservation"
+              (annulationEffectuee)="onAnnulationEffectuee()">
+            </app-reservation-cancel>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

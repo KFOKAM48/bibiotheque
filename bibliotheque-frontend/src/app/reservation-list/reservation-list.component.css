@@ -1,0 +1,47 @@
+.reservation-container {
+  padding: 15px;
+}
+
+.filter-container {
+  max-width: 300px;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.table {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .filter-container {
+    max-width: 100%;
+  }
+
+  .table {
+    font-size: 0.8rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.5rem;
+    white-space: nowrap;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .reservation-container {
+    padding: 10px;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.4rem;
+    font-size: 0.75rem;
+  }
+}
