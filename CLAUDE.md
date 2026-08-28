@@ -17,11 +17,13 @@ d'une donnée), il faut les mettre à jour en même temps.
 
 ## Structure
 
-Un dépôt Git, deux applications indépendantes + un `docker-compose.yml` à la racine :
+Un dépôt Git, deux applications indépendantes + l'orchestration à la racine :
 
-- `bibliotheque-backend/` — Spring Boot 2.4.5, API REST, port **8080**
-- `bibliotheque-frontend/` — Angular 14, port **4200**
-- racine — `docker-compose.yml` (Postgres 15 + backend)
+- `bibliotheque-backend/` — Spring Boot 2.7.18, Java 17, API REST, port **8080**
+- `bibliotheque-frontend/` — Angular 14, port **4200** (image nginx)
+- `db/` — `seed.sql` + `seed.sh`, l'amorçage joué par le service `seed`
+- `postman/` — collection Postman versionnée
+- racine — `docker-compose.yml` : `postgres-db` (5433), `backend`, `frontend`, `seed`
 
 ## Commandes
 
@@ -48,11 +50,27 @@ npx ng test --include='**/books.service.spec.ts'          # un seul fichier de t
 Pile complète (racine) :
 
 ```bash
-docker compose up --build                   # Postgres + backend
+docker compose up --build                   # les quatre services
+docker compose ps                           # seed apparaît seulement avec -a (Exited 0)
+docker compose logs seed                    # doit finir par « [seed] terminé »
+docker compose down                         # arrête, garde les données
 docker compose down -v                      # + suppression du volume de données
+docker compose run --rm seed                # rejoue l'amorçage (idempotent)
 ```
 
-Le frontend n'est **pas** dans le compose : il se lance à part avec `npm start`.
+Base : `docker exec -it bibliotheque-db psql -U postgres -d bibliotheque`
+(`\dt` pour les tables, `\ds` pour les séquences).
+
+Backend hors Docker — `application.properties` pointe sur 5432 alors que le
+conteneur publie **5433**, donc il faut surcharger :
+
+```bash
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/bibliotheque \
+SPRING_DATASOURCE_PASSWORD=postgrespassword ./mvnw spring-boot:run
+```
+
+Frontend hors Docker : Angular 14 refuse Node 20+. Passer en Node 16, ou
+utiliser le conteneur, dont le build est figé sur Node 16.
 
 ## Architecture backend
 
@@ -72,8 +90,11 @@ fichiers à la fois :
    `UsernamePasswordAuthenticationFilter`) lit `Authorization: Bearer …`, recharge
    l'utilisateur et alimente le `SecurityContext`.
 4. `WebSecurityConfiguration` (session `STATELESS`, CSRF désactivé) déclare les
-   routes ouvertes : `/authenticate`, `/borrow/**` et `/admin/books/`. Tout le reste
+   routes ouvertes : `/authenticate`, `/borrow/**`, `/admin/books/` et la
+   `SWAGGER_WHITELIST` (`/v3/api-docs/**`, `/swagger-ui/**`). Tout le reste
    exige un token ; `JwtAuthenticationEntryPoint` renvoie 401.
+   Piège : `/admin/books/` **avec** slash final est ouvert, `/admin/books`
+   sans slash exige un jeton. Même ressource, deux niveaux d'accès.
 5. Les autorisations fines passent par `@PreAuthorize("hasRole('Admin')")` sur les
    méthodes de contrôleur (403 sinon).
 
@@ -95,26 +116,42 @@ mais jamais la base. `Users` et `Books` utilisent `GenerationType.AUTO` (table
 manuelle d'ids doit faire avancer `hibernate_sequence`, sinon collision au prochain
 `save()`.
 
-**Amorçage** : aucun utilisateur en base et `POST /admin/users` chiffre le mot de passe
-en BCrypt. Le premier admin s'insère en SQL après le premier démarrage (procédure
-complète dans README section 5, compte `admin` / `admin123`).
+**Amorçage** : le service `seed` du compose insère rôles, compte `admin` /
+`admin123` et quatre livres, après avoir attendu qu'Hibernate ait créé les tables
+(un script dans `/docker-entrypoint-initdb.d` s'exécuterait trop tôt). Insertions
+conditionnelles, donc rejouables. `POST /admin/users` reste inutilisable pour
+l'amorçage : il exige un utilisateur déjà authentifié.
 
-## État en cours : migration MySQL → PostgreSQL
+**Documentation d'API** : springdoc 1.7.0 (branche 1.x — la 2.x exige Boot 3).
+Swagger UI sur `/swagger-ui.html`, spec sur `/v3/api-docs`. `OpenApiConfiguration`
+déclare le schéma `bearerAuth`, d'où le bouton « Authorize ».
 
-Non commité au moment de l'écriture. À connaître avant de toucher à la config :
+**Défauts vérifiés à ne pas corriger spontanément** (matière à rapport) :
+`POST /admin/users` a son `@PreAuthorize` commenté — un simple `User` authentifié
+peut créer un compte **et lui donner le rôle Admin** (escalade confirmée) ;
+`cascade = CascadeType.ALL` sur le `@ManyToMany` de `Users` fait échouer en 500
+tout envoi de rôle avec un `roleId` existant (`detached entity passed to persist`),
+et le contournement sans `roleId` duplique la ligne dans `role` ; `BorrowController`
+fait `findById(...).get()` sans `orElseThrow`, d'où un 500 sur un id inexistant ;
+`GET /admin/users` renvoie les hachages BCrypt.
 
-- `pom.xml` : `mysql-connector-java` remplacé par `org.postgresql:postgresql`.
-- `application.properties` : URL locale passée en `jdbc:postgre://localhost:5432/…`
-  (préfixe JDBC invalide, le pilote attend `jdbc:postgresql://`) et le dialecte est
-  resté `MySQL5InnoDBDialect`.
-- `docker-compose.yml` neutralise ces deux points via `SPRING_DATASOURCE_URL` et
-  `SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT` : **le backend démarre en Docker mais pas
-  en local** avec le fichier tel quel.
-- `Dockerfile` : build multi-étages sur `eclipse-temurin:17`, alors que `pom.xml` cible
-  `java.version=1.8` (d'où l'erreur Lombok `JCTree$JCImport` sur les JDK récents —
-  point traité en séance).
-- Le README décrit encore MySQL (port 3306, `root`/`mysql`) : à réaligner si la
-  migration est validée.
+## Points de configuration à connaître
+
+- `application.properties` pointe sur `localhost:5432` ; le conteneur publie
+  **5433**. Le compose et la commande locale surchargent par variables
+  d'environnement — c'est volontaire, ne pas « corriger » le fichier.
+- `spring.main.allow-circular-references=true` : les beans jwtRequestFilter →
+  jwtService → authenticationManager → webSecurityConfiguration forment un cycle,
+  interdit par défaut depuis Boot 2.6.
+- `Dockerfile` backend : build multi-étages sur `eclipse-temurin:17`, cohérent
+  avec `java.version=17` dans le `pom.xml`. Maven retélécharge ses dépendances à
+  chaque changement de code (`COPY . .` avant le `package`) : ~9 min par build.
+- `Dockerfile` frontend : compile sur `node:16-alpine`, sert sur `nginx:alpine`.
+  nginx écoute sur **4200** et renvoie `index.html` sur les routes inconnues
+  (`try_files`), sinon un rechargement sur `/books` donne un 404 nginx.
+- Les URL `http://localhost:8080` du front sont **correctes** telles quelles :
+  ce code tourne dans le navigateur. Les remplacer par `backend:8080` casse tout
+  sans message d'erreur côté serveur.
 
 ## Frontend (repères utiles depuis le backend)
 
