@@ -1,20 +1,20 @@
-<div class="card" style="margin-bottom: 20px;">
-    <div class="card-header">
-        <h5 style="margin: 0;">Créer une Réservation</h5>
+<div class="card shadow-sm" style="margin-bottom: 25px;">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Créer une Réservation</h5>
     </div>
     <div class="card-body">
         <!-- Messages d'erreur / succès -->
         <div *ngIf="errorMessage" class="alert alert-danger">
-            {{ errorMessage }}
+            <strong>Erreur :</strong> {{ errorMessage }}
         </div>
         <div *ngIf="successMessage" class="alert alert-success">
-            {{ successMessage }}
+            <strong>Succès :</strong> {{ successMessage }}
         </div>
 
         <form (ngSubmit)="onSubmit()" autocomplete="off">
             <div class="form-row">
                 <div class="form-group col-md-5">
-                    <label>Livre <span class="text-danger">*</span></label>
+                    <label><strong>Livre</strong> <span class="text-danger">*</span></label>
                     <select class="form-control" [(ngModel)]="reservation.livreId" name="livreId">
                         <option [ngValue]="null">-- Sélectionner un livre --</option>
                         <option *ngFor="let book of books" [ngValue]="book.bookId">
@@ -24,7 +24,7 @@
                 </div>
 
                 <div class="form-group col-md-5">
-                    <label>Adhérent <span class="text-danger">*</span></label>
+                    <label><strong>Adhérent</strong> <span class="text-danger">*</span></label>
                     <select class="form-control" [(ngModel)]="reservation.adherentId" name="adherentId">
                         <option [ngValue]="null">-- Sélectionner un adhérent --</option>
                         <option *ngFor="let user of users" [ngValue]="user.userId">
@@ -32,12 +32,14 @@
                         </option>
                     </select>
                 </div>
+            </div>
 
-                <div class="form-group col-md-2 d-flex align-items-end">
-                    <button class="btn btn-success btn-block" type="submit"
+            <div class="form-row">
+                <div class="col-md-12 text-right" style="margin-top: 10px;">
+                    <button class="btn btn-success" type="submit"
                             [disabled]="!isFormValid || creating">
                         <span *ngIf="creating" class="spinner-border spinner-border-sm mr-1"></span>
-                        {{ creating ? 'Création...' : 'Réserver' }}
+                        {{ creating ? 'Création en cours...' : 'Réserver' }}
                     </button>
                 </div>
             </div>

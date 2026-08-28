@@ -1,3 +1,33 @@
 /* Create reservation form styles */
-.card { border: 1px solid #dee2e6; }
-.card-header { background-color: #f8f9fa; }
+.card {
+    border: none;
+    border-radius: 8px;
+}
+
+.card-header {
+    border-radius: 8px 8px 0 0 !important;
+    padding: 12px 20px;
+}
+
+.card-header h5 {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.card-body {
+    padding: 20px;
+}
+
+label {
+    font-weight: 500;
+    margin-bottom: 6px;
+}
+
+.form-control {
+    border-radius: 4px;
+}
+
+.btn-success {
+    padding: 8px 30px;
+    font-weight: 500;
+}
