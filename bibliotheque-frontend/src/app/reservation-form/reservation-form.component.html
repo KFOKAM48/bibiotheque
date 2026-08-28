@@ -1,0 +1,26 @@
+<div class="container col-md-6 offset-mid-3">
+    <h3 class="text-center"> Nouvelle réservation </h3>
+    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+
+        <div class="form-group">
+            <label style="margin-bottom: 10px"> Livre </label>
+            <select class="form-select" style="margin-bottom: 10px" id="livreId" [(ngModel)] = "reservation.livreId" name="livreId">
+                <option [ngValue]="undefined"> Sélectionnez un livre </option>
+                <option *ngFor="let livre of livres" [ngValue]="livre.bookId"> {{ livre.bookName }} </option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label style="margin-bottom: 10px"> Adhérent </label>
+            <input *ngIf="adherentImpose" type="text" class="form-control" style="margin-bottom: 10px" id="adherentNom" [value]="adherentImposeNom" disabled>
+            <select *ngIf="!adherentImpose" class="form-select" style="margin-bottom: 10px" id="adherentId" [(ngModel)] = "reservation.adherentId" name="adherentId">
+                <option [ngValue]="undefined"> Sélectionnez un adhérent </option>
+                <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId"> {{ adherent.name }} </option>
+            </select>
+        </div>
+
+        <button class="btn btn-success" type="submit" [disabled]="!estValide()"> Réserver </button>
+    </form>
+
+    <div *ngIf="erreur" class="alert alert-danger" style="margin-top: 10px"> {{ erreur }} </div>
+</div>

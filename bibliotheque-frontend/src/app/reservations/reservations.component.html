@@ -1,0 +1,45 @@
+<div class="container">
+    <h2 *ngIf="estAdmin"> Gestion des réservations </h2>
+    <h2 *ngIf="!estAdmin"> Mes réservations </h2>
+
+    <app-reservation-form
+        [livres]="books"
+        [adherents]="users"
+        [adherentImpose]="!estAdmin"
+        [adherentImposeId]="adherentConnecteId"
+        [adherentImposeNom]="adherentConnecteNom"
+        [erreur]="erreurCreation"
+        (creer)="creerReservation($event)">
+    </app-reservation-form>
+
+    <div class="form-group" style="margin-top: 20px; margin-bottom: 10px">
+        <label style="margin-bottom: 10px"> Filtrer par statut </label>
+        <select class="form-select" id="statutFiltre" name="statutFiltre" [(ngModel)]="statutFiltre" (ngModelChange)="getReservations()">
+            <option value=""> Tous </option>
+            <option *ngFor="let statut of statuts" [value]="statut"> {{ statut }} </option>
+        </select>
+    </div>
+
+    <div *ngIf="chargement" class="alert alert-info"> Chargement des réservations en cours… </div>
+
+    <div *ngIf="!chargement && erreurChargement" class="alert alert-danger">
+        {{ erreurChargement }}
+        <button (click) = "getReservations()" class="btn btn-danger" style="margin-left: 10px"> Réessayer </button>
+    </div>
+
+    <div *ngIf="erreurAnnulation" class="alert alert-danger"> {{ erreurAnnulation }} </div>
+
+    <div *ngIf="!chargement && !erreurChargement && reservations.length === 0" class="alert alert-warning"> Aucune réservation </div>
+
+    <app-reservation-list *ngIf="!chargement && !erreurChargement && reservations.length > 0"
+        [reservations]="reservations"
+        (annuler)="annulerReservation($event)">
+    </app-reservation-list>
+
+    <app-confirm-modal
+        titre="Annulation d'une réservation"
+        [message]="messageConfirmation"
+        libelleConfirmation="Annuler la réservation"
+        (confirmer)="confirmerAnnulation()">
+    </app-confirm-modal>
+</div>
