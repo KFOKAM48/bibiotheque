@@ -1,2 +1,4 @@
 # Réglages locaux des outils
 .claude/
+.idea/
+.vscode/

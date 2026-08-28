@@ -15,6 +15,7 @@ export class RegistrationComponent implements OnInit {
     private router: Router) { }
 
   ngOnInit(): void {
+    this.user.role = [{ roleName: 'User' }];
   }
 
   saveUser() {
