@@ -1,0 +1,29 @@
+/*
+ * Alignement sur le thème clair du tableau (cf. ".table-success" dans
+ * ReservationListComponent) : carte claire à bordure sobre, avec un texte
+ * sombre explicite. Sans cette couleur de texte, les labels hériteraient du
+ * blanc défini globalement sur le <body> (thème sombre du reste de
+ * l'application) et deviendraient illisibles sur cette carte claire.
+ * (sélecteur ".card.reservation-form-card" pour primer sur ".card", à
+ * spécificité égale). Les <select> gardent leur style Bootstrap par défaut
+ * (fond blanc, texte sombre), identique à celui des champs de "Add Book".
+ */
+.card.reservation-form-card {
+  background-color: #ffffff;
+  color: #212529;
+  border-color: #dee2e6;
+}
+
+/* Le formulaire reste visible en défilant avec la liste sur grand écran... */
+.reservation-form-card {
+  position: sticky;
+  top: 1rem;
+}
+
+/* ...mais redevient un bloc normal dès qu'il s'empile au-dessus/en dessous
+   de la liste (mobile / tablette, cf. layout du conteneur). */
+@media (max-width: 991.98px) {
+  .reservation-form-card {
+    position: static;
+  }
+}
