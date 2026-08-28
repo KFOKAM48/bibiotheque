@@ -1,23 +1,71 @@
-<h2>Borrow history of {{ book.bookName }}</h2>
-<table class="table table-info table-striped">
+<div class="page-header">
+  <h1 class="page-title">
+    <span class="title-icon">📖</span>
+    Historique — {{ book?.bookName || '…' }}
+  </h1>
+  <a routerLink="/books" class="glass-btn-sm secondary">← Retour</a>
+</div>
+
+<!-- Chargement -->
+<div *ngIf="loading" class="state-card">
+  <div class="spinner"></div>
+  <p>Chargement…</p>
+</div>
+
+<!-- Erreur -->
+<div *ngIf="!loading && errorMsg" class="state-card error">
+  <div class="error-icon">⚠</div>
+  <p class="error-msg">{{ errorMsg }}</p>
+  <button class="glass-btn-sm secondary" (click)="reload()">Réessayer</button>
+</div>
+
+<!-- Détails du livre -->
+<div *ngIf="!loading && !errorMsg" class="glass-card detail-card">
+  <div class="detail-grid">
+    <div class="detail-item">
+      <span class="detail-label">Titre</span>
+      <span class="detail-value">{{ book.bookName }}</span>
+    </div>
+    <div class="detail-item">
+      <span class="detail-label">Auteur</span>
+      <span class="detail-value">{{ book.bookAuthor }}</span>
+    </div>
+    <div class="detail-item">
+      <span class="detail-label">Genre</span>
+      <span class="detail-value"><span class="tag">{{ book.bookGenre }}</span></span>
+    </div>
+    <div class="detail-item">
+      <span class="detail-label">Exemplaires</span>
+      <span class="detail-value copies-badge" [class.out]="book.noOfCopies === 0">{{ book.noOfCopies }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Historique des emprunts -->
+<div *ngIf="!loading && !errorMsg" class="glass-card table-wrapper" style="margin-top: 1rem;">
+  <h3 class="section-title">Historique des emprunts</h3>
+
+  <div *ngIf="borrow.length === 0" class="empty-msg">
+    <p>Aucun emprunt pour ce livre</p>
+  </div>
+
+  <table *ngIf="borrow.length > 0" class="glass-table">
     <thead>
-        <tr>
-            <th> User ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-        </tr>
+      <tr>
+        <th>Utilisateur</th>
+        <th>Date d'emprunt</th>
+        <th>Date de retour</th>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let borrower of borrow">
-            <!-- <td> {{ getUserData(borrower.userId) }} </td> -->
-            <td> {{ borrower.userId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
-        </tr>
+      <tr *ngFor="let b of borrow">
+        <td class="cell-bold">User #{{ b.userId }}</td>
+        <td>{{ b.issueDate }}</td>
+        <td>
+          <span *ngIf="b.returnDate" class="tag returned">{{ b.returnDate }}</span>
+          <span *ngIf="!b.returnDate" class="tag pending">En cours</span>
+        </td>
+      </tr>
     </tbody>
-</table>
+  </table>
+</div>

@@ -1,0 +1,68 @@
+<!-- Filtre par statut -->
+<div class="filter-bar">
+  <button
+    *ngFor="let s of statuts"
+    class="filter-chip"
+    [class.active]="currentFilter === s"
+    (click)="onFilter(s)"
+  >
+    {{ s === 'TOUS' ? 'Tous' : getStatutLabel(s) }}
+  </button>
+</div>
+
+<!-- État de chargement -->
+<div *ngIf="loading" class="state-card">
+  <div class="spinner"></div>
+  <p>Chargement des réservations…</p>
+</div>
+
+<!-- État d'erreur -->
+<div *ngIf="!loading && error" class="state-card error">
+  <div class="error-icon">⚠</div>
+  <p class="error-msg">{{ error }}</p>
+  <button class="glass-btn secondary" (click)="onRetry()">Réessayer</button>
+</div>
+
+<!-- Liste vide -->
+<div *ngIf="!loading && !error && reservations.length === 0" class="state-card empty">
+  <div class="empty-icon">📋</div>
+  <p>Aucune réservation</p>
+</div>
+
+<!-- Tableau -->
+<div *ngIf="!loading && !error && reservations.length > 0" class="glass-card table-wrapper">
+  <table class="glass-table">
+    <thead>
+      <tr>
+        <th>Livre</th>
+        <th>Adhérent</th>
+        <th>Statut</th>
+        <th>Réservation</th>
+        <th>Expiration</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let r of reservations">
+        <td class="cell-bold">{{ r.livreNom }}</td>
+        <td>{{ r.adherentNom }}</td>
+        <td>
+          <span class="badge" [ngClass]="getStatutClass(r.statut)">
+            {{ getStatutLabel(r.statut) }}
+          </span>
+        </td>
+        <td>{{ formatDate(r.dateReservation) }}</td>
+        <td>{{ formatDate(r.dateExpiration) }}</td>
+        <td>
+          <button
+            *ngIf="showCancelButtons && canCancel(r.statut)"
+            class="glass-btn danger-sm"
+            (click)="onCancel(r.reservationId)"
+          >
+            Annuler
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

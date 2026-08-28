@@ -27,22 +27,17 @@ export class UsersService {
   }
 
   public roleMatch(allowedRoles: any): boolean {
-    let isMatch = false;
     const userRoles: any = this.userAuthService.getRoles();
-
-    if (userRoles != null && userRoles) {
-      for (let i = 0; i < userRoles.length; i++) {
-        for (let j = 0; j < allowedRoles.length; j++) {
-          if (userRoles[i].roleName === allowedRoles[j]) {
-            isMatch = true;
-            return isMatch;
-          } else {
-            return isMatch;
-          }
+    if (!userRoles || !userRoles.length) {
+      return false;
+    }
+    for (let i = 0; i < userRoles.length; i++) {
+      for (let j = 0; j < allowedRoles.length; j++) {
+        if (userRoles[i].roleName === allowedRoles[j]) {
+          return true;
         }
       }
     }
-
     return false;
   }
 

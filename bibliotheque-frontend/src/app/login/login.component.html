@@ -1,14 +1,49 @@
-<div class="container col-md-6 offset-mid-3">
-<form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
-    <div class="mb-3">
-      <label class="form-label" style="margin-top: 100px;">Username</label>
-      <input type="text" name="username" ngModel class="form-control" id="loginUsername" placeholder="Enter your username">
-      <div id="emailHelp" class="form-text">Username provided by the library admin.</div>
+<div class="login-wrapper">
+  <div class="glass-card login-card">
+    <div class="login-header">
+      <div class="login-icon">🔐</div>
+      <h2>Connexion</h2>
+      <p class="login-subtitle">Accédez à votre bibliothèque</p>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input type="password" name="password" ngModel class="form-control" id="loginPassword" placeholder="Enter your password">
+
+    <!-- Erreur serveur / auth -->
+    <div *ngIf="errorMsg" class="login-error">
+      <span class="error-icon">⚠</span>
+      {{ errorMsg }}
     </div>
-    <input type="submit" value="Login" class="btn btn-primary"/>
-  </form>
+
+    <form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
+      <div class="form-group">
+        <label for="loginUsername">Nom d'utilisateur</label>
+        <input
+          type="text"
+          name="username"
+          ngModel
+          class="glass-input"
+          id="loginUsername"
+          placeholder="admin"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPassword">Mot de passe</label>
+        <input
+          type="password"
+          name="password"
+          ngModel
+          class="glass-input"
+          id="loginPassword"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <button type="submit" class="glass-btn primary full-width">
+        Se connecter
+      </button>
+    </form>
+
+    <p class="login-hint">
+      Identifiants de test : <strong>admin</strong> / <strong>admin123</strong>
+    </p>
+  </div>
 </div>

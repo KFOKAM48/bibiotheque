@@ -1,25 +1,60 @@
-<h2>List of books to be returned</h2>
-<table class="table table-success table-striped">
+<div class="page-header">
+  <h1 class="page-title">
+    <span class="title-icon">🔄</span>
+    Retourner un livre
+  </h1>
+</div>
+
+<!-- Chargement -->
+<div *ngIf="loading" class="state-card">
+  <div class="spinner"></div>
+  <p>Chargement de vos emprunts…</p>
+</div>
+
+<!-- Erreur -->
+<div *ngIf="!loading && errorMsg" class="state-card error">
+  <div class="error-icon">⚠</div>
+  <p class="error-msg">{{ errorMsg }}</p>
+  <button class="glass-btn-sm secondary" (click)="loadData()">Réessayer</button>
+</div>
+
+<!-- Liste vide -->
+<div *ngIf="!loading && !errorMsg && borrow.length === 0" class="state-card empty">
+  <div class="empty-icon">✅</div>
+  <p>Aucun livre à retourner</p>
+</div>
+
+<!-- Tableau -->
+<div *ngIf="!loading && !errorMsg && borrow.length > 0" class="glass-card table-wrapper">
+  <table class="glass-table">
     <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-            <th> Overdue Date </th>
-            <th> Action </th>
-        </tr>
+      <tr>
+        <th>Livre</th>
+        <th>Date d'emprunt</th>
+        <th>Date de retour prévue</th>
+        <th>Statut</th>
+        <th>Action</th>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let b of borrow">
-            <td> {{ b.bookId }} </td>
-            <td> {{ b.issueDate }} </td>
-            <td> {{ b.returnDate }} </td>
-            <td> {{ b.dueDate }} </td>
-            <td>
-                <div *ngIf="b.returnDate === null">
-                    <button (click) = "returnBook(b.borrowId)" class="btn btn-success"> Return </button>
-                </div>
-            </td>
-        </tr>
+      <tr *ngFor="let b of borrow">
+        <td class="cell-bold">Livre #{{ b.bookId }}</td>
+        <td>{{ b.issueDate }}</td>
+        <td>{{ b.dueDate }}</td>
+        <td>
+          <span *ngIf="b.returnDate" class="tag returned">Rendu</span>
+          <span *ngIf="!b.returnDate" class="tag pending">En cours</span>
+        </td>
+        <td>
+          <button
+            *ngIf="!b.returnDate"
+            class="glass-btn-sm success"
+            (click)="returnBook(b.borrowId)"
+          >
+            Retourner
+          </button>
+        </td>
+      </tr>
     </tbody>
-</table>
+  </table>
+</div>

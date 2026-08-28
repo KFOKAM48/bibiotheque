@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="c849d3a5-6091-49db-acdb-08bbf01c52b0" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/bibliotheque-backend/src/main/resources/db/migration/v3_ajout_des_donnee.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-backend/mvnw" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-backend/mvnw" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/WebSecurityConfiguration.java" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/WebSecurityConfiguration.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/controller/ReservationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/controller/ReservationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-backend/src/main/resources/db/migration/V2__seed_data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-backend/src/main/resources/db/migration/V2__seed_data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/_service/users.service.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/_service/users.service.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app-routing.module.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app-routing.module.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app.module.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/app.module.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/book-details/book-details.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/books-list/books-list.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/borrow-book/borrow-book.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/create-book/create-book.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/forbidden/forbidden.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/forbidden/forbidden.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/forbidden/forbidden.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/forbidden/forbidden.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/header/header.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/home/home.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/home/home.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/home/home.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/home/home.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/login/login.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/registration/registration.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/return-book/return-book.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-book/update-book.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/update-user/update-user.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/user-details/user-details.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.ts" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/app/users-list/users-list.component.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bibliotheque-frontend/src/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/bibliotheque-frontend/src/styles.css" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 6,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3Htzhs0jvJITOGiUxJHBuRzrFNy" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "feature/frontend-reservation-bertin-kos",
+    "kotlin-language-version-configured": "true",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "ts.external.directory.path": "/snap/intellij-idea-ultimate/816/plugins/javascript-plugin/jsLanguageServicesImpl/external"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-34e2839f716b-intellij.indexing.shared.core-IU-262.9437.185" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.9437.185" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="c849d3a5-6091-49db-acdb-08bbf01c52b0" name="Changes" comment="" />
+      <created>1786702276677</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1786702276677</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

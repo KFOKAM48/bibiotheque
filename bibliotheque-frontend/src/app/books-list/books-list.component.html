@@ -1,27 +1,60 @@
-<h2>Book List</h2>
-<table class="table table-success table-striped">
+<div class="page-header">
+  <h1 class="page-title">
+    <span class="title-icon">📖</span>
+    Liste des livres
+  </h1>
+  <a routerLink="/create-book" class="glass-btn-sm primary">+ Ajouter</a>
+</div>
+
+<!-- Chargement -->
+<div *ngIf="loading" class="state-card">
+  <div class="spinner"></div>
+  <p>Chargement des livres…</p>
+</div>
+
+<!-- Erreur -->
+<div *ngIf="!loading && errorMsg" class="state-card error">
+  <div class="error-icon">⚠</div>
+  <p class="error-msg">{{ errorMsg }}</p>
+  <button class="glass-btn-sm secondary" (click)="loadBooks()">Réessayer</button>
+</div>
+
+<!-- Liste vide -->
+<div *ngIf="!loading && !errorMsg && books.length === 0" class="state-card empty">
+  <div class="empty-icon">📚</div>
+  <p>Aucun livre dans la bibliothèque</p>
+</div>
+
+<!-- Tableau -->
+<div *ngIf="!loading && !errorMsg && books.length > 0" class="glass-card table-wrapper">
+  <table class="glass-table">
     <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
+      <tr>
+        <th>ID</th>
+        <th>Nom</th>
+        <th>Auteur</th>
+        <th>Genre</th>
+        <th>Exemplaires</th>
+        <th>Actions</th>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
-            </td>
-        </tr>
+      <tr *ngFor="let book of books">
+        <td class="cell-id">{{ book.bookId }}</td>
+        <td class="cell-bold">{{ book.bookName }}</td>
+        <td>{{ book.bookAuthor }}</td>
+        <td><span class="tag">{{ book.bookGenre }}</span></td>
+        <td>
+          <span class="copies-badge" [class.out]="book.noOfCopies === 0">
+            {{ book.noOfCopies }}
+          </span>
+        </td>
+        <td class="cell-actions">
+          <button class="glass-btn-sm secondary" (click)="bookDetails(book.bookId)">Voir</button>
+          <button class="glass-btn-sm info" (click)="updateBook(book.bookId)">Modifier</button>
+          <button class="glass-btn-sm danger" (click)="deleteBook(book.bookId)">Supprimer</button>
+        </td>
+      </tr>
     </tbody>
-</table>
+  </table>
+</div>

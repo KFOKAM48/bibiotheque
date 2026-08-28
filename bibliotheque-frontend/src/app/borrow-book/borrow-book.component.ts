@@ -12,7 +12,11 @@ import { UserAuthService } from '../_service/user-auth.service';
 })
 export class BorrowBookComponent implements OnInit {
 
-  books: Books[];
+  books: Books[] = [];
+  loading = false;
+  errorMsg = '';
+  userId = this.userAuthService.getUserId();
+  borrow: Borrow = new Borrow();
 
   constructor(
     private booksService: BooksService,
@@ -20,27 +24,36 @@ export class BorrowBookComponent implements OnInit {
     private borrowService: BorrowService,
   ) { }
 
-  userId = this.userAuthService.getUserId();
-
   ngOnInit(): void {
-    this.getBooks();
+    this.loadBooks();
   }
 
-  private getBooks() {
-    this.booksService.getBooksList().subscribe(data =>{
-      this.books = data;
+  loadBooks() {
+    this.loading = true;
+    this.errorMsg = '';
+    this.booksService.getBooksList().subscribe({
+      next: (data) => {
+        this.books = data;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.errorMsg = err.message || 'Impossible de charger les livres.';
+        this.loading = false;
+      }
     });
   }
-
-  borrow: Borrow = new Borrow();
 
   borrowBook(bookId: number) {
     this.borrow.bookId = bookId;
     this.borrow.userId = this.userId;
-    console.log(this.borrow);
-    this.borrowService.borrowBook(this.borrow).subscribe(data => {
-      console.log(data);
-    },
-    error => console.log(error));
+    this.borrowService.borrowBook(this.borrow).subscribe({
+      next: (data) => {
+        alert(data as string);
+        this.loadBooks();
+      },
+      error: (err) => {
+        alert(err.message || 'Erreur lors de l\'emprunt.');
+      }
+    });
   }
 }
