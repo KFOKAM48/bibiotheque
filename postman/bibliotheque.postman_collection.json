@@ -1,0 +1,684 @@
+{
+  "info": {
+    "name": "Bibliothèque — API",
+    "description": "Collection de la séance 1.\n\nLancez d'abord la pile : `docker compose up -d`.\n\nOrdre conseillé : **Authentification → Se connecter** en premier — son script de test range le jeton dans la variable de collection `jwtToken`, et toutes les autres requêtes s'en servent automatiquement. Rien à recopier à la main.\n\nLe jeton vaut 5 heures. Passé ce délai, rejouez « Se connecter ».",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwtToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jwtToken",
+      "value": ""
+    },
+    {
+      "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Se connecter (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "",
+                  "// Le jeton est rangé dans la collection : les autres requêtes",
+                  "// l'utilisent via l'auth Bearer héritée. Rien à recopier.",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"jwtToken\", body.jwtToken);",
+                  "pm.collectionVariables.set(\"userId\", body.user.userId);",
+                  "",
+                  "pm.test(\"un jeton a bien été émis\", () => {",
+                  "    pm.expect(body.jwtToken).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/authenticate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "authenticate"
+              ]
+            },
+            "description": "Route ouverte à tous. Renvoie l'utilisateur et un JWT HS512 valable 5 h.\n\n**Codes attendus** : 200 si le couple est bon, 401 sinon."
+          }
+        },
+        {
+          "name": "Se connecter (lecteur)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/authenticate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "authenticate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lecteur\",\n  \"password\": \"lecteur123\"\n}"
+            },
+            "description": "Nécessite d'avoir joué Utilisateurs → Créer un utilisateur au préalable.\n\nRange le jeton dans `jwtToken` comme la connexion admin : les requêtes suivantes partiront donc avec un rôle User. Rejouez « Se connecter (admin) » pour repasser admin.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"jwtToken\", pm.response.json().jwtToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Se connecter — mauvais mot de passe (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"mauvais\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/authenticate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "authenticate"
+              ]
+            },
+            "description": "À jouer pour observer le code d'erreur demandé par l'énoncé."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Livres",
+      "item": [
+        {
+          "name": "Lister les livres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books"
+              ]
+            },
+            "description": "Exige un jeton (401 sans).\n\n**À noter** : `/admin/books/` — avec le slash final — est ouvert à tous, contrairement à `/admin/books`. Voir la requête « Lister les livres — sans jeton »."
+          }
+        },
+        {
+          "name": "Lister les livres — sans jeton",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 sans slash final\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books"
+              ]
+            },
+            "description": "Sans en-tête Authorization : 401, renvoyé par JwtAuthenticationEntryPoint."
+          }
+        },
+        {
+          "name": "Lister les livres — slash final, sans jeton (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 avec slash final, sans jeton\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/books/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books",
+                ""
+              ]
+            },
+            "description": "La même ressource, ouverte à tous parce que WebSecurityConfiguration déclare littéralement `/admin/books/`. Deux URL, deux niveaux de protection : c'est un défaut du code existant, pas une fonctionnalité."
+          }
+        },
+        {
+          "name": "Créer un livre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                  "",
+                  "// L'id généré sert aux requêtes suivantes (détail, MAJ, emprunt).",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"bookId\", body.bookId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookName\": \"L'Étranger\",\n  \"bookAuthor\": \"Albert Camus\",\n  \"bookGenre\": \"Roman\",\n  \"noOfCopies\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/books",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books"
+              ]
+            },
+            "description": "Réservé au rôle Admin (@PreAuthorize).\n\n**Codes** : 200 avec un jeton Admin, 401 sans jeton, 403 avec un jeton User.\n\nNoter que l'API répond **200** et non 201 : elle renvoie l'objet enregistré, sans en-tête Location."
+          }
+        },
+        {
+          "name": "Consulter un livre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "404 (NotFoundException) si l'id n'existe pas."
+          }
+        },
+        {
+          "name": "Modifier un livre",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookName\": \"L'Étranger\",\n  \"bookAuthor\": \"Albert Camus\",\n  \"bookGenre\": \"Roman\",\n  \"noOfCopies\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books",
+                "{{bookId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Supprimer un livre",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/books/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "books",
+                "{{bookId}}"
+              ]
+            },
+            "description": "Renvoie `{\"deleted\": true}`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Utilisateurs",
+      "item": [
+        {
+          "name": "Créer un utilisateur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"lecteur\",\n  \"name\": \"Lecteur Test\",\n  \"password\": \"lecteur123\",\n  \"role\": [\n    { \"roleName\": \"User\" }\n  ]\n}"
+            },
+            "description": "Le mot de passe est chiffré en BCrypt côté serveur.\n\n**Le rôle se passe SANS roleId.** Envoyer `{\"roleId\": 2, \"roleName\": \"User\"}` renvoie **500** : `detached entity passed to persist: Role`. En cause, `cascade = CascadeType.ALL` sur le @ManyToMany de l'entité Users — Hibernate essaie de persister un Role qui existe déjà.\n\nLe contournement a son propre effet de bord : sans roleId, une **nouvelle ligne** est créée dans `role`. Après quelques appels, la table contient plusieurs « User » et plusieurs « Admin » en doublon. Vérifiez avec `select * from role;`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un utilisateur — sans jeton (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"anonyme\",\n  \"name\": \"Anonyme\",\n  \"password\": \"anonyme123\",\n  \"role\": [\n    { \"roleName\": \"User\" }\n  ]\n}"
+            },
+            "description": "Le @PreAuthorize de addUserByAdmin est commenté, mais la chaîne de filtres exige quand même une authentification : `anyRequest().authenticated()` couvre /admin/users.\n\nC'est ce qui rend l'amorçage du premier compte impossible par l'API — d'où l'insertion SQL manuelle décrite dans le README.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "⚠ Escalade de privilèges — un User crée un Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pirate\",\n  \"name\": \"Pirate\",\n  \"password\": \"pirate123\",\n  \"role\": [\n    { \"roleName\": \"Admin\" }\n  ]\n}"
+            },
+            "description": "**À jouer avec un jeton de rôle User**, pas Admin : connectez-vous d'abord en tant que « lecteur » via Authentification → Se connecter (lecteur).\n\nLa requête répond **200**. Le @PreAuthorize(\"hasRole('Admin')\") de addUserByAdmin étant commenté, n'importe quel utilisateur authentifié peut créer un compte, **et lui attribuer le rôle Admin**. Un simple lecteur se fabrique donc un administrateur en un appel.\n\nComparez avec GET /admin/users, qui a gardé son @PreAuthorize et répond 403 au même jeton : la lecture est protégée, la création de comptes ne l'est pas.\n\nVérifié sur cette API. Ne pas corriger — à documenter (bonus de l'épreuve)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 — la route accepte n'importe quel utilisateur authentifié\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les utilisateurs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ]
+            },
+            "description": "Rôle Admin requis : **403** avec un jeton User, **401** sans jeton.\n\nLa réponse contient les hachages BCrypt des mots de passe — l'entité Users est sérialisée telle quelle, sans @JsonIgnore ni DTO."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consulter un utilisateur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "404 si l'id n'existe pas (NotFoundException)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Emprunts",
+      "item": [
+        {
+          "name": "Emprunter un livre",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": {{bookId}},\n  \"userId\": {{userId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/borrow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrow"
+              ]
+            },
+            "description": "`/borrow/**` est **ouvert à tous** (permitAll) : vérifié, 200 sans le moindre jeton. N'importe qui peut donc emprunter au nom de n'importe quel userId.\n\nÉcrit dans **deux** tables — Borrow, et Books dont noOfCopies est décrémenté — sans @Transactional. Si la seconde écriture échoue, la première reste. Échéance à J+7.\n\nRenvoie du **texte brut**, pas du JSON. Le message « out of stock » sort lui aussi en 200 : un client ne peut pas distinguer le succès de l'échec par le code HTTP.\n\nAvec un bookId ou un userId inexistant : **500** — `findById(...).get()` sur un Optional vide, sans orElseThrow, contrairement à ce que fait BooksController."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 — route ouverte, aucun jeton requis\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lister les emprunts",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/borrow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrow"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Emprunts d'un utilisateur",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/borrow/user/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrow",
+                "user",
+                "{{userId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historique d'un livre",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/borrow/book/{{bookId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrow",
+                "book",
+                "{{bookId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Rendre un livre",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"borrowId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/borrow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "borrow"
+              ]
+            },
+            "description": "Ré-incrémente noOfCopies et pose returnDate. Renseignez le borrowId obtenu par « Lister les emprunts »."
+          }
+        }
+      ]
+    }
+  ]
+}

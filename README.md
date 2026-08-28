@@ -6,13 +6,15 @@
 
 [![Spring Boot](https://img.shields.io/badge/Spring-6DB33F?style=for-the-badge&logo=spring&logoColor=white)]()
 [![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)]()
-[![MySQL](https://img.shields.io/badge/MySQL-00000F?style=for-the-badge&logo=mysql&logoColor=white)]()
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)]()
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)]()
 [![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=for-the-badge&logo=Hibernate&logoColor=white)]()
 [![Maven](https://img.shields.io/badge/apache_maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)]()
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-563D7C?style=for-the-badge&logo=bootstrap&logoColor=white)]()
 
 Application full-stack de gestion de bibliothèque : **Spring Boot** (API REST) +
-**Angular** (interface) + **MySQL** (persistance).
+**Angular** (interface) + **PostgreSQL** (persistance), le tout orchestré par
+**Docker Compose**.
 
 * Deux profils : **Admin** (CRUD livres et utilisateurs) et **User** (emprunter / rendre).
 * Authentification par **JWT**.
@@ -28,6 +30,8 @@ Application full-stack de gestion de bibliothèque : **Spring Boot** (API REST) 
 3. [Arborescence](#3-arborescence)
 4. [Démarrer le projet](#4-démarrer-le-projet)
 5. [Créer le premier compte](#5-créer-le-premier-compte)
+   * [5.1 Automatiquement — le service `seed`](#51-automatiquement--le-service-seed)
+   * [5.2 À la main](#52-à-la-main--comprendre-ce-que-fait-le-seed)
 6. [Le trajet d'une donnée : du clic à la base](#6-le-trajet-dune-donnée--du-clic-à-la-base)
 7. [Les API](#7-les-api)
 8. [Rappel Git](#8-rappel-git)
@@ -67,14 +71,27 @@ c'est d'abord savoir diagnostiquer pourquoi il refuse de démarrer.
 
 ### Ce qui manque ou coince — c'est votre travail
 
+Certains de ces points ont été traités en séance ; d'autres restent ouverts.
+
+**Traités**
+
+| Point | Ce qui a été fait |
+|---|---|
+| **Le backend ne compilait pas sur un JDK 17+** | `pom.xml` est passé à Spring Boot 2.7.18 et `java.version=17`. Boot 2.7 embarque Lombok 1.18.30, qui sait lire l'AST des JDK récents. Avant : `NoSuchFieldError ... JCTree$JCImport` sur JDK 17+. |
+| **Aucun fichier Docker** | `docker-compose.yml` à la racine (base, backend, frontend) et un `Dockerfile` dans chaque sous-projet. Voir la [section 4](#4-démarrer-le-projet). |
+| **Le frontend ne tournait pas sur Node 20+** | Angular 14 refuse Node 20 et au-delà. Le `Dockerfile` du frontend compile sur Node 16 : la version de Node de votre machine n'entre plus en jeu. |
+| **La base devait exister à la main** | `POSTGRES_DB: bibliotheque` dans le compose : la base est créée au premier démarrage du conteneur. |
+
+**Toujours ouverts — ce sont les exercices**
+
 | Constat | Détail |
 |---|---|
-| **Le backend ne compile pas sur un JDK 17+** | `pom.xml` cible Spring Boot 2.4.5 et Java 1.8. La version de Lombok qu'il embarque ne connaît pas le compilateur des JDK récents. Sur JDK 21, le build s'arrête sur `java.lang.NoSuchFieldError: Class com.sun.tools.javac.tree.JCTree$JCImport does not have member field 'com.sun.tools.javac.tree.JCTree qualid'`. |
-| **Le frontend est en Angular 14** | `npx ng version` affiche `Node: 22.x (Unsupported)`. Le build passe malgré tout, mais vous êtes hors du support officiel. |
-| **Aucun fichier Docker** | Pas de `Dockerfile`, pas de `docker-compose.yml`. La consigne « lancer avec `docker compose up` » suppose que vous les écriviez. |
-| **La base doit exister à la main** | `application.properties` pointe sur `jdbc:mysql://localhost:3306/bibliotheque` avec `root` / `mysql`. Le schéma `bibliotheque` n'est créé par personne. |
-| **Aucun compte de départ** | `POST /admin/users` est protégé : impossible de créer le premier administrateur via l'API. Voir la [section 5](#5-créer-le-premier-compte). |
+| **Aucun compte de départ par l'API** | `POST /admin/users` exige un utilisateur déjà authentifié : impossible de créer le premier administrateur via l'API. Le service `seed` contourne le problème en SQL, il ne le corrige pas — voir la [section 5](#5-créer-le-premier-compte). |
 | **L'URL de l'API est en dur** | `http://localhost:8080` est écrit dans les trois services Angular, pas dans `environment.ts`. |
+| **Le secret JWT est en dur** | `JwtUtil.SECRET_KEY`, en clair dans le code versionné. |
+| **`POST /admin/users` n'a pas de contrôle de rôle** | Son `@PreAuthorize("hasRole('Admin')")` est commenté. N'importe quel utilisateur authentifié — y compris un simple `User` — peut créer un compte **et lui donner le rôle Admin**. |
+| **Deux URL, deux protections** | `/admin/books/` (avec slash final) est ouvert à tous, `/admin/books` exige un jeton. La même ressource, deux niveaux d'accès. |
+| **Un emprunt écrit dans deux tables sans transaction** | `BorrowController` enregistre le `Borrow` puis décrémente `noOfCopies`, sans `@Transactional`. |
 
 > Ne « corrigez » rien avant qu'on en parle en séance : ces points sont les
 > exercices, pas des bugs à masquer.
@@ -86,6 +103,7 @@ c'est d'abord savoir diagnostiquer pourquoi il refuse de démarrer.
 ```
 bibliothèque/
 ├── bibliotheque-backend/           API REST Spring Boot — port 8080
+│   ├── Dockerfile                  build multi-étages : Maven -> JRE 17
 │   ├── pom.xml                     dépendances Maven + version de Java
 │   ├── mvnw, mvnw.cmd              wrapper Maven (pas besoin d'installer Maven)
 │   └── src/
@@ -111,6 +129,7 @@ bibliothèque/
 │       │   ├── service/
 │       │   │   └── JwtService.java     vérifie le couple login / mot de passe
 │       │   ├── configuration/
+│       │   │   ├── OpenApiConfiguration.java         décrit l'API pour Swagger
 │       │   │   ├── WebSecurityConfiguration.java     qui a le droit d'aller où
 │       │   │   ├── JwtRequestFilter.java             lit le header Authorization
 │       │   │   ├── JwtAuthenticationEntryPoint.java  renvoie 401
@@ -121,6 +140,8 @@ bibliothèque/
 │       └── test/java/...           un seul test : le contexte démarre-t-il ?
 │
 ├── bibliotheque-frontend/          interface Angular — port 4200
+│   ├── Dockerfile                  build multi-étages : Node 16 -> nginx
+│   ├── nginx.conf                  sert l'app sur 4200, renvoie index.html
 │   ├── package.json                dépendances npm + scripts
 │   ├── angular.json                configuration de build
 │   └── src/
@@ -140,6 +161,9 @@ bibliothèque/
 │           │   └── auth.interceptor.ts   ajoute "Bearer <token>" partout
 │           └── <15 composants>/    un dossier par écran (html / css / ts / spec)
 │
+├── docker-compose.yml              base, backend, frontend, seed
+├── db/                             amorçage : seed.sql + seed.sh
+├── postman/                        collection Postman de l'API
 ├── screenshots/                    captures utilisées plus bas
 ├── SEANCE-1.md                     déroulé de la séance
 └── EPREUVE-SEANCE-1.md             l'épreuve à rendre
@@ -154,43 +178,81 @@ Côté frontend, un dossier = un écran, et tout ce qui parle au réseau vit dan
 
 ## 4. Démarrer le projet
 
-### 4.1 La base de données
+### 4.1 Tout d'un coup, avec Docker
 
-Le backend ne crée pas le schéma, seulement les tables. Il faut donc :
-
-```sql
-CREATE DATABASE bibliotheque;
-```
-
-Les identifiants attendus sont dans
-[`application.properties`](bibliotheque-backend/src/main/resources/application.properties) :
-utilisateur `root`, mot de passe `mysql`, port `3306`. Adaptez le fichier à
-votre installation **ou** votre installation au fichier — mais sachez lequel
-des deux vous avez fait.
-
-### 4.2 Le backend
+Depuis la racine du dépôt :
 
 ```bash
+docker compose up --build
+```
+
+Quatre services :
+
+| Service | Conteneur | Port (hôte) | Rôle |
+|---|---|---|---|
+| `postgres-db` | `bibliotheque-db` | **5433** | PostgreSQL 15, base `bibliotheque` |
+| `backend` | `bibliotheque-backend` | **8080** | l'API Spring Boot |
+| `frontend` | `bibliotheque-frontend` | **4200** | l'interface Angular, servie par nginx |
+| `seed` | `bibliotheque-seed` | — | insère le compte admin et quelques livres, puis s'arrête ([section 5](#5-créer-le-premier-compte)) |
+
+Vérifiez :
+
+```bash
+docker compose ps               # les trois premiers Up, la base Healthy
+```
+
+`seed` n'apparaît pas dans `docker compose ps` : c'est normal, il a fini son
+travail et s'est arrêté. `docker compose ps -a` le montre en `Exited (0)`.
+
+Puis ouvrez **http://localhost:4200**.
+
+Trois détails à comprendre plutôt qu'à recopier :
+
+* **Le port 5433, pas 5432.** Le compose publie `5433:5432` parce que 5432 est
+  souvent déjà pris par un PostgreSQL installé sur la machine. À l'intérieur du
+  réseau Docker, c'est bien 5432 que le backend contacte.
+* **Le backend attend la base.** `depends_on` seul n'attend que le démarrage du
+  conteneur ; c'est la condition `service_healthy`, adossée au `pg_isready` du
+  healthcheck, qui attend que PostgreSQL accepte réellement les connexions.
+* **`localhost:8080` dans le frontend est correct.** Ce code s'exécute dans le
+  **navigateur**, pas dans le conteneur : `localhost` y désigne votre machine,
+  où le backend est publié sur 8080. Le remplacer par `backend:8080` (le nom
+  DNS interne à Docker) casserait tout, sans le moindre message d'erreur côté
+  serveur.
+
+Pour arrêter :
+
+```bash
+docker compose down             # arrête, garde les données
+docker compose down -v          # arrête ET supprime le volume : base repartie de zéro
+```
+
+### 4.2 Lancer le backend hors Docker
+
+Utile pour déboguer depuis l'IDE. La base, elle, reste dans son conteneur :
+
+```bash
+docker compose up -d postgres-db
+
 cd bibliotheque-backend
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/bibliotheque \
+SPRING_DATASOURCE_PASSWORD=postgrespassword \
 ./mvnw spring-boot:run          # Windows : mvnw.cmd spring-boot:run
 ```
 
+Les variables sont nécessaires :
+[`application.properties`](bibliotheque-backend/src/main/resources/application.properties)
+pointe sur `localhost:5432`, alors que le conteneur publie **5433**. Spring Boot
+donne la priorité aux variables d'environnement sur le fichier — c'est le même
+mécanisme que celui employé par le compose.
+
+Si le port 8080 est refusé, c'est que le backend conteneurisé tourne déjà :
+`docker compose stop backend`.
+
 Au démarrage, `spring.jpa.hibernate.ddl-auto=update` demande à Hibernate de
-créer les tables manquantes. Vérifiez-le tout de suite :
+créer les tables manquantes. Vérifiez-le tout de suite (section 4.4).
 
-```sql
-USE bibliotheque;
-SHOW TABLES;
-DESCRIBE books;
-```
-
-> Si Maven s'arrête sur `NoSuchFieldError ... JCTree$JCImport`, vous compilez
-> avec un JDK trop récent pour ce projet.
-> Voir la [section 2](#2-état-du-dépôt--ce-qui-marche-ce-qui-ne-marche-pas).
-
-L'API écoute sur **http://localhost:8080**.
-
-### 4.3 Le frontend
+### 4.3 Lancer le frontend hors Docker
 
 ```bash
 cd bibliotheque-frontend
@@ -198,12 +260,74 @@ npm install
 npm start                       # équivaut à : ng serve
 ```
 
+> **Angular 14 refuse Node 20 et au-delà.** Sur une machine en Node 20/22,
+> `ng serve` s'arrête sur une erreur de version. Passez en Node 16 (`nvm use 16`)
+> ou utilisez le conteneur de la section 4.1, dont le `Dockerfile` compile sur
+> Node 16 quoi qu'il arrive.
+
 L'interface est sur **http://localhost:4200**. Elle appelle le backend sur le
 port 8080 : les deux doivent tourner en même temps.
+
+### 4.4 Se connecter à la base et lister les tables
+
+```bash
+docker exec -it bibliotheque-db psql -U postgres -d bibliotheque
+```
+
+Une fois dans `psql` :
+
+```
+\dt              -- lister les tables
+\d books         -- décrire une table
+\ds              -- lister les séquences
+\q               -- quitter
+```
+
+Vous devez voir `books`, `borrow`, `role`, `user_role`, `users`. Si la liste est
+vide, le backend n'a pas encore démarré : c'est lui qui crée les tables, pas
+PostgreSQL.
+
+Sans entrer dans `psql`, en une commande :
+
+```bash
+docker exec bibliotheque-db psql -U postgres -d bibliotheque -c '\dt'
+```
 
 ---
 
 ## 5. Créer le premier compte
+
+### 5.1 Automatiquement — le service `seed`
+
+`docker compose up` s'en charge : le service **`seed`** insère le compte
+administrateur, les deux rôles et quatre livres, puis s'arrête. Un
+`docker compose up` sur une machine vierge donne donc une application
+immédiatement utilisable.
+
+```bash
+docker compose logs seed        # doit finir par : [seed] terminé
+```
+
+Connexion : **admin / admin123**.
+
+Le script est dans [`db/seed.sql`](db/seed.sql), son lanceur dans
+[`db/seed.sh`](db/seed.sh). Deux choses valent la lecture :
+
+* **Il attend que les tables existent.** C'est Hibernate, au démarrage du
+  backend, qui les crée — pas PostgreSQL. Poser le script dans
+  `/docker-entrypoint-initdb.d` ne marcherait pas : à cet instant, aucune table
+  n'existe. Le script interroge donc la base en boucle jusqu'à les voir
+  apparaître.
+* **Chaque insertion est conditionnelle.** Rejouer le script ne crée pas de
+  doublon. `docker compose run --rm seed` sur une base déjà peuplée n'insère
+  rien et sort en 0.
+
+Pour repartir d'une base vide : `docker compose down -v` puis
+`docker compose up`.
+
+### 5.2 À la main — comprendre ce que fait le seed
+
+C'est l'exercice sous-jacent, et ce qu'il faut savoir refaire seul.
 
 Il n'y a aucun utilisateur en base, et `POST /admin/users` exige déjà un token.
 Le premier administrateur s'insère donc directement en SQL, **après** le premier
@@ -213,17 +337,19 @@ Le mot de passe doit être un hachage **BCrypt** : `WebSecurityConfiguration`
 déclare un `BCryptPasswordEncoder`, il n'acceptera jamais un mot de passe en
 clair. Le hachage ci-dessous correspond à `admin123`.
 
-```sql
-USE bibliotheque;
+Ouvrez une session `psql` (voir [section 4.4](#44-se-connecter-à-la-base-et-lister-les-tables)) :
 
+```bash
+docker exec -it bibliotheque-db psql -U postgres -d bibliotheque
+```
+
+```sql
 -- 1. Regardez d'abord ce qu'Hibernate a réellement créé.
 --    Les noms ci-dessous suivent la convention Spring Boot
 --    (camelCase -> snake_case), mais vérifiez-les, ne les supposez pas.
-SHOW TABLES;
-DESCRIBE users;
-DESCRIBE role;
+--    \dt   puis   \d users   et   \d role
 
--- 2. Puis insérez, en adaptant aux colonnes que DESCRIBE vous a montrées.
+-- 2. Puis insérez, en adaptant aux colonnes que \d vous a montrées.
 INSERT INTO role (role_name) VALUES ('Admin'), ('User');
 
 INSERT INTO users (user_id, username, name, password)
@@ -233,11 +359,17 @@ VALUES (1, 'admin', 'Administrateur',
 INSERT INTO user_role (user_id, role_id)
 VALUES (1, (SELECT role_id FROM role WHERE role_name = 'Admin'));
 
--- 3. Si une table hibernate_sequence existe, avancez son compteur au-delà
---    des identifiants que vous venez de poser à la main, sinon la prochaine
---    création depuis l'application entrera en collision.
-UPDATE hibernate_sequence SET next_val = 100 WHERE next_val < 100;
+-- 3. Avancez le compteur de la séquence au-delà des identifiants que vous
+--    venez de poser à la main, sinon la prochaine création depuis
+--    l'application entrera en collision sur user_id = 1.
+--    Users et Books sont en GenerationType.AUTO : ils PARTAGENT cette séquence.
+SELECT setval('hibernate_sequence', 100);
 ```
+
+> `hibernate_sequence` est une **séquence** PostgreSQL, pas une table : elle
+> n'apparaît pas dans `\dt`, mais dans `\ds`. C'est la différence avec MySQL,
+> où le même mécanisme Hibernate produisait une vraie table `hibernate_sequence`
+> à mettre à jour avec un `UPDATE`.
 
 Connexion : **admin / admin123**.
 
@@ -277,7 +409,7 @@ tableau passivement.
 | 9 | Backend | [`BooksController.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/controller/BooksController.java) | `@PostMapping("/books")` reçoit le JSON, `@RequestBody` le transforme en objet `Books`. `@PreAuthorize("hasRole('Admin')")` refuse si le rôle ne colle pas → 403. |
 | 10 | Backend | [`BooksRepository.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/dao/BooksRepository.java) | `save(book)`. L'interface est vide : Spring Data en génère l'implémentation au démarrage. |
 | 11 | Backend | [`Books.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/entity/Books.java) | `@Entity` / `@Table(name = "Books")` : c'est cette classe qui dit à Hibernate quelle table et quelles colonnes viser. |
-| 12 | Base | MySQL | Hibernate émet l'`INSERT`. `spring.jpa.show-sql=true` l'affiche dans la console : lisez-le, c'est la preuve que le trajet est complet. |
+| 12 | Base | PostgreSQL | Hibernate émet l'`INSERT`. `spring.jpa.show-sql=true` l'affiche dans la console : lisez-le, c'est la preuve que le trajet est complet. |
 | 13 | Retour | — | L'objet sauvegardé (avec son `bookId`) repart en JSON, le `subscribe()` de l'étape 2 se déclenche et route vers `/books`. |
 
 Le même trajet vaut pour la lecture, la modification et la suppression : seuls
@@ -292,6 +424,27 @@ le contrôleur y modifie **deux** tables.
 ## 7. Les API
 
 Base : `http://localhost:8080`
+
+### Explorer l'API
+
+**Swagger UI — http://localhost:8080/swagger-ui.html**
+
+La documentation est générée à partir du code : elle ne peut pas mentir sur les
+routes réellement exposées. La description brute est sur `/v3/api-docs`.
+
+Pour appeler une route protégée depuis Swagger :
+
+1. Dépliez `POST /authenticate`, **Try it out**, envoyez
+   `{"username": "admin", "password": "admin123"}`.
+2. Copiez la valeur de `jwtToken` dans la réponse.
+3. Bouton **Authorize** en haut à droite, collez le jeton **sans** le préfixe
+   `Bearer` — Swagger l'ajoute lui-même.
+
+**Postman** — une collection prête à l'emploi est versionnée dans
+[`postman/`](postman/). Importez
+`postman/bibliotheque.postman_collection.json` : la requête « Se connecter »
+range le jeton dans une variable de collection, les autres requêtes en héritent.
+Chaque requête documente le code HTTP attendu, y compris les cas d'erreur.
 
 ### Authentification
 

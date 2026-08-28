@@ -1,2 +1,5 @@
 # Réglages locaux des outils
 .claude/
+
+# Réglages de l'IDE (JetBrains) — jamais versionnés
+.idea/
