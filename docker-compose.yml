@@ -63,6 +63,33 @@ services:
     networks:
       - bibliotheque-net
 
+  # Service à usage unique : il insère le compte admin et quelques livres, puis
+  # s'arrête. Sans lui, une machine vierge obtient une application qui démarre
+  # mais où personne ne peut se connecter.
+  seed:
+    image: postgres:15-alpine
+    container_name: bibliotheque-seed
+    environment:
+      PGPASSWORD: postgrespassword
+      SEED_DB_HOST: postgres-db
+      SEED_DB_NAME: bibliotheque
+      SEED_DB_USER: postgres
+    volumes:
+      - ./db:/seed:ro
+    entrypoint: ["sh", "/seed/seed.sh"]
+    # service_started et non service_healthy : le backend n'a pas de
+    # healthcheck. C'est le script qui attend, en interrogeant la base jusqu'à
+    # ce qu'Hibernate ait créé les tables.
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    # Le conteneur doit s'arrêter une fois son travail fait, pas redémarrer.
+    restart: "no"
+    networks:
+      - bibliotheque-net
+
 volumes:
   postgres_data:
     driver: local
