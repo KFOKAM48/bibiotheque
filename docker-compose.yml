@@ -23,6 +23,25 @@ services:
       timeout: 5s
       retries: 5
 
+  # Service backend Spring Boot
+  backend:
+    build:
+      context: ./bibliotheque-backend
+      dockerfile: Dockerfile
+    container_name: bibliotheque-backend
+    restart: always
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bibliotheque
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bibliotheque-network
+
   # Service phpMyAdmin n'existe pas pour PostgreSQL, on utilise pgAdmin à la place
   pgadmin:
     image: dpage/pgadmin4:latest
