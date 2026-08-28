@@ -57,7 +57,7 @@ public class ReservationService {
 
         // RG-01 : On ne peut réserver qu'un livre indisponible
         if (livre.getNoOfCopies() > 0) {
-            throw new ConflictException("RG-01 : On ne peut réserver qu'un livre indisponible.");
+            throw new ConflictException("Ce livre est disponible (" + livre.getNoOfCopies() + " exemplaire(s) en stock). Vous pouvez l'emprunter directement sans le réserver.");
         }
 
         // RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur un même livre
@@ -65,14 +65,14 @@ public class ReservationService {
         List<Reservation> reservationsExistantes = reservationRepository
                 .findByLivreBookIdAndAdherentUserIdAndStatutIn(request.getLivreId(), request.getAdherentId(), statutsActifs);
         if (!reservationsExistantes.isEmpty()) {
-            throw new ConflictException("RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur un même livre.");
+            throw new ConflictException("Vous avez déjà une réservation en cours pour ce livre. Annulez-la d'abord pour en créer une nouvelle.");
         }
 
         // RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées
         long nbReservationsActives = reservationRepository
                 .countByAdherentUserIdAndStatutIn(request.getAdherentId(), statutsActifs);
         if (nbReservationsActives >= 3) {
-            throw new ConflictException("RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées.");
+            throw new ConflictException("Vous avez atteint la limite de 3 réservations actives. Annulez une réservation existante pour en créer une nouvelle.");
         }
 
         Reservation reservation = new Reservation();
@@ -127,13 +127,13 @@ public class ReservationService {
         if (reservation.getStatut() == StatutReservation.ANNULEE
                 || reservation.getStatut() == StatutReservation.EXPIREE
                 || reservation.getStatut() == StatutReservation.HONOREE) {
-            throw new ConflictException("RG-06 : Une réservation " + reservation.getStatut() + " ne peut plus changer d'état.");
+            throw new ConflictException("Cette réservation est déjà \"" + reservation.getStatut() + "\" et ne peut plus être modifiée.");
         }
 
         // RG-05 : Annulation possible seulement si EN_ATTENTE ou DISPONIBLE
         if (reservation.getStatut() != StatutReservation.EN_ATTENTE
                 && reservation.getStatut() != StatutReservation.DISPONIBLE) {
-            throw new ConflictException("RG-05 : Une réservation ne peut être annulée que si son statut est EN_ATTENTE ou DISPONIBLE.");
+            throw new ConflictException("Seules les réservations en attente ou disponibles peuvent être annulées.");
         }
 
         reservation.setStatut(StatutReservation.ANNULEE);
