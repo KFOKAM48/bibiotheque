@@ -3,13 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Reservation, ReservationCreate } from '../_model/reservation';
+import { environment } from 'src/environments/environment.prod';
  
 @Injectable({
   providedIn: 'root'
 })
 export class ReservationService {
  
-  private baseURL = "http://localhost:8080/api/reservations";
+  private baseURL = environment.apiUrl + "/api/reservations";
  
   constructor(private httpClient: HttpClient) { }
  
