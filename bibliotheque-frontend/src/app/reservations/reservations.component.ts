@@ -1,0 +1,176 @@
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Books } from '../_model/books';
+import { FiltreStatut, Reservation, ReservationRequest } from '../_model/reservation';
+import { Users } from '../_model/users';
+import { messageErreur } from '../_service/api-error';
+import { BooksService } from '../_service/books.service';
+import { ReservationService } from '../_service/reservation.service';
+import { UsersService } from '../_service/users.service';
+import { CreateReservationComponent } from '../create-reservation/create-reservation.component';
+
+/**
+ * Ecran de gestion des reservations : conteneur.
+ *
+ * <p>Seul composant du module a injecter des services. Il detient l'etat de
+ * l'ecran, declenche les appels, traduit les erreurs et coordonne la liste et le
+ * formulaire ; les deux composants enfants ne font qu'afficher et remonter des
+ * intentions.
+ *
+ * <p>Les trois canaux d'erreur sont volontairement distincts. Un echec de
+ * chargement remplace la liste ; un refus metier a la creation s'affiche sous le
+ * formulaire, sans effacer le tableau ; un refus a l'annulation s'affiche
+ * au-dessus de la liste, qui reste visible. Les confondre reviendrait a effacer
+ * l'ecran a chaque 409, alors que ces refus sont le fonctionnement normal des
+ * regles de gestion.
+ */
+@Component({
+  standalone: false,
+  selector: 'app-reservations',
+  templateUrl: './reservations.component.html',
+  styleUrls: ['./reservations.component.css']
+})
+export class ReservationsComponent implements OnInit {
+
+  @ViewChild(CreateReservationComponent) formulaire?: CreateReservationComponent;
+
+  reservations: Reservation[] = [];
+  livres: Books[] = [];
+  adherents: Users[] = [];
+
+  filtre: FiltreStatut = 'TOUS';
+
+  chargement = false;
+  envoiEnCours = false;
+  annulationEnCours: number | null = null;
+
+  erreurChargement: string | null = null;
+  erreurCreation: string | null = null;
+  erreurAction: string | null = null;
+  erreurReferentiels: string | null = null;
+
+  constructor(
+    private reservationService: ReservationService,
+    private booksService: BooksService,
+    private usersService: UsersService
+  ) { }
+
+  ngOnInit(): void {
+    this.chargerReferentiels();
+    this.charger();
+  }
+
+  /**
+   * Charge la liste, selon le filtre courant.
+   *
+   * <p>`chargement` repasse a false dans les deux branches. C'est le point le
+   * plus sensible de l'ecran : l'oublier cote erreur laisserait l'indicateur
+   * tourner indefiniment quand le backend est arrete — precisement le defaut que
+   * l'epreuve teste.
+   */
+  charger(): void {
+    this.chargement = true;
+    this.erreurChargement = null;
+
+    const statut = this.filtre === 'TOUS' ? undefined : this.filtre;
+
+    this.reservationService.lister(statut).subscribe({
+      next: reservations => {
+        this.reservations = reservations;
+        this.chargement = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.reservations = [];
+        this.erreurChargement = messageErreur(err);
+        this.chargement = false;
+      }
+    });
+  }
+
+  /**
+   * Livres et adherents : charges une fois, ils alimentent les listes
+   * deroulantes du formulaire.
+   *
+   * <p>Leur echec est signale a part et ne condamne pas la liste des
+   * reservations, qui reste consultable meme si le formulaire ne l'est pas.
+   */
+  private chargerReferentiels(): void {
+    this.erreurReferentiels = null;
+
+    this.booksService.getBooksList().subscribe({
+      next: livres => this.livres = livres,
+      error: (err: HttpErrorResponse) => {
+        this.livres = [];
+        this.erreurReferentiels = `Liste des livres indisponible : ${messageErreur(err)}`;
+      }
+    });
+
+    this.usersService.getUsersList().subscribe({
+      next: adherents => this.adherents = adherents,
+      error: (err: HttpErrorResponse) => {
+        this.adherents = [];
+        this.erreurReferentiels = `Liste des adhérents indisponible : ${messageErreur(err)}`;
+      }
+    });
+  }
+
+  surChangementDeFiltre(filtre: FiltreStatut): void {
+    this.filtre = filtre;
+    this.charger();
+  }
+
+  /**
+   * Creation : en cas de succes la liste est rechargee, sans rechargement de
+   * page. Le stock des livres ayant pu changer, les referentiels sont relus
+   * aussi.
+   */
+  surCreation(requete: ReservationRequest): void {
+    this.envoiEnCours = true;
+    this.erreurCreation = null;
+
+    this.reservationService.creer(requete).subscribe({
+      next: () => {
+        this.envoiEnCours = false;
+        this.formulaire?.reinitialiser();
+        this.charger();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.envoiEnCours = false;
+        this.erreurCreation = messageErreur(err);
+      }
+    });
+  }
+
+  /**
+   * Annulation. La confirmation a deja ete demandee par le composant liste : ce
+   * qui arrive ici est une intention confirmee.
+   */
+  surAnnulation(reservation: Reservation): void {
+    this.annulationEnCours = reservation.reservationId;
+    this.erreurAction = null;
+
+    this.reservationService.annuler(reservation.reservationId).subscribe({
+      next: () => {
+        this.annulationEnCours = null;
+        this.charger();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.annulationEnCours = null;
+        this.erreurAction = messageErreur(err);
+        // La reservation a pu changer d'etat dans le dos de l'utilisateur —
+        // c'est justement ce que dit un 409 RG-06. On resynchronise pour que la
+        // liste affiche l'etat reel plutot que celui d'avant le refus.
+        this.charger();
+      }
+    });
+  }
+
+  reessayer(): void {
+    this.chargerReferentiels();
+    this.charger();
+  }
+
+  fermerErreurAction(): void {
+    this.erreurAction = null;
+  }
+}

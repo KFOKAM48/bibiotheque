@@ -1,0 +1,33 @@
+<h2 class="mb-4">Gestion des réservations</h2>
+
+<!-- Referentiels du formulaire indisponibles : signale a part, la liste des
+     reservations reste consultable. -->
+<div *ngIf="erreurReferentiels" class="alert alert-warning" role="alert">
+  {{ erreurReferentiels }}
+</div>
+
+<app-create-reservation
+  [livres]="livres"
+  [adherents]="adherents"
+  [erreur]="erreurCreation"
+  [envoiEnCours]="envoiEnCours"
+  (creer)="surCreation($event)">
+</app-create-reservation>
+
+<!-- Refus a l'annulation (409 RG-06, 404) : au-dessus de la liste, qui reste
+     affichee. -->
+<div *ngIf="erreurAction" class="alert alert-danger alert-dismissible" role="alert">
+  {{ erreurAction }}
+  <button type="button" class="btn-close" aria-label="Fermer" (click)="fermerErreurAction()"></button>
+</div>
+
+<app-reservations-list
+  [reservations]="reservations"
+  [chargement]="chargement"
+  [erreur]="erreurChargement"
+  [filtre]="filtre"
+  [annulationEnCours]="annulationEnCours"
+  (filtreChange)="surChangementDeFiltre($event)"
+  (annuler)="surAnnulation($event)"
+  (reessayer)="reessayer()">
+</app-reservations-list>
