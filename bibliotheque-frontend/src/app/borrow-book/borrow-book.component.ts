@@ -12,7 +12,9 @@ import { UserAuthService } from '../_service/user-auth.service';
 })
 export class BorrowBookComponent implements OnInit {
 
-  books: Books[];
+  books: Books[] = [];
+  borrow: Borrow = new Borrow();
+  message: string = '';
 
   constructor(
     private booksService: BooksService,
@@ -27,20 +29,23 @@ export class BorrowBookComponent implements OnInit {
   }
 
   private getBooks() {
-    this.booksService.getBooksList().subscribe(data =>{
+    this.booksService.getBooksList().subscribe(data => {
       this.books = data;
     });
   }
 
-  borrow: Borrow = new Borrow();
-
   borrowBook(bookId: number) {
     this.borrow.bookId = bookId;
     this.borrow.userId = this.userId;
-    console.log(this.borrow);
     this.borrowService.borrowBook(this.borrow).subscribe(data => {
-      console.log(data);
+      this.message = data;
+      this.getBooks();
+      this.borrow = new Borrow();
+      setTimeout(() => this.message = '', 3000);
     },
-    error => console.log(error));
+    error => {
+      console.log(error);
+      this.message = 'Erreur lors de l\'emprunt.';
+    });
   }
 }

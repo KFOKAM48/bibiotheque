@@ -11,7 +11,7 @@ export class UserAuthService {
     localStorage.setItem('roles', JSON.stringify(roles));
   }
 
-  public getRoles(): [] {
+  public getRoles(): any[] {
     return JSON.parse(localStorage.getItem('roles')!);
   }
 
@@ -27,15 +27,15 @@ export class UserAuthService {
     localStorage.setItem('userId', JSON.stringify(userId));
   }
 
-  public getUserId() {
+  public getUserId(): number {
     return JSON.parse(localStorage.getItem('userId')!);
   }
 
-  public setName(userId: number) {
-    localStorage.setItem('name', JSON.stringify(userId));
+  public setName(name: string) {
+    localStorage.setItem('name', JSON.stringify(name));
   }
 
-  public getName() {
+  public getName(): string {
     return JSON.parse(localStorage.getItem('name')!);
   }
 

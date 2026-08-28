@@ -9,8 +9,7 @@
     </thead>
     <tbody>
         <tr *ngFor="let borrower of borrow">
-            <!-- <td> {{ getUserData(borrower.userId) }} </td> -->
-            <td> {{ borrower.userId }} </td>
+            <td> {{ getUserName(borrower.userId) }} (ID: {{ borrower.userId }})</td>
             <td> {{ borrower.issueDate }} </td>
             <div *ngIf="borrower.returnDate != null">
                 <td> {{ borrower.returnDate }} </td>
