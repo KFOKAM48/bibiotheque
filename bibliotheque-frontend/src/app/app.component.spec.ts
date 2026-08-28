@@ -20,10 +20,10 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have as title 'bibliotheque-frontend'`, () => {
+  it(`should have as title 'Gestion de bibliothèque'`, () => {
     const fixture = TestBed.createComponent(AppComponent);
     const app = fixture.componentInstance;
-    expect(app.title).toEqual('bibliotheque-frontend');
+    expect(app.title).toEqual('Gestion de bibliothèque');
   });
 
   it('should render title', () => {

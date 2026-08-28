@@ -1,4 +1,4 @@
-<h2>List of available books in the library</h2>
+<h2>Livres disponibles dans la bibliothèque</h2>
 
 <div *ngIf="message" class="alert alert-info"> {{ message }} </div>
 <div *ngIf="erreur" class="alert alert-danger"> {{ erreur }} </div>
@@ -6,12 +6,12 @@
 <table class="table table-success table-striped">
     <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
+            <th> Identifiant </th>
+            <th> Titre </th>
+            <th> Auteur </th>
             <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+            <th> Exemplaires disponibles </th>
+            <th> Action </th>
         </tr>
     </thead>
     <tbody>
@@ -22,7 +22,7 @@
             <td> {{ book.bookGenre }} </td>
             <td> {{ book.noOfCopies }} </td>
             <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
+                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Emprunter </button>
             </td>
         </tr>
     </tbody>

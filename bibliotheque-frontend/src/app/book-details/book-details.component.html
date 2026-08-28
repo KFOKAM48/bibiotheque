@@ -1,10 +1,10 @@
-<h2>Borrow history of {{ book.bookName }}</h2>
+<h2>Historique des emprunts de {{ book.bookName }}</h2>
 <table class="table table-info table-striped">
     <thead>
         <tr>
-            <th> User ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
+            <th> Identifiant de l'adhérent </th>
+            <th> Date d'emprunt </th>
+            <th> Date de retour </th>
         </tr>
     </thead>
     <tbody>
@@ -16,7 +16,7 @@
                 <td> {{ borrower.returnDate }} </td>
             </div>
             <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
+                <td> Livre non encore retourné </td>
             </div>
         </tr>
     </tbody>
