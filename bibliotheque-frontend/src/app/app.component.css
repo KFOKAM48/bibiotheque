@@ -1,0 +1,23 @@
+.main-content {
+  padding: 2rem;
+  transition: margin-left 0.3s ease;
+  min-height: 100vh;
+}
+
+.main-content.logged-in {
+  margin-left: 260px;
+}
+
+@media (max-width: 1024px) {
+  .main-content.logged-in {
+    margin-left: 70px;
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0;
+    padding: 1rem;
+  }
+}

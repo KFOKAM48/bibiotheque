@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { UserAuthService } from './_service/user-auth.service';
 
 @Component({
   selector: 'app-root',
@@ -7,4 +8,6 @@ import { Component } from '@angular/core';
 })
 export class AppComponent {
   title = 'Library Management System';
+
+  constructor(public userAuthService: UserAuthService) { }
 }

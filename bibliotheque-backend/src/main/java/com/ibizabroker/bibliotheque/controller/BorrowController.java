@@ -7,16 +7,15 @@ import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Repository;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
-@Repository
 @RestController
-@RequestMapping("/borrow")
+    @RequestMapping("/borrow")
 public class BorrowController {
 
     @Autowired
@@ -28,6 +27,7 @@ public class BorrowController {
     @Autowired
     private BooksRepository booksRepository;
 
+    @PreAuthorize("hasRole('User')")
     @PostMapping
     public String borrowBook(@RequestBody Borrow borrow) {
         Users user = usersRepository.findById(borrow.getUserId()).get();
@@ -52,11 +52,13 @@ public class BorrowController {
         return user.getName() + " has borrowed one copy of \"" + book.getBookName() + "\"!";
     }
 
+    @PreAuthorize("hasRole('User') or hasRole('Admin')")
     @GetMapping
     public List<Borrow> getAllBorrow() {
         return borrowRepository.findAll();
     }
 
+    @PreAuthorize("hasRole('User')")
     @PutMapping
     public Borrow returnBook(@RequestBody Borrow borrow) {
         Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
@@ -70,11 +72,13 @@ public class BorrowController {
         return borrowRepository.save(borrowBook);
     }
 
+    @PreAuthorize("hasRole('User') or hasRole('Admin')")
     @GetMapping("user/{id}")
     public List<Borrow> booksBorrowedByUser(@PathVariable Integer id) {
         return borrowRepository.findByUserId(id);
     }
 
+    @PreAuthorize("hasRole('Admin')")
     @GetMapping("book/{id}")
     public List<Borrow> bookBorrowHistory(@PathVariable Integer id) {
         return borrowRepository.findByBookId(id);

@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -164,6 +165,7 @@ public class ReservationController {
      * @param id l'identifiant de la réservation à supprimer
      * @return réponse vide (204 No Content)
      */
+    @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Supprimer une réservation",
                description = "Supprime définitivement une réservation de la base de données. " +
                            "Cette opération est irréversible.")

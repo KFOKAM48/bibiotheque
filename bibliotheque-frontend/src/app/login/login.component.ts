@@ -11,6 +11,8 @@ import { UsersService } from '../_service/users.service';
 })
 export class LoginComponent implements OnInit {
 
+  showPassword: boolean = false;
+
   constructor(private userService: UsersService,
     private userAuthSerivce: UserAuthService,
     private router: Router

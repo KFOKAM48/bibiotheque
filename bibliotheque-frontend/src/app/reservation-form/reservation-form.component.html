@@ -1,0 +1,90 @@
+<div class="page-header">
+  <h2><i class="fas fa-plus-circle me-2"></i>Nouvelle réservation</h2>
+</div>
+
+<!-- Message de succès -->
+<div *ngIf="successMessage" class="alert-card success">
+  <i class="fas fa-check-circle"></i>
+  <span>{{ successMessage }}</span>
+</div>
+
+<!-- Message d'erreur -->
+<div *ngIf="errorMessage" class="alert-card error">
+  <i class="fas fa-exclamation-circle"></i>
+  <span>{{ errorMessage }}</span>
+  <button class="alert-close" (click)="errorMessage = ''">
+    <i class="fas fa-times"></i>
+  </button>
+</div>
+
+<div class="form-card">
+  <form (ngSubmit)="onSubmit()" #reservationForm="ngForm">
+
+    <!-- Sélection du livre -->
+    <div class="form-group">
+      <label for="livreId">
+        <i class="fas fa-book me-1"></i> Livre *
+      </label>
+      <div class="select-wrapper">
+        <select
+          id="livreId"
+          class="form-select"
+          [(ngModel)]="reservationInput.livreId"
+          name="livreId"
+          required>
+          <option [ngValue]="null" disabled>-- Sélectionnez un livre --</option>
+          <option *ngFor="let book of books" [ngValue]="book.bookId">
+            {{ book.bookName }} — {{ book.bookAuthor }}
+          </option>
+        </select>
+        <i class="fas fa-chevron-down select-arrow"></i>
+      </div>
+    </div>
+
+    <!-- Sélection de l'adhérent -->
+    <div class="form-group">
+      <label for="adherentId">
+        <i class="fas fa-user me-1"></i> Adhérent *
+      </label>
+      <div class="select-wrapper">
+        <select
+          id="adherentId"
+          class="form-select"
+          [(ngModel)]="reservationInput.adherentId"
+          name="adherentId"
+          required>
+          <option [ngValue]="null" disabled>-- Sélectionnez un adhérent --</option>
+          <option *ngFor="let user of users" [ngValue]="user.userId">
+            {{ user.name }} ({{ user.username }})
+          </option>
+        </select>
+        <i class="fas fa-chevron-down select-arrow"></i>
+      </div>
+    </div>
+
+    <!-- Boutons -->
+    <div class="form-actions">
+      <button
+        type="submit"
+        class="btn-submit"
+        [disabled]="!isFormValid() || isSubmitting">
+        <span *ngIf="isSubmitting" class="spinner-sm"></span>
+        <i *ngIf="!isSubmitting" class="fas fa-plus me-1"></i>
+        {{ isSubmitting ? 'Création en cours...' : 'Créer la réservation' }}
+      </button>
+
+      <a routerLink="/reservations" class="btn-cancel">
+        <i class="fas fa-arrow-left me-1"></i> Retour
+      </a>
+    </div>
+  </form>
+</div>
+
+<!-- Info -->
+<div class="info-card">
+  <i class="fas fa-info-circle info-icon"></i>
+  <div class="info-text">
+    <strong>Rappel</strong>
+    <p>Le livre doit être indisponible (emprunté) pour pouvoir le réserver. Maximum 3 réservations actives par adhérent.</p>
+  </div>
+</div>
