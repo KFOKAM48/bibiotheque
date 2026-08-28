@@ -20,7 +20,7 @@
         <tr *ngFor="let reservation of reservations">
             <td> {{ reservation.livreNom }} </td>
             <td> {{ reservation.adherentNom }} </td>
-            <td> {{ reservation.statut }} </td>
+            <td> <span class="badge" [ngClass]="classeBadge(reservation.statut)"> {{ reservation.statut }} </span> </td>
             <td> {{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }} </td>
             <td> {{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }} </td>
             <td>

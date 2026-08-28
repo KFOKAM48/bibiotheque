@@ -22,4 +22,21 @@ export class ReservationListComponent implements OnInit {
     return STATUTS_ANNULABLES.includes(reservation.statut);
   }
 
+  classeBadge(statut: string): string {
+    switch (statut) {
+      case 'EN_ATTENTE':
+        return 'bg-warning text-dark';
+      case 'DISPONIBLE':
+        return 'bg-success';
+      case 'ANNULEE':
+        return 'bg-secondary';
+      case 'EXPIREE':
+        return 'bg-danger';
+      case 'HONOREE':
+        return 'bg-primary';
+      default:
+        return 'bg-light text-dark';
+    }
+  }
+
 }
