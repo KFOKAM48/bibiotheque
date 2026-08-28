@@ -15,6 +15,8 @@ export class RegistrationComponent implements OnInit {
     private router: Router) { }
 
   ngOnInit(): void {
+    // Le formulaire lie user.role[0].roleName : la case doit exister avant le rendu.
+    this.user.role = [{ roleName: '' }];
   }
 
   saveUser() {

@@ -24,6 +24,9 @@ import { AuthInterceptor } from './_auth/auth.interceptor';
 import { ForbiddenComponent } from './forbidden/forbidden.component';
 import { BorrowBookComponent } from './borrow-book/borrow-book.component';
 import { ReturnBookComponent } from './return-book/return-book.component';
+import { ReservationCreateComponent } from './reservation-create/reservation-create.component';
+import { ReservationsComponent } from './reservations/reservations.component';
+import { ReservationsListComponent } from './reservations-list/reservations-list.component';
 
 @NgModule({
   declarations: [
@@ -43,6 +46,9 @@ import { ReturnBookComponent } from './return-book/return-book.component';
     ForbiddenComponent,
     BorrowBookComponent,
     ReturnBookComponent,
+    ReservationCreateComponent,
+    ReservationsComponent,
+    ReservationsListComponent,
   ],
   imports: [
     BrowserModule,

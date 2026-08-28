@@ -1,0 +1,62 @@
+<div class="container mt-4">
+  <h2>Créer une réservation</h2>
+
+  <div class="card">
+    <div class="card-body">
+      <form (ngSubmit)="onSubmit()" autocomplete="off">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-md-5">
+            <label for="livreId" class="form-label">Livre</label>
+            <select
+              id="livreId"
+              class="form-select"
+              [(ngModel)]="livreId"
+              name="livreId"
+              required>
+              <option [ngValue]="null" disabled>— Sélectionner un livre —</option>
+              <option *ngFor="let book of books" [ngValue]="book.bookId">
+                {{ book.bookName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-5">
+            <label for="adherentId" class="form-label">Adhérent</label>
+            <select
+              id="adherentId"
+              class="form-select"
+              [(ngModel)]="adherentId"
+              name="adherentId"
+              required>
+              <option [ngValue]="null" disabled>— Sélectionner un adhérent —</option>
+              <option *ngFor="let user of users" [ngValue]="user.userId">
+                {{ user.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="col-12 col-md-2">
+            <button
+              type="submit"
+              class="btn btn-success w-100"
+              [disabled]="!isFormValid">
+              Réserver
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="errorMessage" class="alert alert-danger mt-3 mb-0">
+          {{ errorMessage }}
+        </div>
+
+        <div *ngIf="successMessage" class="alert alert-success mt-3 mb-0">
+          {{ successMessage }}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <button class="btn btn-outline-secondary mt-3" (click)="goToReservations()">
+    ← Retour à la liste
+  </button>
+</div>
