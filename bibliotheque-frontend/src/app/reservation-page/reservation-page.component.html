@@ -1,0 +1,135 @@
+<div class="reservation-page">
+  <div class="page-header">
+    <h1 class="page-title">
+      <span class="title-icon">📚</span>
+      Réservations
+    </h1>
+  </div>
+
+  <!-- Notification succès -->
+  <div *ngIf="formSuccess" class="notification success">
+    <span class="notif-icon">✓</span>
+    Réservation créée avec succès.
+  </div>
+
+  <!-- Notification erreur formulaire -->
+  <div *ngIf="formError" class="notification error">
+    <span class="notif-icon">✕</span>
+    {{ formError }}
+  </div>
+
+  <!-- Formulaire (User seulement) -->
+  <app-reservation-form
+    *ngIf="!isAdmin"
+    (submitForm)="onSubmitForm($event)"
+  ></app-reservation-form>
+
+  <!-- Dataset de test -->
+  <div class="glass-card dataset-card">
+    <div class="dataset-header" (click)="showDataset = !showDataset">
+      <h3 class="dataset-title">
+        <span class="title-icon">📋</span>
+        Dataset de test
+        <span class="dataset-toggle">{{ showDataset ? '▾' : '▸' }}</span>
+      </h3>
+    </div>
+
+    <div *ngIf="showDataset" class="dataset-body">
+      <!-- Livres -->
+      <h4 class="dataset-section">📚 Livres</h4>
+      <table class="dataset-table">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Nom</th>
+            <th>État</th>
+            <th>Exigence PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-badge l1">L1</span></td>
+            <td>Book 7</td>
+            <td><span class="status-ok">✅ Disponible</span></td>
+            <td>Disponible — aucun emprunt en cours</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge">L2</span></td>
+            <td>Book 8</td>
+            <td><span class="status-ko">❌ 0 copies</span></td>
+            <td>Emprunté et non rendu</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge">L3</span></td>
+            <td>Book 9</td>
+            <td><span class="status-ko">❌ 0 copies</span></td>
+            <td>Emprunté et non rendu</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge">L4</span></td>
+            <td>Book 10</td>
+            <td><span class="status-ko">❌ 0 copies</span></td>
+            <td>Emprunté et non rendu</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge">L5</span></td>
+            <td>Book 11</td>
+            <td><span class="status-ko">❌ 0 copies</span></td>
+            <td>Emprunté et non rendu</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Adhérents -->
+      <h4 class="dataset-section">👥 Adhérents</h4>
+      <table class="dataset-table">
+        <thead>
+          <tr>
+            <th>Réf.</th>
+            <th>Nom</th>
+            <th>Identifiant</th>
+            <th>Rôle</th>
+            <th>Exigence PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="ref-badge a1">A1</span></td>
+            <td>Adhérent A1</td>
+            <td>marie</td>
+            <td>Réservataire principal</td>
+            <td>Peut créer des réservations</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge a2">A2</span></td>
+            <td>Adhérent A2</td>
+            <td>paul</td>
+            <td>Sature son quota</td>
+            <td>3 réservations EN_ATTENTE (RG-03)</td>
+          </tr>
+          <tr>
+            <td><span class="ref-badge a3">A3</span></td>
+            <td>Adhérent A3</td>
+            <td>sophie</td>
+            <td>L'emprunteur</td>
+            <td>Détient L2, L3, L4, L5</td>
+          </tr>
+        </tbody>
+      </table>
+
+
+    </div>
+  </div>
+
+  <!-- Liste -->
+  <app-reservation-list
+    [reservations]="reservations"
+    [loading]="loading"
+    [error]="error"
+    [currentFilter]="currentFilter"
+    [showCancelButtons]="!isAdmin"
+    (filterChange)="onFilterChange($event)"
+    (cancelReservation)="onCancelReservation($event)"
+    (retryLoad)="onRetry()"
+  ></app-reservation-list>
+</div>

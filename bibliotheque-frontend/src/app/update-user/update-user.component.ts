@@ -12,26 +12,31 @@ export class UpdateUserComponent implements OnInit {
 
   userId: number;
   user: Users = new Users();
-  constructor(private usersService: UsersService,
+  errorMsg = '';
+
+  constructor(
+    private usersService: UsersService,
     private route: ActivatedRoute,
-    private router: Router) { }
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
     this.userId = this.route.snapshot.params['userId'];
-    this.usersService.getUserById(this.userId).subscribe(data => {
-      this.user = data;
-    })
+    this.usersService.getUserById(this.userId).subscribe({
+      next: (data) => this.user = data,
+      error: (err) => this.errorMsg = err.message || 'Utilisateur introuvable.'
+    });
   }
 
   onSubmit() {
-    this.usersService.updateUser(this.userId, this.user).subscribe( data =>{
-        this.goToUsersList();
-    },
-    error => console.log(error));
+    this.errorMsg = '';
+    this.usersService.updateUser(this.userId, this.user).subscribe({
+      next: () => this.goToUsersList(),
+      error: (err) => this.errorMsg = err.message || 'Erreur lors de la modification.'
+    });
   }
 
   goToUsersList() {
     this.router.navigate(['/users']);
   }
-
 }

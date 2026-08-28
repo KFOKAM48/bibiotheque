@@ -11,18 +11,30 @@ import { UsersService } from '../_service/users.service';
 export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
-  constructor(private usersService: UsersService,
-    private router: Router) { }
+  errorMsg = '';
+  successMsg = '';
 
-  ngOnInit(): void {
+  constructor(
+    private usersService: UsersService,
+    private router: Router
+  ) {
+    this.user.role = [{ roleName: 'User' }];
   }
 
+  ngOnInit(): void { }
+
   saveUser() {
-    this.usersService.createUser(this.user).subscribe(data => {
-      console.log(data);
-      this.goToUsersList();
-    },
-    error => console.log(error));
+    this.errorMsg = '';
+    this.successMsg = '';
+    this.usersService.createUser(this.user).subscribe({
+      next: () => {
+        this.successMsg = 'Utilisateur créé avec succès.';
+        setTimeout(() => this.goToUsersList(), 1500);
+      },
+      error: (err) => {
+        this.errorMsg = err.message || 'Erreur lors de la création.';
+      }
+    });
   }
 
   goToUsersList() {
@@ -30,8 +42,6 @@ export class RegistrationComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.user);
     this.saveUser();
   }
-
 }

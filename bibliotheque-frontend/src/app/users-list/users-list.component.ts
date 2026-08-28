@@ -10,35 +10,39 @@ import { UsersService } from '../_service/users.service';
 })
 export class UsersListComponent implements OnInit {
 
-  users: Users[];
+  users: Users[] = [];
+  loading = false;
+  errorMsg = '';
 
-  constructor(private usersService: UsersService,
-    private router: Router) { }
+  constructor(
+    private usersService: UsersService,
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
-    this.getUsers();
-    // this.users = [{
-    //   "userId": 1,
-    //   "name": "tarun",
-    //   "username": "tarungowda",
-    //   "role": "STUDENT",
-    //   "password": "sdklfjlakdsf"
-    // }]
+    this.loadUsers();
   }
 
-  private getUsers() {
-    this.usersService.getUsersList().subscribe(data =>{
-      this.users = data;
-      console.log(this.users);
+  loadUsers() {
+    this.loading = true;
+    this.errorMsg = '';
+    this.usersService.getUsersList().subscribe({
+      next: (data) => {
+        this.users = data;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.errorMsg = err.message || 'Impossible de charger les utilisateurs.';
+        this.loading = false;
+      }
     });
   }
 
   userDetails(userId: number) {
-    this.router.navigate(['user-details', userId ]);
+    this.router.navigate(['user-details', userId]);
   }
 
   updateUser(userId: number) {
-    this.router.navigate(['update-user', userId ]);
+    this.router.navigate(['update-user', userId]);
   }
-
 }

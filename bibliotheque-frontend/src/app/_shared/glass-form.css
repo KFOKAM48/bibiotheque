@@ -1,0 +1,157 @@
+/* ── Shared Glass Form Styles ── */
+.glass-form-card {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.form-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.form-title .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: rgba(124, 58, 237, 0.5);
+  font-size: 0.9rem;
+  color: #fff;
+}
+
+.glass-form .form-group {
+  margin-bottom: 1.2rem;
+}
+
+.glass-form .form-group label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.glass-form .glass-input {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.glass-form .glass-input::placeholder { color: rgba(255, 255, 255, 0.25); }
+
+.glass-form .glass-input:focus {
+  border-color: rgba(124, 58, 237, 0.6);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+.glass-form .form-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.glass-form .glass-btn {
+  padding: 0.65rem 1.5rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.glass-form .glass-btn.primary {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.7), rgba(167, 139, 250, 0.7));
+  color: #fff;
+  border: 1px solid rgba(124, 58, 237, 0.3);
+}
+
+.glass-form .glass-btn.primary:hover {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(167, 139, 250, 0.9));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+}
+
+.glass-form .glass-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.glass-form .glass-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.glass-form .form-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  color: #f87171;
+  font-size: 0.85rem;
+  margin-bottom: 1.2rem;
+}
+
+.glass-form .form-success {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  color: #34d399;
+  font-size: 0.85rem;
+  margin-bottom: 1.2rem;
+}
+
+/* ── Responsive ── */
+@media (max-width: 640px) {
+  .glass-form-card {
+    max-width: 100%;
+  }
+
+  .form-title {
+    font-size: 1.15rem;
+  }
+
+  .glass-form .form-actions {
+    flex-direction: column;
+  }
+
+  .glass-form .glass-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .glass-form .glass-input {
+    padding: 0.6rem 0.8rem;
+    font-size: 0.88rem;
+  }
+
+  .glass-form .form-group label {
+    font-size: 0.72rem;
+  }
+}

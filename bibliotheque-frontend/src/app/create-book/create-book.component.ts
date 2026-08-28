@@ -11,18 +11,23 @@ import { BooksService } from '../_service/books.service';
 export class CreateBookComponent implements OnInit {
 
   book: Books = new Books();
-  constructor(private booksService: BooksService,
-    private router: Router) { }
+  errorMsg = '';
 
-  ngOnInit(): void {
-  }
+  constructor(
+    private booksService: BooksService,
+    private router: Router
+  ) { }
+
+  ngOnInit(): void { }
 
   saveBook() {
-    this.booksService.createBook(this.book).subscribe(data => {
-      console.log(data);
-      this.goToBooksList();
-    },
-    error => console.log(error));
+    this.errorMsg = '';
+    this.booksService.createBook(this.book).subscribe({
+      next: () => this.goToBooksList(),
+      error: (err) => {
+        this.errorMsg = err.message || 'Erreur lors de la création du livre.';
+      }
+    });
   }
 
   goToBooksList() {
@@ -30,8 +35,6 @@ export class CreateBookComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.book);
     this.saveBook();
   }
-
 }

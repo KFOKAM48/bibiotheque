@@ -10,33 +10,48 @@ import { BooksService } from '../_service/books.service';
 })
 export class BooksListComponent implements OnInit {
 
-  books: Books[];
+  books: Books[] = [];
+  loading = false;
+  errorMsg = '';
 
-  constructor(private booksService: BooksService,
-    private router: Router) { }
+  constructor(
+    private booksService: BooksService,
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
-    this.getBooks();
+    this.loadBooks();
   }
 
-  private getBooks() {
-    this.booksService.getBooksList().subscribe(data =>{
-      this.books = data;
+  loadBooks() {
+    this.loading = true;
+    this.errorMsg = '';
+    this.booksService.getBooksList().subscribe({
+      next: (data) => {
+        this.books = data;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.errorMsg = err.message || 'Impossible de charger les livres.';
+        this.loading = false;
+      }
     });
   }
 
   updateBook(bookId: number) {
-    this.router.navigate(['update-book', bookId ]);
+    this.router.navigate(['update-book', bookId]);
   }
 
   deleteBook(bookId: number) {
-    this.booksService.deleteBook(bookId).subscribe( data=> {
-      this.getBooks();
-    });
+    if (confirm('Supprimer ce livre ?')) {
+      this.booksService.deleteBook(bookId).subscribe({
+        next: () => this.loadBooks(),
+        error: (err) => alert(err.message || 'Erreur lors de la suppression.')
+      });
+    }
   }
 
   bookDetails(bookId: number) {
-    this.router.navigate(['book-details', bookId ]);
+    this.router.navigate(['book-details', bookId]);
   }
-
 }

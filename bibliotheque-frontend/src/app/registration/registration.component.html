@@ -1,27 +1,44 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add User </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="glass-card glass-form-card">
+  <h3 class="form-title">
+    <span class="icon">👤</span>
+    Ajouter un utilisateur
+  </h3>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
-        </div>
+  <div *ngIf="errorMsg" class="form-error">
+    <span>⚠</span> {{ errorMsg }}
+  </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
-        </div>
+  <div *ngIf="successMsg" class="form-success">
+    <span>✓</span> {{ successMsg }}
+  </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Password </label>
-            <input type="password" class="form-control" style="margin-bottom: 10px" id="password" [(ngModel)] = "user.password" name="password">
-        </div>
+  <form class="glass-form" (ngSubmit)="onSubmit()" autocomplete="off">
+    <div class="form-group">
+      <label for="name">Nom complet</label>
+      <input type="text" class="glass-input" id="name" [(ngModel)]="user.name" name="name" placeholder="Marie Dupont">
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
-        </div>
+    <div class="form-group">
+      <label for="username">Identifiant</label>
+      <input type="text" class="glass-input" id="username" [(ngModel)]="user.username" name="username" placeholder="marie">
+    </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+    <div class="form-group">
+      <label for="password">Mot de passe</label>
+      <input type="password" class="glass-input" id="password" [(ngModel)]="user.password" name="password" placeholder="••••••••">
+    </div>
+
+    <div class="form-group">
+      <label for="role">Rôle</label>
+      <select class="glass-input" id="role" [(ngModel)]="user.role[0].roleName" name="role">
+        <option value="User">Utilisateur</option>
+        <option value="Admin">Administrateur</option>
+      </select>
+    </div>
+
+    <div class="form-actions">
+      <button class="glass-btn primary" type="submit">Créer</button>
+      <a routerLink="/users" class="glass-btn secondary">Annuler</a>
+    </div>
+  </form>
 </div>

@@ -1,0 +1,183 @@
+.reservation-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.title-icon {
+  font-size: 1.4rem;
+}
+
+/* ── Notifications ── */
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1.2rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notification.success {
+  background: rgba(52, 211, 153, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: #34d399;
+}
+
+.notification.error {
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: #f87171;
+}
+
+.notif-icon {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ── Dataset card ── */
+.dataset-card {
+  margin-bottom: 1.5rem;
+}
+
+.dataset-header {
+  cursor: pointer;
+  user-select: none;
+}
+
+.dataset-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dataset-title .title-icon {
+  font-size: 1rem;
+}
+
+.dataset-toggle {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.dataset-body {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  animation: slideDown 0.3s ease;
+}
+
+.dataset-section {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 1.2rem 0 0.6rem;
+}
+
+.dataset-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.dataset-table th {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+
+.dataset-table td {
+  padding: 0.4rem 0.6rem;
+  color: rgba(255, 255, 255, 0.75);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.ref-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(124, 58, 237, 0.2);
+  color: #a78bfa;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.ref-badge.l1 { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+.ref-badge.a1 { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+.ref-badge.a2 { background: rgba(96, 165, 250, 0.2); color: #60a5fa; }
+.ref-badge.a3 { background: rgba(248, 113, 113, 0.2); color: #f87171; }
+
+.status-ok {
+  color: #34d399;
+  font-weight: 500;
+}
+
+.status-ko {
+  color: #f87171;
+  font-weight: 500;
+}
+
+/* ── Responsive ── */
+@media (max-width: 480px) {
+  .reservation-page {
+    padding: 0;
+  }
+
+  .page-title {
+    font-size: 1.2rem;
+  }
+
+  .notification {
+    font-size: 0.82rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+  }
+
+  .dataset-table {
+    font-size: 0.75rem;
+  }
+
+  .dataset-table td {
+    padding: 0.3rem 0.4rem;
+  }
+}
