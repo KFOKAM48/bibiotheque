@@ -30,7 +30,9 @@ export class AuthInterceptor implements HttpInterceptor {
                 } else if(err.status === 403) {
                     this.router.navigate(['/forbidden']);
                 }
-                return throwError("Some thing is wrong");
+                // Conserver la réponse du serveur : les écrans peuvent ainsi afficher
+                // les messages métier (400, 404 et 409) au lieu d'une erreur générique.
+                return throwError(err);
             }
         )
     );

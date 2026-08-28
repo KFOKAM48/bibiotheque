@@ -1,4 +1,5 @@
-<h2>User List</h2>
+<h2 class="page-title">{{ 'user.list' | translate }}</h2>
+<div class="table-responsive">
 <table class="table table-success table-striped">
     <thead>
         <tr>
@@ -18,12 +19,13 @@
             <td> {{ user.role[0].roleName }} </td>
             <td>        
                 <div *ngIf="user.role[0].roleName === 'User'">
-                    <button (click) = "userDetails(user.userId)" class="btn btn-success"> View </button>
+                <button (click) = "userDetails(user.userId)" class="btn btn-success">{{ 'common.view' | translate }}</button>
                 </div>
             </td>
             <td>
-                <button (click) = "updateUser(user.userId)" class="btn btn-info"> Edit </button> 
+                <button (click) = "updateUser(user.userId)" class="btn btn-purple">{{ 'common.edit' | translate }}</button>
             </td>
         </tr>
     </tbody>
 </table>
+</div>

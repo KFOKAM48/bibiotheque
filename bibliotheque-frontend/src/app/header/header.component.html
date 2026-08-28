@@ -1,49 +1,30 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<header class="app-header">
+  <button class="mobile-menu-button" type="button" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-label="Ouvrir le menu">☰</button>
+  <a class="mobile-brand" routerLink="/" (click)="closeMenu()">Biblio<span>thèque</span></a>
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
-
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
-            </div>
-          </li>
-
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
-      </div>
+  <aside class="app-sidebar" [class.is-open]="menuOpen">
+    <a class="brand" routerLink="/" (click)="closeMenu()"><span class="brand-icon">▣</span> Biblio<span>thèque</span></a>
+    <p class="nav-caption">{{ 'nav.navigation' | translate }}</p>
+    <nav class="sidebar-nav" aria-label="Navigation principale">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" (click)="closeMenu()"><span>⌂</span> {{ 'nav.home' | translate }}</a>
+      <a routerLink="/books" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['Admin'])"><span>▤</span> {{ 'nav.books' | translate }}</a>
+      <a routerLink="/create-book" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['Admin'])"><span>＋</span> {{ 'nav.addBook' | translate }}</a>
+      <a routerLink="/users" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['Admin'])"><span>♙</span> {{ 'nav.members' | translate }}</a>
+      <a routerLink="/register-user" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['Admin'])"><span>＋</span> {{ 'nav.addMember' | translate }}</a>
+      <a routerLink="/reservations" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['Admin'])"><span>▧</span> {{ 'nav.reservations' | translate }}</a>
+      <a routerLink="/borrow-book" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['User'])"><span>↗</span> {{ 'nav.borrow' | translate }}</a>
+      <a routerLink="/return-book" routerLinkActive="active" (click)="closeMenu()" *ngIf="userService.roleMatch(['User'])"><span>↩</span> {{ 'nav.returns' | translate }}</a>
+    </nav>
+    <div class="sidebar-footer" *ngIf="isLoggedIn()">
+      <span class="user-avatar">{{ name ? name.charAt(0) : 'U' }}</span>
+      <div><strong>{{ name }}</strong><small>{{ 'auth.connected' | translate }}</small></div>
     </div>
-  </nav>
+  </aside>
+
+  <button *ngIf="menuOpen" class="menu-overlay" type="button" (click)="closeMenu()" aria-label="Fermer le menu"></button>
+
+  <div class="app-topbar">
+    <p class="topbar-title">{{ 'app.title' | translate }}</p>
+    <div class="topbar-actions"><button class="language-switch" type="button" (click)="language.toggle()">{{ language.language === 'fr' ? 'English' : 'Français' }}</button><button *ngIf="!isLoggedIn()" type="button" class="btn btn-primary" routerLink="/login">{{ 'auth.login' | translate }}</button><button *ngIf="isLoggedIn()" type="button" class="btn btn-outline-danger btn-sm" (click)="logout()">{{ 'auth.logout' | translate }}</button></div>
+  </div>
 </header>

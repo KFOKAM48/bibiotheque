@@ -3,6 +3,7 @@ import { NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserAuthService } from '../_service/user-auth.service';
 import { UsersService } from '../_service/users.service';
+import { LanguageService } from '../_service/language.service';
 
 @Component({
   selector: 'app-login',
@@ -13,7 +14,8 @@ export class LoginComponent implements OnInit {
 
   constructor(private userService: UsersService,
     private userAuthSerivce: UserAuthService,
-    private router: Router
+    private router: Router,
+    public language: LanguageService
   ) { }
 
   ngOnInit() {
