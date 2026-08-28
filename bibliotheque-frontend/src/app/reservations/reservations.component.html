@@ -1,0 +1,32 @@
+<h2>Réservations</h2>
+
+<div *ngIf="loading" class="text-center" style="margin: 20px">
+  <div class="spinner-border" role="status"></div>
+  <p>Chargement des réservations...</p>
+</div>
+
+<div *ngIf="!loading && loadError" class="alert alert-danger">
+  <p>{{ loadError }}</p>
+  <button class="btn btn-outline-danger" (click)="loadReservations()">
+    Réessayer
+  </button>
+</div>
+
+<app-reservation-list
+  *ngIf="!loading && !loadError"
+  [reservations]="reservations"
+  [statutFilter]="statutFilter"
+  [cancelError]="cancelError"
+  (filterChange)="onFilterChange($event)"
+  (cancel)="onCancel($event)"
+>
+</app-reservation-list>
+
+<app-reservation-form
+  [books]="books"
+  [adherents]="adherents"
+  [submitting]="creating"
+  [errorMessage]="createError"
+  (create)="onCreate($event)"
+>
+</app-reservation-form>
