@@ -34,9 +34,25 @@
     <div *ngIf="!chargement && !erreurChargement && reservations.length === 0" class="alert alert-warning"> Aucune réservation </div>
 
     <app-reservation-list *ngIf="!chargement && !erreurChargement && reservations.length > 0"
-        [reservations]="reservations"
+        [reservations]="reservationsAffichees"
+        [sensTri]="sensTri"
+        (trierParExpiration)="trierParExpiration()"
         (annuler)="annulerReservation($event)">
     </app-reservation-list>
+
+    <nav *ngIf="!chargement && !erreurChargement && nombrePages > 1" aria-label="Pagination des réservations">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" [class.disabled]="page === 1">
+                <button type="button" class="page-link" [disabled]="page === 1" (click) = "allerALaPage(page - 1)"> Précédent </button>
+            </li>
+            <li class="page-item" *ngFor="let numero of pages" [class.active]="numero === page">
+                <button type="button" class="page-link" (click) = "allerALaPage(numero)"> {{ numero }} </button>
+            </li>
+            <li class="page-item" [class.disabled]="page === nombrePages">
+                <button type="button" class="page-link" [disabled]="page === nombrePages" (click) = "allerALaPage(page + 1)"> Suivant </button>
+            </li>
+        </ul>
+    </nav>
 
     <app-confirm-modal
         titre="Annulation d'une réservation"

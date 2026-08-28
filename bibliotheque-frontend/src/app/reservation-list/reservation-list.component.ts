@@ -9,6 +9,8 @@ import { Reservation, STATUTS_ANNULABLES } from '../_model/reservation';
 export class ReservationListComponent implements OnInit {
 
   @Input() reservations: Reservation[];
+  @Input() sensTri: string;
+  @Output() trierParExpiration = new EventEmitter<void>();
   @Output() annuler = new EventEmitter<Reservation>();
 
   constructor() { }

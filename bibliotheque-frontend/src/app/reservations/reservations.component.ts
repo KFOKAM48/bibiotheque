@@ -23,8 +23,18 @@ export class ReservationsComponent implements OnInit {
   @ViewChild(ConfirmModalComponent) modaleConfirmation: ConfirmModalComponent;
 
   reservations: Reservation[] = [];
+  reservationsAffichees: Reservation[] = [];
   reservationAAnnuler: Reservation;
   messageConfirmation = '';
+
+  /**
+   * Tri sur la date d'expiration : '' (ordre de l'API), 'asc' ou 'desc'.
+   */
+  sensTri = '';
+  readonly taillePage = 10;
+  page = 1;
+  nombrePages = 1;
+  pages: number[] = [];
   books: Books[] = [];
   users: Users[] = [];
 
@@ -67,14 +77,54 @@ export class ReservationsComponent implements OnInit {
     this.reservationService.getReservationsList(this.statutFiltre, this.estAdmin ? undefined : this.adherentConnecteId)
       .subscribe(data => {
         this.reservations = data;
+        this.page = 1;
+        this.majAffichage();
         this.chargement = false;
       },
       (error: HttpErrorResponse) => {
         this.reservations = [];
+        this.majAffichage();
         this.erreurChargement = this.httpErrorService.getErrorMessage(error,
           "Les réservations demandées sont introuvables.");
         this.chargement = false;
       });
+  }
+
+  trierParExpiration() {
+    this.sensTri = this.sensTri === 'asc' ? 'desc' : 'asc';
+    this.page = 1;
+    this.majAffichage();
+  }
+
+  allerALaPage(page: number) {
+    if (page < 1 || page > this.nombrePages) {
+      return;
+    }
+    this.page = page;
+    this.majAffichage();
+  }
+
+  /**
+   * Le tri porte sur l'ensemble des réservations chargées, la pagination ne
+   * découpe que ce qui est affiché.
+   */
+  private majAffichage() {
+    const liste = this.reservations.slice();
+    if (this.sensTri) {
+      liste.sort((premiere, seconde) => {
+        const comparaison = (premiere.dateExpiration || '').localeCompare(seconde.dateExpiration || '');
+        return this.sensTri === 'asc' ? comparaison : -comparaison;
+      });
+    }
+
+    this.nombrePages = Math.max(1, Math.ceil(liste.length / this.taillePage));
+    if (this.page > this.nombrePages) {
+      this.page = this.nombrePages;
+    }
+    this.pages = Array.from({ length: this.nombrePages }, (valeur, index) => index + 1);
+
+    const debut = (this.page - 1) * this.taillePage;
+    this.reservationsAffichees = liste.slice(debut, debut + this.taillePage);
   }
 
   creerReservation(reservation: ReservationRequest) {

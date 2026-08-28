@@ -6,7 +6,13 @@
             <th> Adhérent </th>
             <th> Statut </th>
             <th> Date de réservation </th>
-            <th> Date d'expiration </th>
+            <th>
+                <button type="button" class="btn btn-link p-0 align-baseline text-dark text-decoration-none" (click) = "trierParExpiration.emit()">
+                    Date d'expiration
+                    <span *ngIf="sensTri === 'asc'">&#9650;</span>
+                    <span *ngIf="sensTri === 'desc'">&#9660;</span>
+                </button>
+            </th>
             <th> Action </th>
         </tr>
     </thead>
