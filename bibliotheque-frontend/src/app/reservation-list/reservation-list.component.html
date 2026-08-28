@@ -1,0 +1,46 @@
+<h2>Réservations</h2>
+
+<app-reservation-form (created)="onReservationCreated($event)"></app-reservation-form>
+
+<hr>
+
+<div class="row align-items-center mb-3">
+  <div class="col-md-4">
+    <label class="form-label">Filtrer par statut</label>
+    <select class="form-select" [(ngModel)]="selectedStatut" (change)="onFilterChange()">
+      <option value="">Tous</option>
+      <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+    </select>
+  </div>
+</div>
+
+<div class="alert alert-danger" *ngIf="cancelErrorMessage">
+  {{ cancelErrorMessage }}
+</div>
+
+<!-- État : chargement -->
+<div *ngIf="loading" class="text-center my-4">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Chargement...</span>
+  </div>
+  <p>Chargement des réservations...</p>
+</div>
+
+<!-- État : erreur -->
+<div class="alert alert-danger" *ngIf="errorMessage && !loading">
+  <p>{{ errorMessage }}</p>
+  <button class="btn btn-outline-danger" (click)="loadReservations()">Réessayer</button>
+</div>
+
+<!-- États : données / liste vide -->
+<ng-container *ngIf="!loading && !errorMessage">
+  <div *ngIf="reservations.length === 0" class="alert alert-info">
+    Aucune réservation
+  </div>
+
+  <app-reservation-table
+    *ngIf="reservations.length > 0"
+    [reservations]="reservations"
+    (cancelRequested)="onCancelRequested($event)">
+  </app-reservation-table>
+</ng-container>
