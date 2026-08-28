@@ -38,7 +38,6 @@ public class ReservationService {
                 .orElseThrow(() -> new NotFoundException(
                         "Adherent avec id " + dto.getAdherentId() + " introuvable."));
 
-        // RG-01 : on ne peut reserver qu'un livre indisponible.
         if (livre.getNoOfCopies() != null && livre.getNoOfCopies() > 0) {
             throw new ConflictException(
                     "RG-01 violee : le livre \"" + livre.getBookName() + "\" est disponible (" +
