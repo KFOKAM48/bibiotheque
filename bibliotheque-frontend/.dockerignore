@@ -1,0 +1,8 @@
+# Ce qui se régénère dans l'image, ou n'a rien à y faire.
+node_modules
+dist
+.angular
+npm-debug.log
+Dockerfile
+.dockerignore
+README.md

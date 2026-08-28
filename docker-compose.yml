@@ -45,6 +45,24 @@ services:
     networks:
       - bibliotheque-net
 
+  frontend:
+    build:
+      context: ./bibliotheque-frontend
+      dockerfile: Dockerfile
+    container_name: bibliotheque-frontend
+    restart: unless-stopped
+    # 4200 côté hôte comme côté conteneur : nginx est configuré pour écouter
+    # sur 4200 (voir bibliotheque-frontend/nginx.conf), pas sur le 80 par
+    # défaut, pour que l'URL reste celle que le cours annonce.
+    ports:
+      - "4200:4200"
+    # Le frontend n'a besoin du backend ni pour se construire, ni pour servir
+    # ses fichiers : depends_on n'ordonne ici que le démarrage.
+    depends_on:
+      - backend
+    networks:
+      - bibliotheque-net
+
 volumes:
   postgres_data:
     driver: local
