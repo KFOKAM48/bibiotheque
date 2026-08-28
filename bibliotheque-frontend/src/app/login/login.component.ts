@@ -27,11 +27,16 @@ export class LoginComponent implements OnInit {
         this.userAuthSerivce.setUserId(response.user.userId);
         this.userAuthSerivce.setName(response.user.name);
 
-        const role = response.user.role[0].roleName;
+        // Un compte sans rôle ferait planter role[0] et gèlerait la page de
+        // login : on accède au rôle de façon défensive.
+        const roles = response.user.role;
+        const role = roles && roles[0] ? roles[0].roleName : null;
         if(role === 'Admin') {
           this.router.navigate(['/books']);
-        } else {
+        } else if (role === 'User') {
           this.router.navigate(['/borrow-book']) //update later
+        } else {
+          console.error('Compte sans rôle valide :', response.user);
         }
       },
       (error)=>{

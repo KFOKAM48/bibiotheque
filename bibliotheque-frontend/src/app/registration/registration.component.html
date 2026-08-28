@@ -18,8 +18,15 @@
         </div>
 
         <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
+            <label style="margin-bottom: 10px"> Role </label>
+            <!-- Liste déroulante : le backend ne reconnaît que 'User' / 'Admin'
+                 (comparaison sensible à la casse). Un champ libre permettait de
+                 saisir autre chose (ex. 'utilisateur') et bloquait ensuite la
+                 connexion. -->
+            <select class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)]="user.role[0].roleName" name="role">
+                <option value="User">User</option>
+                <option value="Admin">Admin</option>
+            </select>
         </div>
 
         <button class="btn btn-success" type="submit"> Submit </button>
