@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Reservation, ReservationRequest } from '../_model/reservation';
+import { CompteurReservations, Reservation, ReservationRequest } from '../_model/reservation';
 
 @Injectable({
   providedIn: 'root'
@@ -21,6 +21,10 @@ export class ReservationService {
       params = params.set('adherentId', adherentId);
     }
     return this.httpClient.get<Reservation[]>(`${this.baseURL}`, { params: params });
+  }
+
+  getCompteursReservationsActives(): Observable<CompteurReservations[]> {
+    return this.httpClient.get<CompteurReservations[]>(`${this.baseURL}/compteurs`);
   }
 
   createReservation(reservation: ReservationRequest): Observable<Reservation> {

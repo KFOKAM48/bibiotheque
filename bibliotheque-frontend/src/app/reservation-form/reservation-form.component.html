@@ -19,6 +19,15 @@
             </select>
         </div>
 
+        <div *ngIf="compteurSelectionne() as compteur">
+            <p class="form-text" [class.text-danger]="compteur.reservationsActives >= compteur.quota">
+                {{ compteur.reservationsActives }} réservation(s) active(s) sur {{ compteur.quota }}
+            </p>
+            <div *ngIf="compteur.reservationsActives >= compteur.quota" class="alert alert-warning">
+                Le quota de {{ compteur.quota }} réservations actives est atteint : une nouvelle réservation sera refusée.
+            </div>
+        </div>
+
         <button class="btn btn-success" type="submit" [disabled]="!estValide()"> Réserver </button>
     </form>
 

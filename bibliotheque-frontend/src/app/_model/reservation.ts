@@ -18,6 +18,16 @@ export class ReservationRequest {
 }
 
 /**
+ * Réservations actives d'un adhérent rapportées au quota de la RG-03.
+ */
+export class CompteurReservations {
+    adherentId: number;
+    adherentNom: string;
+    reservationsActives: number;
+    quota: number;
+}
+
+/**
  * Valeurs de l'énumération StatutReservation du backend.
  */
 export const STATUTS_RESERVATION = ['EN_ATTENTE', 'DISPONIBLE', 'ANNULEE', 'EXPIREE', 'HONOREE'];

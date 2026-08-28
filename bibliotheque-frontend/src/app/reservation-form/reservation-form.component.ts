@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { Books } from '../_model/books';
-import { ReservationRequest } from '../_model/reservation';
+import { CompteurReservations, ReservationRequest } from '../_model/reservation';
 import { Users } from '../_model/users';
 
 @Component({
@@ -19,6 +19,7 @@ export class ReservationFormComponent implements OnInit {
   @Input() adherentImpose: boolean;
   @Input() adherentImposeId: number;
   @Input() adherentImposeNom: string;
+  @Input() compteurs: CompteurReservations[];
   @Input() erreur: string;
   @Output() creer = new EventEmitter<ReservationRequest>();
 
@@ -28,6 +29,17 @@ export class ReservationFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.reinitialiser();
+  }
+
+  /**
+   * Compteur de l'adhérent sélectionné, pour signaler le quota de la RG-03
+   * avant que le serveur ne refuse la réservation.
+   */
+  compteurSelectionne(): CompteurReservations | undefined {
+    if (!this.compteurs || this.reservation.adherentId == null) {
+      return undefined;
+    }
+    return this.compteurs.find(compteur => compteur.adherentId === this.reservation.adherentId);
   }
 
   estValide(): boolean {

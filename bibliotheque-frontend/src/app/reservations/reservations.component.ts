@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Books } from '../_model/books';
-import { Reservation, ReservationRequest, STATUTS_RESERVATION } from '../_model/reservation';
+import { CompteurReservations, Reservation, ReservationRequest, STATUTS_RESERVATION } from '../_model/reservation';
 import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { HttpErrorService } from '../_service/http-error.service';
@@ -37,6 +37,7 @@ export class ReservationsComponent implements OnInit {
   pages: number[] = [];
   books: Books[] = [];
   users: Users[] = [];
+  compteurs: CompteurReservations[] = [];
 
   statuts = STATUTS_RESERVATION;
   statutFiltre = '';
@@ -66,6 +67,7 @@ export class ReservationsComponent implements OnInit {
   ngOnInit(): void {
     this.getReservations();
     this.getBooks();
+    this.getCompteurs();
     if (this.estAdmin) {
       this.getUsers();
     }
@@ -132,6 +134,7 @@ export class ReservationsComponent implements OnInit {
     this.reservationService.createReservation(reservation).subscribe(data => {
       this.reservationForm.reinitialiser();
       this.getReservations();
+      this.getCompteurs();
     },
     (error: HttpErrorResponse) => {
       this.erreurCreation = this.httpErrorService.getErrorMessage(error,
@@ -150,6 +153,7 @@ export class ReservationsComponent implements OnInit {
     this.erreurAnnulation = '';
     this.reservationService.cancelReservation(this.reservationAAnnuler.id).subscribe(data => {
       this.getReservations();
+      this.getCompteurs();
     },
     (error: HttpErrorResponse) => {
       this.erreurAnnulation = this.httpErrorService.getErrorMessage(error,
@@ -160,6 +164,12 @@ export class ReservationsComponent implements OnInit {
   private getBooks() {
     this.booksService.getBooksList().subscribe(data => {
       this.books = data;
+    });
+  }
+
+  private getCompteurs() {
+    this.reservationService.getCompteursReservationsActives().subscribe(data => {
+      this.compteurs = data;
     });
   }
 
