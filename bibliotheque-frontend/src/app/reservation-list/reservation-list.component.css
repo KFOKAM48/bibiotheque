@@ -1,0 +1,66 @@
+table {
+  margin-bottom: 2rem;
+  color: #212529 !important;
+  border-collapse: collapse;
+}
+
+thead {
+  background-color: #f8f9fa;
+}
+
+th, td {
+  color: #212529 !important;
+  padding: 1rem;
+  border-bottom: 1px solid #dee2e6;
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
+td {
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.reservation-table tbody tr:hover td {
+  background-color: rgba(25, 135, 84, 0.12) !important;
+}
+
+.reservation-table th,
+.reservation-table td {
+  color: #212529 !important;
+  opacity: 1 !important;
+}
+
+.reservation-table .livre-titre {
+  color: #111827 !important;
+  font-weight: 600;
+}
+
+th {
+  font-weight: 600;
+  background-color: #f8f9fa;
+  border-top: 2px solid #dee2e6;
+}
+
+tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+.badge {
+  font-size: 0.85em;
+  padding: 0.5rem 0.75rem;
+}
+
+.btn-sm {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.875rem;
+}
+
+.confirmation-annulation {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  color: #212529;
+  font-size: 0.875rem;
+}
