@@ -28,7 +28,7 @@ public class BooksController {
     @PreAuthorize("hasRole('Admin')")
     @GetMapping("/books/{id}")
     public ResponseEntity<Books> getBookById(@PathVariable Integer id) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
+        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Le livre d'identifiant "+ id +" n'existe pas."));
         return ResponseEntity.ok(book);
     }
 
@@ -41,7 +41,7 @@ public class BooksController {
     @PreAuthorize("hasRole('Admin')")
     @PutMapping("/books/{id}")
     public ResponseEntity<Books> updateBook(@PathVariable Integer id, @RequestBody Books bookDetails) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
+        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Le livre d'identifiant "+ id +" n'existe pas."));
 
         book.setBookName(bookDetails.getBookName());
         book.setBookAuthor(bookDetails.getBookAuthor());
@@ -55,7 +55,7 @@ public class BooksController {
     @PreAuthorize("hasRole('Admin')")
     @DeleteMapping("/books/{id}")
     public ResponseEntity<Map<String, Boolean>> deleteBook(@PathVariable Integer id) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
+        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Le livre d'identifiant "+ id +" n'existe pas."));
 
         booksRepository.delete(book);
         Map<String, Boolean> response = new HashMap<>();

@@ -53,9 +53,9 @@ public class ReservationService {
         verifierAccesAdherent(reservationDetails.getAdherentId());
 
         Books livre = booksRepository.findById(reservationDetails.getLivreId())
-                .orElseThrow(() -> new NotFoundException("Book with id " + reservationDetails.getLivreId() + " does not exist."));
+                .orElseThrow(() -> new NotFoundException("Le livre d'identifiant " + reservationDetails.getLivreId() + " n'existe pas."));
         Users adherent = usersRepository.findById(reservationDetails.getAdherentId())
-                .orElseThrow(() -> new NotFoundException("User with id " + reservationDetails.getAdherentId() + " does not exist."));
+                .orElseThrow(() -> new NotFoundException("L'adhérent d'identifiant " + reservationDetails.getAdherentId() + " n'existe pas."));
 
         // RG-01 : on ne peut réserver qu'un livre indisponible.
         if (livre.getNoOfCopies() != null && livre.getNoOfCopies() >= 1) {
@@ -188,12 +188,12 @@ public class ReservationService {
             throw new AccesRefuseException("Aucun utilisateur authentifié pour cette requête.");
         }
         return usersRepository.findByUsername(authentication.getName())
-                .orElseThrow(() -> new NotFoundException("User " + authentication.getName() + " does not exist."));
+                .orElseThrow(() -> new NotFoundException("L'utilisateur " + authentication.getName() + " n'existe pas."));
     }
 
     private Reservation findReservation(Integer id) {
         return reservationRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Reservation with id " + id + " does not exist."));
+                .orElseThrow(() -> new NotFoundException("La réservation d'identifiant " + id + " n'existe pas."));
     }
 
     private List<ReservationResponseDto> toResponseDtoList(List<Reservation> reservations) {

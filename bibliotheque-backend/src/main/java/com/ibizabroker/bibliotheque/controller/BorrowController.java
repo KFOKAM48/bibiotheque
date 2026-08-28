@@ -34,7 +34,7 @@ public class BorrowController {
         Books book = booksRepository.findById(borrow.getBookId()).get();
 
         if (book.getNoOfCopies() < 1) {
-            return "The book \"" + book.getBookName() + "\" is out of stock!";
+            return "Le livre \"" + book.getBookName() + "\" n'est plus disponible.";
         }
 
         book.borrowBook();
@@ -49,7 +49,7 @@ public class BorrowController {
         borrow.setIssueDate(currentDate);
         borrow.setDueDate(overdueDate);
         borrowRepository.save(borrow);
-        return user.getName() + " has borrowed one copy of \"" + book.getBookName() + "\"!";
+        return user.getName() + " a emprunté un exemplaire de \"" + book.getBookName() + "\".";
     }
 
     @GetMapping

@@ -54,7 +54,7 @@ public class JwtService implements UserDetailsService {
                     getAuthority(user)
             );
         } else {
-            throw new UsernameNotFoundException("User not found with username: " + username);
+            throw new UsernameNotFoundException("Aucun utilisateur trouvé pour l'identifiant : " + username);
         }
     }
 

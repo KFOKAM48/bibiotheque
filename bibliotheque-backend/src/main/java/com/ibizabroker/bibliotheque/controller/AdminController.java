@@ -65,14 +65,14 @@ public class AdminController {
     @PreAuthorize("hasRole('Admin')")
     @GetMapping("/users/{id}")
     public ResponseEntity<Users> getUserById(@PathVariable Integer id) {
-        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
+        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("L'utilisateur d'identifiant "+ id +" n'existe pas."));
         return ResponseEntity.ok(user);
     }
 
     @PreAuthorize("hasRole('Admin')")
     @PutMapping("/users/{id}")
     public ResponseEntity<Users> updateUser(@PathVariable Integer id, @RequestBody Users userDetails) {
-        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
+        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("L'utilisateur d'identifiant "+ id +" n'existe pas."));
 
         user.setName(userDetails.getName());
         user.setRole(userDetails.getRole());
