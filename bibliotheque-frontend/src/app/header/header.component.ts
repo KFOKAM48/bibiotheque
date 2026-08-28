@@ -10,18 +10,29 @@ import { UsersService } from '../_service/users.service';
 })
 export class HeaderComponent implements OnInit {
 
+  sidebarOpen: boolean = true;
+  mobileMenuOpen: boolean = false;
+
   constructor(
-    private userAuthService: UserAuthService, 
+    private userAuthService: UserAuthService,
     private router: Router,
     public userService: UsersService,
   ) { }
 
   name = this.userAuthService.getName();
+
   ngOnInit(): void {
   }
 
+  toggleSidebar(): void {
+    this.sidebarOpen = !this.sidebarOpen;
+  }
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen = !this.mobileMenuOpen;
+  }
+
   public isLoggedIn() {
-    console.log(this.name);
     return this.userAuthService.isLoggedIn();
   }
 

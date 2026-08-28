@@ -1,0 +1,183 @@
+<div class="page-header">
+  <div class="header-left">
+    <h2><i class="fas fa-calendar-check me-2"></i>Réservations</h2>
+    <span class="badge-count" *ngIf="!isLoading && !hasError">{{ reservations.length }} réservation(s)</span>
+  </div>
+  <a routerLink="/create-reservation" class="btn-create">
+    <i class="fas fa-plus me-1"></i> Nouvelle réservation
+  </a>
+</div>
+
+<!-- Filtre par statut -->
+<div class="filter-bar">
+  <div class="filter-group">
+    <i class="fas fa-filter filter-icon"></i>
+    <select
+      id="statutFilter"
+      class="filter-select"
+      [(ngModel)]="selectedStatut"
+      (change)="onStatutChange()">
+      <option value="">Tous les statuts</option>
+      <option *ngFor="let statut of statuts" [value]="statut">{{ statut }}</option>
+    </select>
+  </div>
+  <button class="btn-refresh" (click)="loadReservations()">
+    <i class="fas fa-sync-alt"></i>
+  </button>
+</div>
+
+<!-- État de chargement -->
+<div *ngIf="isLoading" class="state-card">
+  <div class="spinner-custom"></div>
+  <p>Chargement des réservations...</p>
+</div>
+
+<!-- État d'erreur -->
+<div *ngIf="hasError" class="state-card error">
+  <i class="fas fa-exclamation-triangle state-icon error-icon"></i>
+  <h3>Erreur de connexion</h3>
+  <p>{{ errorMessage }}</p>
+  <button class="btn-retry" (click)="loadReservations()">
+    <i class="fas fa-redo me-1"></i> Réessayer
+  </button>
+</div>
+
+<!-- Liste vide -->
+<div *ngIf="!isLoading && !hasError && isEmpty" class="state-card empty">
+  <i class="fas fa-inbox state-icon empty-icon"></i>
+  <h3>Aucune réservation</h3>
+  <p>Aucune réservation trouvée pour le filtre sélectionné.</p>
+  <a routerLink="/create-reservation" class="btn-create">
+    <i class="fas fa-plus me-1"></i> Créer une réservation
+  </a>
+</div>
+
+<!-- Tableau des réservations -->
+<div *ngIf="!isLoading && !hasError && !isEmpty" class="table-card">
+  <table class="modern-table">
+    <thead>
+      <tr>
+        <th><i class="fas fa-book me-1"></i> Livre</th>
+        <th><i class="fas fa-user me-1"></i> Adhérent</th>
+        <th><i class="fas fa-flag me-1"></i> Statut</th>
+        <th><i class="fas fa-calendar me-1"></i> Réservation</th>
+        <th><i class="fas fa-clock me-1"></i> Expiration</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let reservation of reservations">
+        <td class="cell-name">{{ reservation.livreNom }}</td>
+        <td>{{ reservation.adherentNom }}</td>
+        <td>
+          <span class="status-badge"
+            [ngClass]="{
+              'status-waiting': reservation.statut === 'EN_ATTENTE',
+              'status-available': reservation.statut === 'DISPONIBLE',
+              'status-cancelled': reservation.statut === 'ANNULEE',
+              'status-expired': reservation.statut === 'EXPIREE',
+              'status-honored': reservation.statut === 'HONOREE'
+            }">
+            <i class="fas"
+              [ngClass]="{
+                'fa-hourglass-half': reservation.statut === 'EN_ATTENTE',
+                'fa-check-circle': reservation.statut === 'DISPONIBLE',
+                'fa-times-circle': reservation.statut === 'ANNULEE',
+                'fa-calendar-times': reservation.statut === 'EXPIREE',
+                'fa-award': reservation.statut === 'HONOREE'
+              }"></i>
+            {{ reservation.statut }}
+          </span>
+        </td>
+        <td class="cell-date">{{ formatDate(reservation.dateReservation) }}</td>
+        <td class="cell-date">{{ formatDate(reservation.dateExpiration) }}</td>
+        <td class="cell-actions">
+          <button
+            *ngIf="canAnnuler(reservation.statut)"
+            class="btn-action btn-cancel"
+            (click)="openCancelDialog(reservation)"
+            title="Annuler cette réservation">
+            <i class="fas fa-ban"></i>
+          </button>
+          <button
+            *ngIf="userService.roleMatch(['Admin'])"
+            class="btn-action btn-delete"
+            (click)="openDeleteDialog(reservation)"
+            title="Supprimer définitivement">
+            <i class="fas fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Dialog Confirmation Suppression (Admin) -->
+<div *ngIf="showDeleteDialog" class="dialog-overlay" (click)="cancelDeleteDialog()">
+  <div class="dialog-card" (click)="$event.stopPropagation()">
+    <div class="dialog-icon danger">
+      <i class="fas fa-trash-alt"></i>
+    </div>
+    <h3>Supprimer définitivement</h3>
+    <p>Êtes-vous sûr de vouloir supprimer la réservation du livre "{{ reservationToDelete?.livreNom }}" ? Cette action est irréversible.</p>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" (click)="cancelDeleteDialog()">
+        <i class="fas fa-times me-1"></i> Annuler
+      </button>
+      <button class="dialog-btn danger" (click)="confirmDelete()">
+        <i class="fas fa-trash me-1"></i> Supprimer
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog Confirmation Annulation -->
+<div *ngIf="showConfirmDialog" class="dialog-overlay" (click)="cancelDialog()">
+  <div class="dialog-card" (click)="$event.stopPropagation()">
+    <div class="dialog-icon warning">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <h3>Confirmer l'annulation</h3>
+    <p>Voulez-vous vraiment annuler la réservation du livre "{{ reservationToCancel?.livreNom }}" ?</p>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" (click)="cancelDialog()">
+        <i class="fas fa-times me-1"></i> Non, garder
+      </button>
+      <button class="dialog-btn confirm" (click)="confirmCancel()">
+        <i class="fas fa-check me-1"></i> Oui, annuler
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog Erreur -->
+<div *ngIf="showErrorDialog" class="dialog-overlay" (click)="closeErrorDialog()">
+  <div class="dialog-card" (click)="$event.stopPropagation()">
+    <div class="dialog-icon error">
+      <i class="fas fa-times-circle"></i>
+    </div>
+    <h3>Erreur</h3>
+    <p>{{ errorDialogMessage }}</p>
+    <div class="dialog-actions">
+      <button class="dialog-btn confirm" (click)="closeErrorDialog()">
+        <i class="fas fa-check me-1"></i> Compris
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog Succès -->
+<div *ngIf="showSuccessDialog" class="dialog-overlay" (click)="closeSuccessDialog()">
+  <div class="dialog-card" (click)="$event.stopPropagation()">
+    <div class="dialog-icon success">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <h3>Succès</h3>
+    <p>{{ successDialogMessage }}</p>
+    <div class="dialog-actions">
+      <button class="dialog-btn confirm" (click)="closeSuccessDialog()">
+        <i class="fas fa-check me-1"></i> OK
+      </button>
+    </div>
+  </div>
+</div>

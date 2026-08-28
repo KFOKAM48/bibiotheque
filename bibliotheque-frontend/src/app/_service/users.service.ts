@@ -36,8 +36,6 @@ export class UsersService {
           if (userRoles[i].roleName === allowedRoles[j]) {
             isMatch = true;
             return isMatch;
-          } else {
-            return isMatch;
           }
         }
       }

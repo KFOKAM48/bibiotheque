@@ -1,49 +1,114 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<!-- Navbar publique (pas connecté) -->
+<nav class="top-navbar" *ngIf="!isLoggedIn()">
+  <div class="navbar-brand">
+    <i class="fas fa-book-open brand-icon"></i>
+    <span>Bibliothèque</span>
+  </div>
+  <a routerLink="/login" class="btn-login">
+    <i class="fas fa-sign-in-alt me-1"></i> Connexion
+  </a>
+</nav>
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
+<!-- Sidebar (connecté) -->
+<ng-container *ngIf="isLoggedIn()">
 
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
+<!-- Mobile burger -->
+<button class="mobile-burger" (click)="toggleMobileMenu()">
+  <i class="fas" [ngClass]="{'fa-times': mobileMenuOpen, 'fa-bars': !mobileMenuOpen}"></i>
+</button>
 
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
+<!-- Mobile overlay -->
+<div class="mobile-overlay" *ngIf="mobileMenuOpen" (click)="toggleMobileMenu()"></div>
 
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
+<aside class="sidebar" [class.collapsed]="!sidebarOpen" [class.mobile-open]="mobileMenuOpen">
+  <!-- Brand -->
+  <div class="sidebar-brand">
+    <i class="fas fa-book-open brand-icon"></i>
+    <span class="brand-text" *ngIf="sidebarOpen">Bibliothèque</span>
+  </div>
 
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
+  <!-- Toggle button -->
+  <button class="sidebar-toggle" (click)="toggleSidebar()">
+    <i class="fas" [ngClass]="{'fa-chevron-left': sidebarOpen, 'fa-chevron-right': !sidebarOpen}"></i>
+  </button>
 
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
+  <!-- User info -->
+  <div class="sidebar-user" *ngIf="isLoggedIn()">
+    <div class="user-avatar">
+      <i class="fas fa-user-circle"></i>
+    </div>
+    <div class="user-info" *ngIf="sidebarOpen">
+      <span class="user-name">{{ name }}</span>
+      <span class="user-role">{{ userService.roleMatch(['Admin']) ? 'Administrateur' : 'Utilisateur' }}</span>
+    </div>
+  </div>
 
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
-            </div>
-          </li>
+  <!-- Navigation Admin -->
+  <nav class="sidebar-nav" *ngIf="isLoggedIn()">
+    <div class="nav-section" *ngIf="userService.roleMatch(['Admin'])">
+      <span class="nav-section-title" *ngIf="sidebarOpen">Gestion</span>
 
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
-      </div>
+      <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">
+        <i class="fas fa-book"></i>
+        <span *ngIf="sidebarOpen">Livres</span>
+      </a>
+
+      <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">
+        <i class="fas fa-plus-circle"></i>
+        <span *ngIf="sidebarOpen">Ajouter un livre</span>
+      </a>
+
+      <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">
+        <i class="fas fa-users"></i>
+        <span *ngIf="sidebarOpen">Utilisateurs</span>
+      </a>
+
+      <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">
+        <i class="fas fa-user-plus"></i>
+        <span *ngIf="sidebarOpen">Inscrire un user</span>
+      </a>
+    </div>
+
+    <div class="nav-section" *ngIf="userService.roleMatch(['User'])">
+      <span class="nav-section-title" *ngIf="sidebarOpen">Emprunts</span>
+
+      <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-hand-holding"></i>
+        <span *ngIf="sidebarOpen">Emprunter</span>
+      </a>
+
+      <a routerLink="/return-book" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-undo"></i>
+        <span *ngIf="sidebarOpen">Retourner</span>
+      </a>
+    </div>
+
+    <div class="nav-section">
+      <span class="nav-section-title" *ngIf="sidebarOpen">Réservations</span>
+
+      <a routerLink="/reservations" routerLinkActive="active" class="nav-link">
+        <i class="fas fa-calendar-check"></i>
+        <span *ngIf="sidebarOpen">Mes réservations</span>
+      </a>
+
+      <a routerLink="/create-reservation" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">
+        <i class="fas fa-plus-square"></i>
+        <span *ngIf="sidebarOpen">Nouvelle réservation</span>
+      </a>
     </div>
   </nav>
-</header>
+
+  <!-- Logout -->
+  <div class="sidebar-footer">
+    <button *ngIf="isLoggedIn()" class="btn-logout" (click)="logout()">
+      <i class="fas fa-sign-out-alt"></i>
+      <span *ngIf="sidebarOpen">Déconnexion</span>
+    </button>
+    <a *ngIf="!isLoggedIn()" routerLink="/login" class="btn-login-link">
+      <i class="fas fa-sign-in-alt"></i>
+      <span *ngIf="sidebarOpen">Connexion</span>
+    </a>
+  </div>
+</aside>
+
+</ng-container>
