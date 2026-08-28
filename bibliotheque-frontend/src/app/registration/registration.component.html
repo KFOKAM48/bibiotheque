@@ -1,27 +1,27 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add User </h3>
+<div class="container col-md-6 offset-mid-3" *ngIf="user && user.role && user.role[0]">
+    <h3 class="text-center"> Ajouter un Utilisateur </h3>
     <form (ngSubmit) = "onSubmit()" autocomplete="off">
 
         <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
+            <label style="margin-bottom: 10px"> Nom </label>
             <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
         </div>
 
         <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
+            <label style="margin-bottom: 10px"> Nom d'utilisateur </label>
             <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
         </div>
 
         <div class="form-group">
-            <label style="margin-bottom: 10px"> Password </label>
+            <label style="margin-bottom: 10px"> Mot de passe </label>
             <input type="password" class="form-control" style="margin-bottom: 10px" id="password" [(ngModel)] = "user.password" name="password">
         </div>
 
         <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
+            <label style="margin-bottom: 10px"> Rôle (Admin, User) </label>
+            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)]="user.role[0].roleName" name="role" placeholder="Admin ou User">
         </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
+        <button class="btn btn-success" type="submit"> Valider </button>
     </form>
 </div>

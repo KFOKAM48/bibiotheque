@@ -1,2 +1,9 @@
 # Réglages locaux des outils
 .claude/
+
+### Mac ###
+.DS_Store
+
+### Rapports ###
+
+docs/

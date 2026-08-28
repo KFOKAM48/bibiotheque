@@ -6,7 +6,7 @@ import javax.persistence.*;
 
 @Data
 @Entity
-@Table(name = "Books")
+@Table(name = "books")
 public class Books {
 
     @Id

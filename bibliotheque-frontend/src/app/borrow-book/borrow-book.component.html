@@ -1,12 +1,13 @@
-<h2>List of available books in the library</h2>
+<h2>Livres disponibles dans la bibliothèque</h2>
 <table class="table table-success table-striped">
     <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
+            <th> ID </th>
+            <th> Nom </th>
+            <th> Auteur </th>
             <th> Genre </th>
-            <th> Number of copies available </th>
+            <th> Exemplaires disponibles </th>
+            <th> Statut </th>
             <th> Actions </th>
         </tr>
     </thead>
@@ -18,7 +19,15 @@
             <td> {{ book.bookGenre }} </td>
             <td> {{ book.noOfCopies }} </td>
             <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
+                <span *ngIf="book.status === 'Disponible'" class="badge bg-success">Disponible</span>
+                <span *ngIf="book.status === 'Emprunté'" class="badge bg-danger">Emprunté</span>
+                <span *ngIf="book.status === 'Réservé'" class="badge bg-warning">Réservé</span>
+                <span *ngIf="!book.status" class="badge bg-secondary">Non défini</span>
+            </td>
+            <td>
+                <button *ngIf="book.status === 'Disponible' && book.borrowable !== false" (click)="borrowBook(book.bookId)" class="btn btn-success"> Emprunter </button>
+                <span *ngIf="book.borrowable === false" class="text-muted">Non empruntable</span>
+                <span *ngIf="book.status !== 'Disponible' && book.borrowable !== false" class="text-muted">Non disponible</span>
             </td>
         </tr>
     </tbody>

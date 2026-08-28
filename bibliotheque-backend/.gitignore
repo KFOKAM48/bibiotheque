@@ -1,4 +1,4 @@
-HELP.md
+nueHELP.md
 target/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Rapports et scripts de test ###
+docs/

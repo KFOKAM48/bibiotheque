@@ -1,12 +1,13 @@
-<h2>Book List</h2>
+<h2>Liste des Livres</h2>
 <table class="table table-success table-striped">
     <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
+            <th> ID </th>
+            <th> Nom </th>
+            <th> Auteur </th>
             <th> Genre </th>
-            <th> Number of copies available </th>
+            <th> Exemplaires disponibles </th>
+            <th> Statut </th>
             <th> Actions </th>
         </tr>
     </thead>
@@ -18,9 +19,15 @@
             <td> {{ book.bookGenre }} </td>
             <td> {{ book.noOfCopies }} </td>
             <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
+                <span *ngIf="book.status === 'Disponible'" class="badge bg-success">Disponible</span>
+                <span *ngIf="book.status === 'Emprunté'" class="badge bg-danger">Emprunté</span>
+                <span *ngIf="book.status === 'Réservé'" class="badge bg-warning">Réservé</span>
+                <span *ngIf="!book.status" class="badge bg-secondary">Non défini</span>
+            </td>
+            <td>
+                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> Voir </button>
+                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Modifier </button>
+                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Supprimer </button>                
             </td>
         </tr>
     </tbody>
