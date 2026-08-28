@@ -1,5 +1,10 @@
 <div class="container col-md-6 offset-mid-3">
     <h3 class="text-center"> Add Book </h3>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+        {{ errorMessage }}
+    </div>
+
     <form (ngSubmit) = "onSubmit()" autocomplete="off">
 
         <div class="form-group">
@@ -22,6 +27,9 @@
             <input type="text" class="form-control" style="margin-bottom: 10px" id="noOfCopies" [(ngModel)] = "book.noOfCopies" name="noOfCopies">
         </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
+        <button class="btn btn-success" type="submit" [disabled]="submitting">
+            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
+            {{ submitting ? 'Création...' : 'Submit' }}
+        </button>
     </form>
 </div>

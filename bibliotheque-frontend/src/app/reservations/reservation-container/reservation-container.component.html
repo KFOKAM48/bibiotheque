@@ -1,0 +1,25 @@
+<div class="container">
+  <h2>Gestion des Réservations</h2>
+
+  <!-- Formulaire de création -->
+  <app-reservation-form
+    [livres]="livres"
+    [adherents]="adherents"
+    (created)="onCreated()">
+  </app-reservation-form>
+
+  <hr>
+
+  <!-- Liste des réservations -->
+  <app-reservation-list
+    [reservations]="reservations"
+    [loading]="loading"
+    [error]="error"
+    [annulationError]="annulationError"
+    [cancellingId]="cancellingId"
+    (statutChange)="onStatutChange($event)"
+    (annuler)="onAnnuler($event)"
+    (retry)="retry()"
+    (clearAnnulationError)="clearAnnulationError()">
+  </app-reservation-list>
+</div>

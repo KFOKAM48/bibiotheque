@@ -11,6 +11,9 @@ import { UsersService } from '../_service/users.service';
 export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
+  errorMessage: string | null = null;
+  submitting: boolean = false;
+
   constructor(private usersService: UsersService,
     private router: Router) {
     this.user.role = [{ roleName: '' }];
@@ -20,11 +23,16 @@ export class RegistrationComponent implements OnInit {
   }
 
   saveUser() {
+    this.submitting = true;
+    this.errorMessage = null;
     this.usersService.createUser(this.user).subscribe(data => {
-      console.log(data);
+      this.submitting = false;
       this.goToUsersList();
     },
-    error => console.log(error));
+    error => {
+      this.submitting = false;
+      this.errorMessage = error.error?.message || 'Erreur lors de la création de l\'utilisateur.';
+    });
   }
 
   goToUsersList() {
@@ -32,7 +40,6 @@ export class RegistrationComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.user);
     this.saveUser();
   }
 

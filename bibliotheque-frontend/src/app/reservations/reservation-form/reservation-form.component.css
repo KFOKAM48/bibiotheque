@@ -1,0 +1,15 @@
+.reservation-form {
+    background-color: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.reservation-form h4 {
+    margin-bottom: 15px;
+    color: #333;
+}
+
+.form-label {
+    font-weight: 500;
+}

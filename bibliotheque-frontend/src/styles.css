@@ -1,2 +1,40 @@
 /* You can add global styles to this file, and also import other style files */
-@import "~bootstrap/dist/css/bootstrap.min.css"
+@import "~bootstrap/dist/css/bootstrap.min.css";
+
+/* ===== Responsive Table Wrapper ===== */
+.table-responsive-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 1rem;
+    border-radius: 0.375rem;
+}
+
+.table-responsive-wrapper .table {
+    min-width: 600px;
+    margin-bottom: 0;
+}
+
+/* ===== Responsive Utilities ===== */
+@media (max-width: 767.98px) {
+    h2 {
+        font-size: 1.4rem;
+    }
+
+    h4 {
+        font-size: 1.15rem;
+    }
+
+    .btn-sm {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .alert {
+        font-size: 0.9rem;
+    }
+
+    .badge {
+        font-size: 0.75rem;
+    }
+}
