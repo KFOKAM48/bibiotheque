@@ -1,0 +1,31 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Reservation, ReservationRequest } from '../_model/reservation';
+import { StatutReservation } from '../_model/statut-reservation';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ReservationService {
+
+  private baseURL = 'http://localhost:8080/api/reservations';
+
+  constructor(private httpClient: HttpClient) { }
+
+  getReservations(statut?: StatutReservation): Observable<Reservation[]> {
+    let params = new HttpParams();
+    if (statut) {
+      params = params.set('statut', statut);
+    }
+    return this.httpClient.get<Reservation[]>(this.baseURL, { params });
+  }
+
+  createReservation(request: ReservationRequest): Observable<Reservation> {
+    return this.httpClient.post<Reservation>(this.baseURL, request);
+  }
+
+  cancelReservation(reservationId: number): Observable<Reservation> {
+    return this.httpClient.patch<Reservation>(`${this.baseURL}/${reservationId}/annuler`, {});
+  }
+}

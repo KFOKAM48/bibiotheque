@@ -6,11 +6,11 @@ import java.util.Date;
 
 @Data
 public class ReservationResponse {
-    private Integer reservationId;
-    private Integer bookId;
-    private String bookName;
-    private Integer userId;
-    private String userName;
+    private Integer id;
+    private Integer livreId;
+    private String livreTitre;
+    private Integer adherentId;
+    private String adherentNom;
     private Date dateReservation;
     private Date dateExpiration;
     private StatutReservation statut;

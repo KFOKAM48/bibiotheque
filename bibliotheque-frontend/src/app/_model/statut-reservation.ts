@@ -1,0 +1,7 @@
+export enum StatutReservation {
+  EN_ATTENTE = 'EN_ATTENTE',
+  DISPONIBLE = 'DISPONIBLE',
+  ANNULEE = 'ANNULEE',
+  EXPIREE = 'EXPIREE',
+  HONOREE = 'HONOREE'
+}

@@ -1,0 +1,48 @@
+<section class="reservation-form" aria-labelledby="reservation-form-title">
+  <h2 id="reservation-form-title">Créer une réservation</h2>
+
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <form (ngSubmit)="submit()">
+    <div class="form-grid">
+      <div>
+        <label for="reservation-book" class="form-label">Livre</label>
+        <select
+          id="reservation-book"
+          name="bookId"
+          class="form-select"
+          [(ngModel)]="selectedBookId"
+          required>
+          <option [ngValue]="null">Sélectionner un livre</option>
+          <option *ngFor="let book of books" [ngValue]="book.bookId">
+            {{ book.bookName }}
+          </option>
+        </select>
+      </div>
+
+      <div>
+        <label for="reservation-adherent" class="form-label">Adhérent</label>
+        <select
+          id="reservation-adherent"
+          name="adherentId"
+          class="form-select"
+          [(ngModel)]="selectedAdherentId"
+          required>
+          <option [ngValue]="null">Sélectionner un adhérent</option>
+          <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
+            {{ adherent.name }}
+          </option>
+        </select>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="selectedBookId === null || selectedAdherentId === null">
+        Créer la réservation
+      </button>
+    </div>
+  </form>
+</section>

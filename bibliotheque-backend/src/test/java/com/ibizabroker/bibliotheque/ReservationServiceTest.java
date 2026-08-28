@@ -5,6 +5,7 @@ import com.ibizabroker.bibliotheque.dao.ReservationRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.*;
 import com.ibizabroker.bibliotheque.exceptions.ConflictException;
+import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import com.ibizabroker.bibliotheque.service.ReservationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,7 +56,7 @@ class ReservationServiceTest {
 
         // Requête de réservation
         request = new ReservationRequest();
-        request.setBookId(1);
+        request.setLivreId(1);
         request.setAdherentId(10);
     }
 
@@ -72,11 +73,11 @@ class ReservationServiceTest {
 
         // RG-01 passe : livre indisponible
         // RG-02 passe : pas de réservation active sur ce livre
-        when(reservationRepository.findByUserIdAndBookIdAndStatutIn(eq(10), eq(1), anyList()))
+        when(reservationRepository.findByAdherentUserIdAndLivreBookIdAndStatutIn(eq(10), eq(1), anyList()))
                 .thenReturn(Collections.emptyList());
 
         // RG-03 échoue : déjà 3 réservations actives
-        when(reservationRepository.countByUserIdAndStatutIn(eq(10), anyList()))
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(eq(10), anyList()))
                 .thenReturn(3L);
 
         // ── Act & Assert ──
@@ -98,17 +99,17 @@ class ReservationServiceTest {
         // ── Arrange ──
         when(booksRepository.findById(1)).thenReturn(Optional.of(bookIndisponible));
         when(usersRepository.findById(10)).thenReturn(Optional.of(adherent));
-        when(reservationRepository.findByUserIdAndBookIdAndStatutIn(eq(10), eq(1), anyList()))
+        when(reservationRepository.findByAdherentUserIdAndLivreBookIdAndStatutIn(eq(10), eq(1), anyList()))
                 .thenReturn(Collections.emptyList());
 
         // Seulement 2 réservations actives
-        when(reservationRepository.countByUserIdAndStatutIn(eq(10), anyList()))
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(eq(10), anyList()))
                 .thenReturn(2L);
 
         Reservation saved = new Reservation();
-        saved.setReservationId(1);
-        saved.setBookId(1);
-        saved.setUserId(10);
+        saved.setId(1);
+        saved.setLivre(bookIndisponible);
+        saved.setAdherent(adherent);
         saved.setStatut(StatutReservation.EN_ATTENTE);
         saved.setDateReservation(new Date());
         Calendar cal = Calendar.getInstance();
@@ -122,6 +123,11 @@ class ReservationServiceTest {
 
         // ── Assert ──
         assertNotNull(response);
+        assertEquals(1, response.getId());
+        assertEquals(1, response.getLivreId());
+        assertEquals("Lire l'Ancien Testament", response.getLivreTitre());
+        assertEquals(10, response.getAdherentId());
+        assertEquals("Dupont Jean", response.getAdherentNom());
         assertEquals(StatutReservation.EN_ATTENTE, response.getStatut());
         verify(reservationRepository, times(1)).save(any(Reservation.class));
     }
@@ -132,11 +138,11 @@ class ReservationServiceTest {
         // ── Arrange ──
         when(booksRepository.findById(1)).thenReturn(Optional.of(bookIndisponible));
         when(usersRepository.findById(10)).thenReturn(Optional.of(adherent));
-        when(reservationRepository.findByUserIdAndBookIdAndStatutIn(eq(10), eq(1), anyList()))
+        when(reservationRepository.findByAdherentUserIdAndLivreBookIdAndStatutIn(eq(10), eq(1), anyList()))
                 .thenReturn(Collections.emptyList());
 
         // Exactement 3 réservations actives
-        when(reservationRepository.countByUserIdAndStatutIn(eq(10), anyList()))
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(eq(10), anyList()))
                 .thenReturn(3L);
 
         // ── Act & Assert ──
@@ -154,15 +160,15 @@ class ReservationServiceTest {
         // ── Arrange ──
         when(booksRepository.findById(1)).thenReturn(Optional.of(bookIndisponible));
         when(usersRepository.findById(10)).thenReturn(Optional.of(adherent));
-        when(reservationRepository.findByUserIdAndBookIdAndStatutIn(eq(10), eq(1), anyList()))
+        when(reservationRepository.findByAdherentUserIdAndLivreBookIdAndStatutIn(eq(10), eq(1), anyList()))
                 .thenReturn(Collections.emptyList());
-        when(reservationRepository.countByUserIdAndStatutIn(eq(10), anyList()))
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(eq(10), anyList()))
                 .thenReturn(0L);
 
         Reservation saved = new Reservation();
-        saved.setReservationId(1);
-        saved.setBookId(1);
-        saved.setUserId(10);
+        saved.setId(1);
+        saved.setLivre(bookIndisponible);
+        saved.setAdherent(adherent);
         saved.setStatut(StatutReservation.EN_ATTENTE);
         saved.setDateReservation(new Date());
         Calendar cal = Calendar.getInstance();
@@ -197,7 +203,7 @@ class ReservationServiceTest {
         when(usersRepository.findById(10)).thenReturn(Optional.of(adherent));
 
         ReservationRequest requestDispo = new ReservationRequest();
-        requestDispo.setBookId(2);
+        requestDispo.setLivreId(2);
         requestDispo.setAdherentId(10);
 
         // ── Act & Assert ──
@@ -219,7 +225,7 @@ class ReservationServiceTest {
     void annulerReservation_alreadyCancelled_shouldThrowConflict() {
         // ── Arrange ──
         Reservation reservation = new Reservation();
-        reservation.setReservationId(1);
+        reservation.setId(1);
         reservation.setStatut(StatutReservation.ANNULEE);
 
         when(reservationRepository.findById(1)).thenReturn(Optional.of(reservation));
@@ -230,7 +236,7 @@ class ReservationServiceTest {
                 () -> reservationService.annulerReservation(1)
         );
 
-        assertTrue(exception.getMessage().contains("RG-05"));
+        assertTrue(exception.getMessage().contains("RG-06"));
     }
 
     @Test
@@ -238,21 +244,32 @@ class ReservationServiceTest {
     void annulerReservation_withPendingStatus_shouldSucceed() {
         // ── Arrange ──
         Reservation reservation = new Reservation();
-        reservation.setReservationId(1);
+        reservation.setId(1);
         reservation.setStatut(StatutReservation.EN_ATTENTE);
-        reservation.setBookId(1);
-        reservation.setUserId(10);
+        reservation.setLivre(bookIndisponible);
+        reservation.setAdherent(adherent);
 
         when(reservationRepository.findById(1)).thenReturn(Optional.of(reservation));
         when(reservationRepository.save(any(Reservation.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        when(booksRepository.findById(1)).thenReturn(Optional.of(bookIndisponible));
-        when(usersRepository.findById(10)).thenReturn(Optional.of(adherent));
 
         // ── Act ──
         ReservationResponse response = reservationService.annulerReservation(1);
 
         // ── Assert ──
         assertEquals(StatutReservation.ANNULEE, response.getStatut());
+    }
+
+    @Test
+    @DisplayName("Lister avec un adhérent inconnu doit renvoyer 404")
+    void listReservations_withUnknownUser_shouldThrowNotFound() {
+        when(usersRepository.findById(999)).thenReturn(Optional.empty());
+
+        NotFoundException exception = assertThrows(
+                NotFoundException.class,
+                () -> reservationService.listReservations(999, null)
+        );
+
+        assertTrue(exception.getMessage().contains("999"));
+        verifyNoInteractions(reservationRepository);
     }
 }

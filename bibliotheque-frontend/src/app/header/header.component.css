@@ -1,4 +1,10 @@
 .right-text {
-    margin-left: 1000px;
+    margin-left: auto;
     font-size: 17px;
+}
+
+@media (max-width: 991.98px) {
+    .right-text {
+        margin-left: 0;
+    }
 }

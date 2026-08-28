@@ -15,20 +15,28 @@ public class Reservation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Integer reservationId;
+    @Column(name = "reservation_id")
+    private Integer id;
 
-    Integer bookId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "book_id", nullable = false)
+    private Books livre;
 
-    Integer userId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private Users adherent;
 
     @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonSerialize(using = JsonDataSerializer.class)
-    Date dateReservation;
+    private Date dateReservation;
 
     @Temporal(TemporalType.TIMESTAMP)
+    @Column(nullable = false)
     @JsonSerialize(using = JsonDataSerializer.class)
-    Date dateExpiration;
+    private Date dateExpiration;
 
     @Enumerated(EnumType.STRING)
-    StatutReservation statut;
+    @Column(nullable = false)
+    private StatutReservation statut;
 }

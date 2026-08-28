@@ -4,17 +4,22 @@ import com.ibizabroker.bibliotheque.dao.BooksRepository;
 import com.ibizabroker.bibliotheque.dao.ReservationRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.*;
-import com.ibizabroker.bibliotheque.exceptions.BadRequestException;
 import com.ibizabroker.bibliotheque.exceptions.ConflictException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class ReservationService {
+
+    private static final List<StatutReservation> STATUTS_ACTIFS = Arrays.asList(
+            StatutReservation.EN_ATTENTE,
+            StatutReservation.DISPONIBLE
+    );
 
     @Autowired
     private ReservationRepository reservationRepository;
@@ -28,50 +33,46 @@ public class ReservationService {
     // ──────────────────────────────────────────────────
     //  POST /api/reservations — Créer une réservation
     // ──────────────────────────────────────────────────
+    @Transactional
     public ReservationResponse createReservation(ReservationRequest request) {
-
-        // ── Validation 400 ──
-        if (request.getBookId() == null && request.getAdherentId() == null) {
-            throw new BadRequestException("bookId et adherentId sont obligatoires");
-        }
-        if (request.getBookId() == null) {
-            throw new BadRequestException("Le champ 'bookId' est obligatoire");
-        }
-        if (request.getAdherentId() == null) {
-            throw new BadRequestException("Le champ 'adherentId' est obligatoire");
-        }
-
         // ── Vérification existence (404) ──
-        Books book = booksRepository.findById(request.getBookId())
-                .orElseThrow(() -> new NotFoundException("Livre avec id " + request.getBookId() + " non trouvé"));
+        Books livre = booksRepository.findById(request.getLivreId())
+                .orElseThrow(() -> new NotFoundException("Livre avec id " + request.getLivreId() + " non trouvé"));
 
-        Users user = usersRepository.findById(request.getAdherentId())
+        Users adherent = usersRepository.findById(request.getAdherentId())
                 .orElseThrow(() -> new NotFoundException("Adhérent avec id " + request.getAdherentId() + " non trouvé"));
 
         // ── RG-01 : réserver uniquement un livre indisponible ──
-        if (book.getNoOfCopies() > 0) {
-            throw new ConflictException("RG-01 : On ne peut réserver qu'un livre indisponible. Le livre \"" + book.getBookName() + "\" est encore disponible (" + book.getNoOfCopies() + " exemplaire(s)).");
+        if (livre.getNoOfCopies() != null && livre.getNoOfCopies() > 0) {
+            throw new ConflictException("RG-01 : On ne peut réserver qu'un livre indisponible. Le livre \""
+                    + livre.getBookName() + "\" est encore disponible ("
+                    + livre.getNoOfCopies() + " exemplaire(s)).");
         }
-
-        List<StatutReservation> statutsActifs = Arrays.asList(StatutReservation.EN_ATTENTE, StatutReservation.DISPONIBLE);
 
         // ── RG-02 : une seule réservation active par livre par adhérent ──
         List<Reservation> existantes = reservationRepository
-                .findByUserIdAndBookIdAndStatutIn(request.getAdherentId(), request.getBookId(), statutsActifs);
+                .findByAdherentUserIdAndLivreBookIdAndStatutIn(
+                        request.getAdherentId(),
+                        request.getLivreId(),
+                        STATUTS_ACTIFS
+                );
         if (!existantes.isEmpty()) {
             throw new ConflictException("RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur le même livre.");
         }
 
         // ── RG-03 : max 3 réservations actives ──
-        long actives = reservationRepository.countByUserIdAndStatutIn(request.getAdherentId(), statutsActifs);
+        long actives = reservationRepository.countByAdherentUserIdAndStatutIn(
+                request.getAdherentId(),
+                STATUTS_ACTIFS
+        );
         if (actives >= 3) {
             throw new ConflictException("RG-03 : Un adhérent ne peut pas dépasser 3 réservations actives simultanées.");
         }
 
         // ── Création ──
         Reservation reservation = new Reservation();
-        reservation.setBookId(request.getBookId());
-        reservation.setUserId(request.getAdherentId());
+        reservation.setLivre(livre);
+        reservation.setAdherent(adherent);
         reservation.setDateReservation(new Date());
         reservation.setStatut(StatutReservation.EN_ATTENTE);
 
@@ -82,22 +83,25 @@ public class ReservationService {
         reservation.setDateExpiration(cal.getTime());
 
         reservation = reservationRepository.save(reservation);
-        return toResponse(reservation, book, user);
+        return toResponse(reservation);
     }
 
     // ──────────────────────────────────────────────────
     //  GET /api/reservations — Lister
     // ──────────────────────────────────────────────────
-    public List<ReservationResponse> listReservations(Integer userId, StatutReservation statut) {
-        // Mettre à jour les réservations expirées avant de lister
-        expireAllExpired();
-
+    @Transactional(readOnly = true)
+    public List<ReservationResponse> listReservations(Integer adherentId, StatutReservation statut) {
         List<Reservation> reservations;
 
-        if (userId != null && statut != null) {
-            reservations = reservationRepository.findByUserIdAndStatut(userId, statut);
-        } else if (userId != null) {
-            reservations = reservationRepository.findByUserId(userId);
+        if (adherentId != null) {
+            usersRepository.findById(adherentId)
+                    .orElseThrow(() -> new NotFoundException("Adhérent avec id " + adherentId + " non trouvé"));
+        }
+
+        if (adherentId != null && statut != null) {
+            reservations = reservationRepository.findByAdherentUserIdAndStatut(adherentId, statut);
+        } else if (adherentId != null) {
+            reservations = reservationRepository.findByAdherentUserId(adherentId);
         } else if (statut != null) {
             reservations = reservationRepository.findByStatut(statut);
         } else {
@@ -110,36 +114,10 @@ public class ReservationService {
     }
 
     // ──────────────────────────────────────────────────
-    //  GET /api/reservations/expirees — Lister expirées
-    // ──────────────────────────────────────────────────
-    public List<ReservationResponse> listExpiredReservations() {
-        // D'abord, expirer les réservations dépassées
-        expireAllExpired();
-
-        List<Reservation> reservations = reservationRepository.findByStatut(StatutReservation.EXPIREE);
-        return reservations.stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-    }
-
-    // ──────────────────────────────────────────────────
-    //  Expiration automatique des réservations dépassées
-    // ──────────────────────────────────────────────────
-    public void expireAllExpired() {
-        List<Reservation> toExpire = reservationRepository.findReservationsToExpire(new Date());
-        for (Reservation r : toExpire) {
-            r.setStatut(StatutReservation.EXPIREE);
-            reservationRepository.save(r);
-        }
-    }
-
-    // ──────────────────────────────────────────────────
     //  GET /api/reservations/{id} — Consulter
     // ──────────────────────────────────────────────────
+    @Transactional(readOnly = true)
     public ReservationResponse getReservationById(Integer id) {
-        // Mettre à jour les réservations expirées avant de consulter
-        expireAllExpired();
-
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec id " + id + " non trouvée"));
         return toResponse(reservation);
@@ -148,18 +126,18 @@ public class ReservationService {
     // ──────────────────────────────────────────────────
     //  PATCH /api/reservations/{id}/annuler — Annuler
     // ──────────────────────────────────────────────────
+    @Transactional
     public ReservationResponse annulerReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec id " + id + " non trouvée"));
 
-        // ── RG-05 : annulation uniquement si EN_ATTENTE ou DISPONIBLE ──
+        // ── RG-05 et RG-06 : seuls les états actifs peuvent être annulés ──
         if (reservation.getStatut() != StatutReservation.EN_ATTENTE
                 && reservation.getStatut() != StatutReservation.DISPONIBLE) {
-            throw new ConflictException("RG-05 : Une réservation ne peut être annulée que si son statut est EN_ATTENTE ou DISPONIBLE. Statut actuel : " + reservation.getStatut());
+            throw new ConflictException("RG-06 : Une réservation au statut " + reservation.getStatut()
+                    + " est dans un état final et ne peut plus changer d'état. "
+                    + "RG-05 autorise l'annulation uniquement pour EN_ATTENTE ou DISPONIBLE.");
         }
-
-        // ── RG-06 : état final (ANNULEE, EXPIREE, HONOREE) ne peut plus changer ──
-        // Couvert implicitement par RG-05 ci-dessus
 
         reservation.setStatut(StatutReservation.ANNULEE);
         reservation = reservationRepository.save(reservation);
@@ -169,6 +147,7 @@ public class ReservationService {
     // ──────────────────────────────────────────────────
     //  DELETE /api/reservations/{id} — Supprimer
     // ──────────────────────────────────────────────────
+    @Transactional
     public void deleteReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec id " + id + " non trouvée"));
@@ -180,18 +159,12 @@ public class ReservationService {
     // ═══════════════════════════════════════════════════
 
     private ReservationResponse toResponse(Reservation reservation) {
-        Books book = booksRepository.findById(reservation.getBookId()).orElse(null);
-        Users user = usersRepository.findById(reservation.getUserId()).orElse(null);
-        return toResponse(reservation, book, user);
-    }
-
-    private ReservationResponse toResponse(Reservation reservation, Books book, Users user) {
         ReservationResponse response = new ReservationResponse();
-        response.setReservationId(reservation.getReservationId());
-        response.setBookId(reservation.getBookId());
-        response.setBookName(book != null ? book.getBookName() : "N/A");
-        response.setUserId(reservation.getUserId());
-        response.setUserName(user != null ? user.getName() : "N/A");
+        response.setId(reservation.getId());
+        response.setLivreId(reservation.getLivre().getBookId());
+        response.setLivreTitre(reservation.getLivre().getBookName());
+        response.setAdherentId(reservation.getAdherent().getUserId());
+        response.setAdherentNom(reservation.getAdherent().getName());
         response.setDateReservation(reservation.getDateReservation());
         response.setDateExpiration(reservation.getDateExpiration());
         response.setStatut(reservation.getStatut());
