@@ -3,6 +3,7 @@ package com.ibizabroker.bibliotheque.service;
 import com.ibizabroker.bibliotheque.dao.BooksRepository;
 import com.ibizabroker.bibliotheque.dao.ReservationRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.dto.CompteurReservationsDto;
 import com.ibizabroker.bibliotheque.dto.ReservationRequestDto;
 import com.ibizabroker.bibliotheque.dto.ReservationResponseDto;
 import com.ibizabroker.bibliotheque.entity.Books;
@@ -19,7 +20,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -138,6 +141,28 @@ public class ReservationService {
         reservationRepository.delete(findReservation(id));
     }
 
+    /**
+     * Un compteur par adhérent : l'administrateur les obtient tous, un adhérent le sien.
+     */
+    public List<CompteurReservationsDto> getCompteursReservationsActives() {
+        if (!estAdmin()) {
+            Users utilisateurConnecte = getUtilisateurConnecte();
+            return Collections.singletonList(toCompteurDto(utilisateurConnecte,
+                    reservationRepository.countByAdherentUserIdAndStatutIn(
+                            utilisateurConnecte.getUserId(), StatutReservation.ACTIFS)));
+        }
+
+        Map<Integer, Long> activesParAdherent = reservationRepository.findByStatutIn(StatutReservation.ACTIFS)
+                .stream()
+                .collect(Collectors.groupingBy(reservation -> reservation.getAdherent().getUserId(),
+                        Collectors.counting()));
+
+        return usersRepository.findAll().stream()
+                .map(adherent -> toCompteurDto(adherent,
+                        activesParAdherent.getOrDefault(adherent.getUserId(), 0L)))
+                .collect(Collectors.toList());
+    }
+
     public List<ReservationResponseDto> getExpiredReservations() {
         if (estAdmin()) {
             return toResponseDtoList(reservationRepository.findByStatut(StatutReservation.EXPIREE));
@@ -198,6 +223,15 @@ public class ReservationService {
 
     private List<ReservationResponseDto> toResponseDtoList(List<Reservation> reservations) {
         return reservations.stream().map(this::toResponseDto).collect(Collectors.toList());
+    }
+
+    private CompteurReservationsDto toCompteurDto(Users adherent, long reservationsActives) {
+        CompteurReservationsDto dto = new CompteurReservationsDto();
+        dto.setAdherentId(adherent.getUserId());
+        dto.setAdherentNom(adherent.getName());
+        dto.setReservationsActives(reservationsActives);
+        dto.setQuota(MAX_RESERVATIONS_ACTIVES);
+        return dto;
     }
 
     private ReservationResponseDto toResponseDto(Reservation reservation) {

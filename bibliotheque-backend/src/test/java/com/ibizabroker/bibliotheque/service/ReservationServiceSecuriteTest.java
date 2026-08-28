@@ -3,7 +3,9 @@ package com.ibizabroker.bibliotheque.service;
 import com.ibizabroker.bibliotheque.dao.BooksRepository;
 import com.ibizabroker.bibliotheque.dao.ReservationRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.dto.CompteurReservationsDto;
 import com.ibizabroker.bibliotheque.dto.ReservationRequestDto;
+import com.ibizabroker.bibliotheque.entity.StatutReservation;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.AccesRefuseException;
 import org.junit.jupiter.api.AfterEach;
@@ -18,8 +20,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -72,6 +76,18 @@ class ReservationServiceSecuriteTest {
 
         verify(booksRepository, never()).findById(any());
         verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void getCompteursReservationsActives_neRenvoieQueCeluiDuConnecte() {
+        when(reservationRepository.countByAdherentUserIdAndStatutIn(2, StatutReservation.ACTIFS)).thenReturn(3L);
+
+        List<CompteurReservationsDto> compteurs = reservationService.getCompteursReservationsActives();
+
+        assertEquals(1, compteurs.size());
+        assertEquals(2, compteurs.get(0).getAdherentId());
+        assertEquals(3L, compteurs.get(0).getReservationsActives());
+        verify(usersRepository, never()).findAll();
     }
 
     @Test

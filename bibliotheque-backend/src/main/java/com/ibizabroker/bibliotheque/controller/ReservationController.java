@@ -1,5 +1,6 @@
 package com.ibizabroker.bibliotheque.controller;
 
+import com.ibizabroker.bibliotheque.dto.CompteurReservationsDto;
 import com.ibizabroker.bibliotheque.dto.ReservationRequestDto;
 import com.ibizabroker.bibliotheque.dto.ReservationResponseDto;
 import com.ibizabroker.bibliotheque.entity.StatutReservation;
@@ -53,6 +54,17 @@ public class ReservationController {
             @RequestParam(required = false) StatutReservation statut,
             @RequestParam(required = false) Integer adherentId) {
         return ResponseEntity.ok(reservationService.getAllReservations(statut, adherentId));
+    }
+
+    @Operation(summary = "Compter les réservations actives par adhérent",
+            description = "Un compteur par adhérent, rapporté au quota de la RG-03. "
+                    + "Hors administrateur, seul le compteur de l'adhérent connecté est renvoyé.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Compteurs de réservations actives")
+    })
+    @GetMapping("/compteurs")
+    public ResponseEntity<List<CompteurReservationsDto>> getCompteursReservationsActives() {
+        return ResponseEntity.ok(reservationService.getCompteursReservationsActives());
     }
 
     @Operation(summary = "Lister les réservations expirées")
