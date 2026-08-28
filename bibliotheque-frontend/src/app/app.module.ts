@@ -63,9 +63,7 @@ import { ReservationsContainerComponent } from './reservations-container/reserva
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
       multi: true
-    },
-    UsersService,
-    BooksService
+    }
    ],
   bootstrap: [AppComponent]
 })
