@@ -1,12 +1,26 @@
 .reservation-form-container {
   padding: 20px;
-  background-color: #f8f9fa;
+  background-color: #2d2d2d;
   border-radius: 8px;
   margin-bottom: 20px;
+  color: #ffffff;
 }
 
 .form-label {
   font-weight: 500;
+  color: #ffffff;
+}
+
+.form-select {
+  background-color: #3a3a3a;
+  color: #ffffff;
+  border: 1px solid #555;
+}
+
+.form-select:focus {
+  background-color: #4a4a4a;
+  color: #ffffff;
+  border-color: #86b7fe;
 }
 
 @media (max-width: 768px) {

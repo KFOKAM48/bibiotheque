@@ -24,13 +24,13 @@
   </div>
 
   <!-- Message d'erreur -->
-  <div *ngIf="error" class="alert alert-danger">
+  <div *ngIf="error" class="alert alert-danger" style="color: #ffffff; background-color: #dc3545; border-color: #dc3545;">
     {{ error }}
-    <button class="btn btn-sm btn-outline-danger ms-2" (click)="loadReservations()">Réessayer</button>
+    <button class="btn btn-sm btn-outline-light ms-2" (click)="loadReservations()">Réessayer</button>
   </div>
 
   <!-- Liste vide -->
-  <div *ngIf="!loading && !error && filteredReservations.length === 0" class="alert alert-info">
+  <div *ngIf="!loading && !error && filteredReservations.length === 0" class="alert alert-info" style="color: #ffffff; background-color: #0dcaf0; border-color: #0dcaf0;">
     Aucune réservation trouvée.
   </div>
 

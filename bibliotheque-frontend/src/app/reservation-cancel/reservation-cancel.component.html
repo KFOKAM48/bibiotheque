@@ -1,0 +1,16 @@
+<div>
+  <!-- Bouton d'annulation -->
+  <button
+    *ngIf="canCancel()"
+    class="btn btn-warning btn-sm"
+    (click)="annuler()"
+    [disabled]="loading">
+    <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
+    {{ loading ? 'Annulation...' : 'Annuler' }}
+  </button>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" style="color: #ff6b6b; font-size: 0.8rem; margin-top: 5px;">
+    {{ errorMessage }}
+  </div>
+</div>

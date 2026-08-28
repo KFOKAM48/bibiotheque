@@ -1,9 +1,26 @@
 .reservation-container {
   padding: 15px;
+  color: #ffffff;
 }
 
 .filter-container {
   max-width: 300px;
+}
+
+.filter-container .form-select {
+  background-color: #3a3a3a;
+  color: #ffffff;
+  border: 1px solid #555;
+}
+
+.filter-container .form-select:focus {
+  background-color: #4a4a4a;
+  color: #ffffff;
+  border-color: #86b7fe;
+}
+
+.filter-container .form-label {
+  color: #ffffff;
 }
 
 .table-responsive {
