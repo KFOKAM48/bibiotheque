@@ -184,12 +184,18 @@ public class ReservationService {
     /**
      * Convertir Reservation → ReservationResponseDTO
      */
+    // ReservationService.java
+
     private ReservationResponseDTO convertToDTO(Reservation reservation) {
         ReservationResponseDTO dto = new ReservationResponseDTO();
         dto.setId(reservation.getId());
         dto.setLivreTitre(reservation.getLivre().getBookName());
         dto.setLivreAuteur(reservation.getLivre().getBookAuthor());
-        dto.setAdherentNom(reservation.getAdherent().getName());
+
+        // ⭐ MODIFICATION : Utiliser username au lieu de name
+        // Avant : dto.setAdherentNom(reservation.getAdherent().getName());
+        dto.setAdherentNom(reservation.getAdherent().getUsername()); // ← A1, A2, etc.
+
         dto.setDateReservation(reservation.getDateReservation());
         dto.setDateExpiration(reservation.getDateExpiration());
         dto.setStatut(reservation.getStatut().name());

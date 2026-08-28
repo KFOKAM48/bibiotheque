@@ -1,0 +1,78 @@
+<!-- src/app/reservation-form/reservation-form.component.html -->
+
+<div class="card">
+  <div class="card-header bg-primary text-white">
+    <h5 class="mb-0">Nouvelle réservation</h5>
+  </div>
+  <div class="card-body">
+
+    <!-- Message de succès -->
+    <div *ngIf="succesMessage" class="alert alert-success alert-dismissible fade show">
+      {{ succesMessage }}
+      <button type="button" class="btn-close" (click)="succesMessage = null"></button>
+    </div>
+
+    <!-- Message d'erreur -->
+    <div *ngIf="erreurMessage" class="alert alert-danger alert-dismissible fade show">
+      <strong>Erreur :</strong> {{ erreurMessage }}
+      <button type="button" class="btn-close" (click)="erreurMessage = null"></button>
+    </div>
+
+    <form #reservationForm="ngForm">
+      <div class="row">
+        <!-- Sélection du livre -->
+        <div class="col-md-6 mb-3">
+          <label for="livreSelect" class="form-label fw-bold">Livre <span class="text-danger">*</span></label>
+          <select
+            id="livreSelect"
+            class="form-select"
+            [(ngModel)]="selectedLivreId"
+            name="livreId"
+            required>
+            <option [ngValue]="null" disabled>Sélectionnez un livre</option>
+            <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
+              {{ livre.bookName }} ({{ livre.bookAuthor }}) - {{ livre.noOfCopies > 0 ? 'Disponible' : ' Indisponible' }}
+            </option>
+          </select>
+          <small class="text-muted">
+            Seuls les livres indisponibles  peuvent être réservés.
+          </small>
+        </div>
+
+        <!-- Sélection de l'adhérent -->
+        <div class="col-md-6 mb-3">
+          <label for="adherentSelect" class="form-label fw-bold">Adhérent <span class="text-danger">*</span></label>
+          <select
+            id="adherentSelect"
+            class="form-select"
+            [(ngModel)]="selectedAdherentId"
+            name="adherentId"
+            required>
+            <option [ngValue]="null" disabled>Sélectionnez un adhérent</option>
+            <option *ngFor="let user of utilisateurs" [ngValue]="user.userId">
+              {{ user.name }} ({{ user.username }})
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Boutons -->
+      <div class="d-flex gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-success"
+          (click)="creerReservation()"
+          [disabled]="!estValide() || loading">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-1" role="status"></span>
+          {{ loading ? 'Création...' : 'Créer la réservation' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="reinitialiser()">
+          Réinitialiser
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
