@@ -15,6 +15,10 @@ export class RegistrationComponent implements OnInit {
     private router: Router) { }
 
   ngOnInit(): void {
+    // user.role n'est pas initialisé dans le modèle : sans cette ligne, la
+    // liaison role[0].roleName échoue et un compte peut être créé SANS rôle,
+    // ce qui bloque ensuite la connexion (cf. login.component.ts).
+    this.user.role = [{ roleName: 'User' }];
   }
 
   saveUser() {

@@ -15,6 +15,9 @@
 	<description>Library Management System</description>
 	<properties>
 		<java.version>1.8</java.version>
+		<!-- Lombok 1.18.16 (défaut du parent Boot 2.4.5) ne compile pas sur JDK 17+ :
+		     on le monte à 1.18.30, compatible JDK 17/21 (stratégie "moderniser"). -->
+		<lombok.version>1.18.30</lombok.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -37,9 +40,16 @@
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>mysql</groupId>
-			<artifactId>mysql-connector-java</artifactId>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>42.7.11</version>
 			<scope>runtime</scope>
+		</dependency>
+		<!-- Documentation de l'API : http://localhost:8080/swagger-ui.html -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-ui</artifactId>
+			<version>1.5.13</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
