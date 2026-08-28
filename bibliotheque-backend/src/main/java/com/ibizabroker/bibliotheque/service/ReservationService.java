@@ -172,6 +172,26 @@ public class ReservationService {
     }
 
     /**
+     * RG-07 : le retour d'un exemplaire rend disponibles les réservations en attente de ce livre.
+     * Leur date d'expiration est recalculée à partir du retour, pour laisser à chaque adhérent
+     * un délai complet pour venir chercher le livre.
+     *
+     * @return le nombre de réservations passées au statut DISPONIBLE.
+     */
+    public int signalerRetourLivre(Integer livreId) {
+        List<Reservation> enAttente = reservationRepository.findByLivreBookIdAndStatut(
+                livreId, StatutReservation.EN_ATTENTE);
+
+        LocalDateTime dateRetour = LocalDateTime.now();
+        enAttente.forEach(reservation -> {
+            reservation.setStatut(StatutReservation.DISPONIBLE);
+            reservation.setDateExpiration(dateRetour.plusDays(DUREE_VALIDITE_EN_JOURS));
+        });
+        reservationRepository.saveAll(enAttente);
+        return enAttente.size();
+    }
+
+    /**
      * Fait passer en EXPIREE les réservations actives dont la date d'expiration est dépassée.
      *
      * @return le nombre de réservations expirées.
