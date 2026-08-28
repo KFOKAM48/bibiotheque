@@ -1,4 +1,4 @@
 .forbidden {
-    margin-top: 200px;
-    font-size: 50px;
+    margin-top: 15vh;
+    font-size: clamp(1.5rem, 5vw, 3.125rem);
 }

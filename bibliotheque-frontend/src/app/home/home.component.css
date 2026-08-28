@@ -1,4 +1,4 @@
 .home {
-    margin-top: 200px;
-    font-size: 80px;
+    margin-top: 15vh;
+    font-size: clamp(2rem, 8vw, 5rem);
 }

@@ -12,12 +12,14 @@
         (creer)="creerReservation($event)">
     </app-reservation-form>
 
-    <div class="form-group" style="margin-top: 20px; margin-bottom: 10px">
-        <label style="margin-bottom: 10px"> Filtrer par statut </label>
-        <select class="form-select" id="statutFiltre" name="statutFiltre" [(ngModel)]="statutFiltre" (ngModelChange)="getReservations()">
-            <option value=""> Tous </option>
-            <option *ngFor="let statut of statuts" [value]="statut"> {{ statut }} </option>
-        </select>
+    <div class="row" style="margin-top: 20px; margin-bottom: 10px">
+        <div class="form-group col-12 col-md-4">
+            <label style="margin-bottom: 10px"> Filtrer par statut </label>
+            <select class="form-select" id="statutFiltre" name="statutFiltre" [(ngModel)]="statutFiltre" (ngModelChange)="getReservations()">
+                <option value=""> Tous </option>
+                <option *ngFor="let statut of statuts" [value]="statut"> {{ statut }} </option>
+            </select>
+        </div>
     </div>
 
     <div *ngIf="chargement" class="alert alert-info"> Chargement des réservations en cours… </div>
