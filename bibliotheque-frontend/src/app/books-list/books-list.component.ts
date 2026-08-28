@@ -11,6 +11,7 @@ import { BooksService } from '../_service/books.service';
 export class BooksListComponent implements OnInit {
 
   books: Books[];
+  deleteError: string | null = null;
 
   constructor(private booksService: BooksService,
     private router: Router) { }
@@ -31,8 +32,15 @@ export class BooksListComponent implements OnInit {
 
   deleteBook(bookId: number) {
     if (confirm('Êtes-vous sûr de vouloir supprimer ce livre ?')) {
-      this.booksService.deleteBook(bookId).subscribe(data => {
-        this.getBooks();
+      this.deleteError = null;
+      this.booksService.deleteBook(bookId).subscribe({
+        next: (data) => {
+          this.deleteError = null;
+          this.getBooks();
+        },
+        error: (err) => {
+          this.deleteError = err.error?.message || 'Erreur lors de la suppression du livre.';
+        }
       });
     }
   }

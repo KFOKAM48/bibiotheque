@@ -1,4 +1,10 @@
 <h2>Book List</h2>
+
+<div *ngIf="deleteError" class="alert alert-danger alert-dismissible" role="alert">
+    {{ deleteError }}
+    <button type="button" class="btn-close" (click)="deleteError = null" aria-label="Fermer"></button>
+</div>
+
 <div class="table-responsive-wrapper">
 <table class="table table-success table-striped">
     <thead>
