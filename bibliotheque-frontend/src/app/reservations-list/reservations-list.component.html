@@ -37,3 +37,23 @@
         </tr>
     </tbody>
 </table>
+
+<!-- Modal de confirmation -->
+<div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()"></div>
+<div class="custom-modal" *ngIf="showModal">
+    <div class="modal-content-custom">
+        <div class="modal-header-custom">
+            <h5>{{ modalTitle }}</h5>
+            <button class="close-btn" (click)="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body-custom">
+            <p>{{ modalMessage }}</p>
+        </div>
+        <div class="modal-footer-custom">
+            <button class="btn btn-secondary" (click)="closeModal()">Annuler</button>
+            <button class="btn" [ngClass]="modalType === 'delete' ? 'btn-danger' : 'btn-warning'" (click)="onConfirm()">
+                Confirmer
+            </button>
+        </div>
+    </div>
+</div>
