@@ -42,11 +42,26 @@ export class ReservationService {
 
   private handleError(error: HttpErrorResponse) {
     let message = 'Une erreur inconnue est survenue.';
-    if (error.error && error.error.message) {
-      message = error.error.message;
+
+    if (error.error) {
+      // Backend returns JSON: { timestamp, status, error, message, path }
+      if (typeof error.error === 'object' && error.error.message) {
+        message = error.error.message;
+      } else if (typeof error.error === 'string') {
+        // Try to parse as JSON
+        try {
+          const parsed = JSON.parse(error.error);
+          if (parsed.message) {
+            message = parsed.message;
+          }
+        } catch (e) {
+          message = error.error;
+        }
+      }
     } else if (error.message) {
       message = error.message;
     }
+
     return throwError({ status: error.status, message });
   }
 }

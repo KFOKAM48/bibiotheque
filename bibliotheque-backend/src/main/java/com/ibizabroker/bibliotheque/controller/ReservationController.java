@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,7 +27,6 @@ public class ReservationController {
     private ReservationService reservationService;
 
     @PostMapping
-    @PreAuthorize("hasRole('User')")
     @Operation(
             summary = "Créer une réservation",
             description = "Crée une nouvelle réservation. Le client envoie seulement livreId et adherentId.\n" +
@@ -54,7 +52,6 @@ public class ReservationController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('Admin', 'User')")
     @Operation(summary = "Lister les réservations", description = "Liste toutes les réservations. Filtrable par statut et par adhérent via query params.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste retournée avec succès")
@@ -67,7 +64,6 @@ public class ReservationController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('Admin', 'User')")
     @Operation(summary = "Consulter une réservation", description = "Retourne les détails d'une réservation par son identifiant.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation trouvée"),
@@ -79,7 +75,6 @@ public class ReservationController {
     }
 
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasRole('User')")
     @Operation(summary = "Annuler une réservation", description = "Annule une réservation dont le statut est EN_ATTENTE ou DISPONIBLE.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation annulée avec succès"),
@@ -92,7 +87,6 @@ public class ReservationController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Supprimer une réservation", description = "Supprime définitivement une réservation.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Réservation supprimée avec succès"),

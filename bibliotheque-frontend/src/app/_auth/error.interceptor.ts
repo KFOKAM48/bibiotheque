@@ -45,9 +45,8 @@ export class ErrorInterceptor implements HttpInterceptor {
           this.router.navigate(['/login'], {
             queryParams: { error: 'session' }
           });
-        } else if (error.status === 403) {
-          this.router.navigate(['/forbidden']);
         }
+        // 403 is handled by AuthGuard and components, not here
         return throwError(error);
       })
     );

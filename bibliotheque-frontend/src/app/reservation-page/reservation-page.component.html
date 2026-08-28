@@ -18,9 +18,8 @@
     {{ formError }}
   </div>
 
-  <!-- Formulaire (User seulement) -->
+  <!-- Formulaire -->
   <app-reservation-form
-    *ngIf="!isAdmin"
     (submitForm)="onSubmitForm($event)"
   ></app-reservation-form>
 
@@ -127,7 +126,7 @@
     [loading]="loading"
     [error]="error"
     [currentFilter]="currentFilter"
-    [showCancelButtons]="!isAdmin"
+    [showCancelButtons]="true"
     (filterChange)="onFilterChange($event)"
     (cancelReservation)="onCancelReservation($event)"
     (retryLoad)="onRetry()"

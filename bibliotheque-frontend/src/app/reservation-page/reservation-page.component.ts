@@ -16,7 +16,6 @@ export class ReservationPageComponent implements OnInit {
   currentFilter = 'TOUS';
   formError: string | null = null;
   formSuccess = false;
-  isAdmin = false;
   showDataset = false;
 
   constructor(
@@ -25,8 +24,6 @@ export class ReservationPageComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    const roles = this.userAuthService.getRoles();
-    this.isAdmin = roles && roles.some((r: any) => r.roleName === 'Admin');
     this.loadReservations();
   }
 

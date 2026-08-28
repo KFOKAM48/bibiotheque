@@ -20,7 +20,7 @@
         <a routerLink="/users" routerLinkActive="active" *ngIf="userService.roleMatch(['Admin'])">
           👥 Utilisateurs
         </a>
-        <a routerLink="/reservations" routerLinkActive="active" *ngIf="userService.roleMatch(['Admin', 'User'])">
+        <a routerLink="/reservations" routerLinkActive="active">
           📋 Réservations
         </a>
         <a routerLink="/borrow-book" routerLinkActive="active" *ngIf="userService.roleMatch(['User'])">

@@ -16,9 +16,10 @@ export class HeaderComponent implements OnInit {
     public userService: UsersService,
   ) { }
 
-  name = this.userAuthService.getName();
+  name = '';
   menuOpen = false;
   ngOnInit(): void {
+    this.name = this.userAuthService.getName();
   }
 
   public isLoggedIn() {
