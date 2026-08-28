@@ -1,0 +1,17 @@
+/* Responsive styles for reservations container */
+
+@media (max-width: 768px) {
+  h2 {
+    font-size: 1.4rem;
+    text-align: center;
+  }
+
+  .filter-section {
+    flex-direction: column;
+  }
+
+  .filter-section .col-md-4 {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+}

@@ -2,13 +2,13 @@
 
 **Remise en route et environnement**
 
-| | |
-|---|---|
-| **Format** | Pratique, sur machine, en autonomie |
-| **Durée** | 3 h |
+|                         |                                                                   |
+|-------------------------|-------------------------------------------------------------------|
+| **Format**              | Pratique, sur machine, en autonomie                               |
+| **Durée**               | 3 h                                                               |
 | **Documents autorisés** | Tous : README, notes, documentation en ligne, moteur de recherche |
-| **Rendu** | Une branche poussée + une Pull Request ouverte |
-| **Barème** | 20 points |
+| **Rendu**               | Une branche poussée + une Pull Request ouverte                    |
+| **Barème**              | 20 points                                                         |
 
 L'épreuve est ouverte : ce n'est pas votre mémoire qu'on évalue, c'est votre
 capacité à faire tourner un projet inconnu et à expliquer ce que vous faites.
@@ -124,21 +124,21 @@ Le dépôt ne contient aucun fichier Docker. Vous les écrivez.
 
 ### Attendu
 
-| Fichier | Contenu |
-|---|---|
-| `docker-compose.yml` (racine) | Les trois services : `db`, `backend`, `frontend` |
-| `bibliotheque-backend/Dockerfile` | Construction et exécution de l'API |
-| `bibliotheque-frontend/Dockerfile` | Construction et exécution de l'interface |
+| Fichier                            | Contenu                                          |
+|------------------------------------|--------------------------------------------------|
+| `docker-compose.yml` (racine)      | Les trois services : `db`, `backend`, `frontend` |
+| `bibliotheque-backend/Dockerfile`  | Construction et exécution de l'API               |
+| `bibliotheque-frontend/Dockerfile` | Construction et exécution de l'interface         |
 
 ### Barème détaillé
 
-| | Points |
-|---|---|
-| **3.1** Le service `db` démarre, le schéma `bibliotheque` existe, les données survivent à un `docker compose down` puis `up` | 1,5 |
-| **3.2** Le service `backend` se construit et répond sur le port 8080 | 1,5 |
-| **3.3** Le service `frontend` se construit et sert l'interface sur le port 4200 | 1,5 |
-| **3.4** Le backend attend que la base soit **réellement prête** avant de démarrer, et ne meurt pas au premier lancement | 1 |
-| **3.5** Aucun mot de passe en dur dans le `Dockerfile` : ils passent par des variables d'environnement | 0,5 |
+|                                                                                                                              | Points |
+|------------------------------------------------------------------------------------------------------------------------------|--------|
+| **3.1** Le service `db` démarre, le schéma `bibliotheque` existe, les données survivent à un `docker compose down` puis `up` | 1,5    |
+| **3.2** Le service `backend` se construit et répond sur le port 8080                                                         | 1,5    |
+| **3.3** Le service `frontend` se construit et sert l'interface sur le port 4200                                              | 1,5    |
+| **3.4** Le backend attend que la base soit **réellement prête** avant de démarrer, et ne meurt pas au premier lancement      | 1      |
+| **3.5** Aucun mot de passe en dur dans le `Dockerfile` : ils passent par des variables d'environnement                       | 0,5    |
 
 ### Contraintes
 
@@ -177,7 +177,7 @@ déjà faite dans le README). Reconstituez le trajet complet, du clic jusqu'à l
 base, sous forme de tableau :
 
 | # | Couche | Fichier (chemin exact) | Ce qui s'y passe |
-|---|---|---|---|
+|---|--------|------------------------|------------------|
 
 On attend au minimum le composant, le service Angular, l'intercepteur, le filtre
 JWT, le contrôleur, le ou les repositories, la ou les entités, et le SQL final.
@@ -190,11 +190,11 @@ donnez le **code HTTP obtenu ou le comportement observé**, puis le **fichier
 responsable** de cette réponse. Attention : l'une des trois ne produit aucun
 appel réseau — sachez dire laquelle et pourquoi.
 
-| Manipulation | Code / comportement | Fichier responsable |
-|---|---|---|
-| `curl -X POST http://localhost:8080/admin/books` sans en-tête `Authorization` | ? | ? |
-| Se connecter avec un compte de rôle `User`, puis ouvrir `/books` dans le navigateur | ? | ? |
-| `GET /admin/books/9999` avec un token d'administrateur valide | ? | ? |
+| Manipulation                                                                        | Code / comportement | Fichier responsable |
+|-------------------------------------------------------------------------------------|---------------------|---------------------|
+| `curl -X POST http://localhost:8080/admin/books` sans en-tête `Authorization`       | ?                   | ?                   |
+| Se connecter avec un compte de rôle `User`, puis ouvrir `/books` dans le navigateur | ?                   | ?                   |
+| `GET /admin/books/9999` avec un token d'administrateur valide                       | ?                   | ?                   |
 
 **4.3** *(1 pt)* La liste des livres est protégée à deux endroits : par
 `auth.guard.ts` dans le navigateur et par `@PreAuthorize` dans le contrôleur.
@@ -238,15 +238,15 @@ explicite.
 
 ## Récapitulatif du barème
 
-| Partie | Sujet | Points |
-|---|---|---|
-| 1 | Environnement et diagnostic | 4 |
-| 2 | Lecture de l'arborescence | 4 |
-| 3 | Docker : faire tourner l'ensemble | 6 |
-| 4 | Trajet d'une donnée | 4 |
-| 5 | Git et Pull Request | 2 |
-| — | **Total** | **20** |
-| Bonus | | +2 max |
+| Partie   | Sujet                             | Points |
+|----------|-----------------------------------|--------|
+| 1        | Environnement et diagnostic       | 4      |
+| 2        | Lecture de l'arborescence         | 4      |
+| 3        | Docker : faire tourner l'ensemble | 6      |
+| 4        | Trajet d'une donnée               | 4      |
+| 5        | Git et Pull Request               | 2      |
+| —        | **Total**                         | **20** |
+| Bonus    |                                   | +2 max |
 
 ---
 

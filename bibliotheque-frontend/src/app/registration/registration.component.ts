@@ -12,7 +12,9 @@ export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
   constructor(private usersService: UsersService,
-    private router: Router) { }
+    private router: Router) {
+    this.user.role = [{ roleName: 'User' }];
+  }
 
   ngOnInit(): void {
   }

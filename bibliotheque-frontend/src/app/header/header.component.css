@@ -1,4 +1,46 @@
-.right-text {
-    margin-left: 1000px;
-    font-size: 17px;
+/* Navbar layout */
+.navbar-nav {
+  display: flex;
+  justify-content: center;
+  flex: 1;
+}
+
+.navbar-nav .nav-item {
+  margin: 0 0.25rem;
+}
+
+.navbar-nav .nav-item .nav-link {
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+/* Right section: greeting + buttons */
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-greeting {
+  color: rgb(241, 223, 223);
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+/* Mobile: stack everything */
+@media (max-width: 991px) {
+  .navbar-nav {
+    justify-content: flex-start;
+  }
+
+  .navbar-nav .nav-item {
+    margin: 0.15rem 0;
+  }
+
+  .navbar-right {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
 }

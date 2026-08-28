@@ -1,0 +1,28 @@
+/* Responsive styles for reservation list */
+
+.table-responsive-custom {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .table thead {
+    font-size: 0.8rem;
+  }
+
+  .table tbody {
+    font-size: 0.8rem;
+  }
+
+  .table td,
+  .table th {
+    padding: 0.4rem 0.3rem;
+    white-space: nowrap;
+  }
+
+  .btn-sm {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+  }
+}

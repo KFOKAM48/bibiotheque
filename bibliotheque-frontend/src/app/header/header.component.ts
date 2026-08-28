@@ -10,6 +10,8 @@ import { UsersService } from '../_service/users.service';
 })
 export class HeaderComponent implements OnInit {
 
+  isNavCollapsed = true;
+
   constructor(
     private userAuthService: UserAuthService, 
     private router: Router,
@@ -18,6 +20,14 @@ export class HeaderComponent implements OnInit {
 
   name = this.userAuthService.getName();
   ngOnInit(): void {
+  }
+
+  toggleNav(): void {
+    this.isNavCollapsed = !this.isNavCollapsed;
+  }
+
+  closeNav(): void {
+    this.isNavCollapsed = true;
   }
 
   public isLoggedIn() {

@@ -49,6 +49,13 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": {
+                  "inline": false
+                }
+              },
               "outputHashing": "all"
             },
             "development": {
@@ -99,5 +106,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "e9712a45-3603-43c0-8792-621dcf7ef4af"
   }
 }

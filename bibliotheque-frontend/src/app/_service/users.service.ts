@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { environment } from 'src/environments/environment';
 import { Users } from '../_model/users';
 import { UserAuthService } from './user-auth.service';
 
@@ -10,7 +11,7 @@ import { UserAuthService } from './user-auth.service';
 })
 export class UsersService {
 
-  private baseURL = "http://localhost:8080/admin/users";
+  private baseURL = `${environment.apiBaseUrl}/admin/users`;
   requestHeader = new HttpHeaders(
     { 'No-Auth': 'True' }
   );
@@ -21,23 +22,19 @@ export class UsersService {
   ) { }
 
   public login(loginData: NgForm) {
-    return this.httpClient.post("http://localhost:8080/authenticate", loginData, {
+    return this.httpClient.post(`${environment.apiBaseUrl}/authenticate`, loginData, {
       headers: this.requestHeader,
     });
   }
 
   public roleMatch(allowedRoles: any): boolean {
-    let isMatch = false;
     const userRoles: any = this.userAuthService.getRoles();
 
     if (userRoles != null && userRoles) {
       for (let i = 0; i < userRoles.length; i++) {
         for (let j = 0; j < allowedRoles.length; j++) {
           if (userRoles[i].roleName === allowedRoles[j]) {
-            isMatch = true;
-            return isMatch;
-          } else {
-            return isMatch;
+            return true;
           }
         }
       }

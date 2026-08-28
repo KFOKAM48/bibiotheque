@@ -1,0 +1,21 @@
+/* Responsive styles for reservation create form */
+
+@media (max-width: 768px) {
+  .card-header h5 {
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .form-label {
+    font-size: 0.85rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .form-select {
+    font-size: 0.85rem;
+  }
+
+  .btn-primary {
+    margin-top: 0.5rem;
+  }
+}

@@ -1,2 +1,108 @@
 /* You can add global styles to this file, and also import other style files */
-@import "~bootstrap/dist/css/bootstrap.min.css"
+@import "~bootstrap/dist/css/bootstrap.min.css";
+
+/* Dark theme base */
+body {
+  background-color: #1a1a1b;
+  color: #ffffff;
+}
+
+/* Page title */
+h2, h3 {
+  color: #ffffff;
+}
+
+/* Form labels readable */
+.form-label {
+  color: #ffffff;
+}
+
+/* Cards on dark background */
+.card {
+  background-color: #2b2d30;
+  border-color: #444;
+}
+
+.card-header {
+  color: #ffffff;
+}
+
+/* Alerts readable */
+.alert-info {
+  color: #ffffff;
+  background-color: #1a3a4a;
+  border-color: #1e5a7a;
+}
+
+.alert-danger {
+  color: #ffffff;
+}
+
+/* Status filter */
+.form-select {
+  background-color: #2b2d30;
+  color: #ffffff;
+  border-color: #555;
+}
+
+.form-select option {
+  background-color: #2b2d30;
+  color: #ffffff;
+}
+
+/* Text muted on dark background */
+.text-muted {
+  color: #aaaaaa !important;
+}
+
+/* ===== Reservation table (dark theme) ===== */
+.table-dark-themed {
+  color: #ffffff;
+}
+
+.table-dark-themed thead th {
+  color: #ffffff;
+  background-color: #343a40 !important;
+}
+
+.table-dark-themed tbody tr:nth-of-type(odd) > * {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.table-dark-themed tbody tr:nth-of-type(even) > * {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.table-dark-themed tbody tr:hover > * {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ===== Bootstrap table-success stays original (livres, utilisateurs) ===== */
+.table-success thead {
+  background-color: #198754 !important;
+}
+
+.table-success thead th {
+  color: #ffffff;
+}
+
+.table-success tbody tr:nth-of-type(odd) > * {
+  background-color: rgba(25, 135, 84, 0.15);
+  color: #ffffff;
+}
+
+.table-success tbody tr:nth-of-type(even) > * {
+  background-color: rgba(25, 135, 84, 0.08);
+  color: #ffffff;
+}
+
+.table-success tbody tr:hover > * {
+  background-color: rgba(25, 135, 84, 0.25);
+}
+
+/* Generic table fallback */
+.table:not(.table-success):not(.table-dark-themed) {
+  color: #ffffff;
+}
