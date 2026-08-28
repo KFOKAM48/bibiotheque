@@ -328,6 +328,16 @@
   transform: translateY(-1px);
 }
 
+.btn-delete {
+  background: rgba(255, 71, 87, 0.15);
+  color: #ff4757;
+}
+
+.btn-delete:hover {
+  background: rgba(255, 71, 87, 0.35);
+  transform: translateY(-1px);
+}
+
 /* Dialog Overlay */
 .dialog-overlay {
   position: fixed;
@@ -437,4 +447,18 @@
 
 .dialog-btn.confirm:hover {
   background: #5a52e0;
+}
+
+.dialog-btn.danger {
+  background: #ff4757;
+  color: #fff;
+}
+
+.dialog-btn.danger:hover {
+  background: #e8384f;
+}
+
+.dialog-icon.danger {
+  background: rgba(255, 71, 87, 0.15);
+  color: #ff4757;
 }

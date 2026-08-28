@@ -21,9 +21,13 @@ export class ReservationListComponent implements OnInit {
   hasError: boolean = false;
   isEmpty: boolean = false;
 
-  // Dialog de confirmation
+  // Dialog de confirmation annulation
   showConfirmDialog: boolean = false;
   reservationToCancel: Reservation | null = null;
+
+  // Dialog de confirmation suppression
+  showDeleteDialog: boolean = false;
+  reservationToDelete: Reservation | null = null;
 
   // Dialog d'erreur
   showErrorDialog: boolean = false;
@@ -129,6 +133,54 @@ export class ReservationListComponent implements OnInit {
   cancelDialog(): void {
     this.showConfirmDialog = false;
     this.reservationToCancel = null;
+  }
+
+  /**
+   * Ouvrir le dialog de confirmation pour suppression.
+   */
+  openDeleteDialog(reservation: Reservation): void {
+    this.reservationToDelete = reservation;
+    this.showDeleteDialog = true;
+  }
+
+  /**
+   * Confirmer la suppression.
+   */
+  confirmDelete(): void {
+    if (!this.reservationToDelete) return;
+
+    const reservation = this.reservationToDelete;
+    this.showDeleteDialog = false;
+    this.reservationToDelete = null;
+
+    this.reservationService.deleteReservation(reservation.reservationId).subscribe({
+      next: () => {
+        this.reservations = this.reservations.filter(r => r.reservationId !== reservation.reservationId);
+        this.isEmpty = this.reservations.length === 0;
+        this.successDialogMessage = `Réservation du livre "${reservation.livreNom}" supprimée définitivement.`;
+        this.showSuccessDialog = true;
+      },
+      error: (error) => {
+        let message = 'Erreur lors de la suppression';
+        if (error.status === 404) {
+          message = 'Réservation introuvable';
+        } else if (error.status === 0) {
+          message = 'Le serveur est injoignable.';
+        } else {
+          message = error.error?.erreur || error.error?.message || 'Une erreur est survenue';
+        }
+        this.errorDialogMessage = message;
+        this.showErrorDialog = true;
+      }
+    });
+  }
+
+  /**
+   * Annuler le dialog de suppression.
+   */
+  cancelDeleteDialog(): void {
+    this.showDeleteDialog = false;
+    this.reservationToDelete = null;
   }
 
   /**

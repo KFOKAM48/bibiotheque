@@ -58,6 +58,14 @@ export class ReservationService {
   }
 
   /**
+   * Supprimer définitivement une réservation (Admin only).
+   * @param id identifiant de la réservation à supprimer
+   */
+  deleteReservation(id: number): Observable<any> {
+    return this.httpClient.delete(`${this.baseURL}/${id}`);
+  }
+
+  /**
    * Récupérer la liste des livres (pour le formulaire).
    */
   getBooks(): Observable<Books[]> {

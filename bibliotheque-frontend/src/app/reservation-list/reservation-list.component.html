@@ -99,10 +99,36 @@
             title="Annuler cette réservation">
             <i class="fas fa-ban"></i>
           </button>
+          <button
+            *ngIf="userService.roleMatch(['Admin'])"
+            class="btn-action btn-delete"
+            (click)="openDeleteDialog(reservation)"
+            title="Supprimer définitivement">
+            <i class="fas fa-trash"></i>
+          </button>
         </td>
       </tr>
     </tbody>
   </table>
+</div>
+
+<!-- Dialog Confirmation Suppression (Admin) -->
+<div *ngIf="showDeleteDialog" class="dialog-overlay" (click)="cancelDeleteDialog()">
+  <div class="dialog-card" (click)="$event.stopPropagation()">
+    <div class="dialog-icon danger">
+      <i class="fas fa-trash-alt"></i>
+    </div>
+    <h3>Supprimer définitivement</h3>
+    <p>Êtes-vous sûr de vouloir supprimer la réservation du livre "{{ reservationToDelete?.livreNom }}" ? Cette action est irréversible.</p>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" (click)="cancelDeleteDialog()">
+        <i class="fas fa-times me-1"></i> Annuler
+      </button>
+      <button class="dialog-btn danger" (click)="confirmDelete()">
+        <i class="fas fa-trash me-1"></i> Supprimer
+      </button>
+    </div>
+  </div>
 </div>
 
 <!-- Dialog Confirmation Annulation -->
