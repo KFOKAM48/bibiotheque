@@ -1,0 +1,66 @@
+<div class="card bg-dark border-secondary mb-4">
+  <div class="card-body">
+    <h4 class="card-title mb-3">Nouvelle réservation</h4>
+
+    <form (ngSubmit)="soumettre()" autocomplete="off">
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label for="livreId" class="form-label">Livre</label>
+          <!--
+            [ngValue] et non [value] : ce dernier transmettrait l'identifiant
+            sous forme de chaine, la ou le backend attend un entier.
+          -->
+          <select id="livreId"
+                  name="livreId"
+                  class="form-select"
+                  [(ngModel)]="livreId"
+                  [disabled]="envoiEnCours">
+            <option [ngValue]="null" disabled>— Choisir un livre —</option>
+            <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
+              {{ livre.bookName }}
+              <ng-container *ngIf="livre.noOfCopies > 0">
+                (disponible, {{ livre.noOfCopies }} ex.)
+              </ng-container>
+              <ng-container *ngIf="livre.noOfCopies <= 0">
+                (aucun exemplaire)
+              </ng-container>
+            </option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label for="adherentId" class="form-label">Adhérent</label>
+          <select id="adherentId"
+                  name="adherentId"
+                  class="form-select"
+                  [(ngModel)]="adherentId"
+                  [disabled]="envoiEnCours">
+            <option [ngValue]="null" disabled>— Choisir un adhérent —</option>
+            <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
+              {{ adherent.name }} ({{ adherent.username }})
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+      <button type="submit"
+              class="btn btn-success mt-3"
+              [disabled]="!soumissionPossible">
+        <span *ngIf="envoiEnCours" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        {{ envoiEnCours ? 'Création…' : 'Créer la réservation' }}
+      </button>
+
+      <!--
+        Message metier du serveur, affiche a cote du formulaire comme l'exige la
+        consigne : RG-01, RG-02, RG-03 en 409, champ manquant en 400, livre ou
+        adherent inconnu en 404.
+      -->
+      <div *ngIf="erreur" class="alert alert-danger mt-3 mb-0" role="alert">
+        {{ erreur }}
+      </div>
+    </form>
+
+  </div>
+</div>
