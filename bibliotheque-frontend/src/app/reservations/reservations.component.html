@@ -69,10 +69,13 @@
         </ul>
     </nav>
 
-    <app-confirm-modal
-        titre="Annulation d'une réservation"
-        [message]="messageConfirmation"
-        libelleConfirmation="Annuler la réservation"
-        (confirmer)="confirmerAnnulation()">
-    </app-confirm-modal>
 </div>
+
+<!-- Hors du conteneur animé : la modale doit rester au niveau d'empilement de la
+     page pour passer au-dessus du voile de Bootstrap. -->
+<app-confirm-modal
+    titre="Annulation d'une réservation"
+    [message]="messageConfirmation"
+    libelleConfirmation="Annuler la réservation"
+    (confirmer)="confirmerAnnulation()">
+</app-confirm-modal>
