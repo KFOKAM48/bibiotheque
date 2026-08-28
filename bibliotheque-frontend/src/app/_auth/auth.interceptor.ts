@@ -24,13 +24,15 @@ export class AuthInterceptor implements HttpInterceptor {
     return next.handle(req).pipe(
         catchError(
             (err:HttpErrorResponse) => {
-                console.log(err.status);
                 if(err.status === 401) {
                     this.router.navigate(['/login']);
                 } else if(err.status === 403) {
                     this.router.navigate(['/forbidden']);
                 }
-                return throwError("Some thing is wrong");
+                // On repropage l'erreur d'origine (status + corps JSON du
+                // serveur) : les composants ont besoin de err.error.message
+                // pour afficher les refus métier (400/404/409).
+                return throwError(() => err);
             }
         )
     );

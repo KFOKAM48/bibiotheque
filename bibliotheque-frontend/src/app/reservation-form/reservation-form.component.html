@@ -1,0 +1,35 @@
+<h3>Nouvelle réservation</h3>
+
+<form (ngSubmit)="submit()">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label">Livre</label>
+      <select class="form-select" [(ngModel)]="selectedLivreId" name="livreId">
+        <option [ngValue]="null" disabled>Choisir un livre</option>
+        <option *ngFor="let book of books" [ngValue]="book.bookId">
+          {{ book.bookName }}
+        </option>
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label">Adhérent</label>
+      <select class="form-select" [(ngModel)]="selectedAdherentId" name="adherentId">
+        <option [ngValue]="null" disabled>Choisir un adhérent</option>
+        <option *ngFor="let user of adherents" [ngValue]="user.userId">
+          {{ user.name }}
+        </option>
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-primary" [disabled]="!canSubmit">
+        {{ submitting ? 'Réservation en cours...' : 'Réserver' }}
+      </button>
+    </div>
+  </div>
+</form>
+
+<div class="alert alert-danger mt-3" *ngIf="errorMessage">
+  {{ errorMessage }}
+</div>

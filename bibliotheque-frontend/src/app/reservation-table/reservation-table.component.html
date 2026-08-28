@@ -1,0 +1,29 @@
+<table class="table table-success table-striped">
+  <thead>
+    <tr>
+      <th>Livre</th>
+      <th>Adhérent</th>
+      <th>Statut</th>
+      <th>Date de réservation</th>
+      <th>Date d'expiration</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let res of reservations">
+      <td>{{ res.livreNom }}</td>
+      <td>{{ res.adherentNom }}</td>
+      <td>{{ res.statut }}</td>
+      <td>{{ res.dateReservation | date:'dd/MM/yyyy' }}</td>
+      <td>{{ res.dateExpiration | date:'dd/MM/yyyy' }}</td>
+      <td>
+        <button
+          *ngIf="canCancel(res)"
+          (click)="onCancelClick(res)"
+          class="btn btn-danger">
+          Annuler
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>
