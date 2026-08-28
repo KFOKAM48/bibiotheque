@@ -4,4 +4,6 @@ export class Books {
     bookAuthor: string;
     bookGenre: string;
     noOfCopies: number;
+    status: string;
+    borrowable: boolean;
 }

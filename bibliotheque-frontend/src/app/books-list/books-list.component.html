@@ -7,6 +7,7 @@
             <th> Auteur </th>
             <th> Genre </th>
             <th> Exemplaires disponibles </th>
+            <th> Statut </th>
             <th> Actions </th>
         </tr>
     </thead>
@@ -17,6 +18,12 @@
             <td> {{ book.bookAuthor }} </td>
             <td> {{ book.bookGenre }} </td>
             <td> {{ book.noOfCopies }} </td>
+            <td>
+                <span *ngIf="book.status === 'Disponible'" class="badge bg-success">Disponible</span>
+                <span *ngIf="book.status === 'Emprunté'" class="badge bg-danger">Emprunté</span>
+                <span *ngIf="book.status === 'Réservé'" class="badge bg-warning">Réservé</span>
+                <span *ngIf="!book.status" class="badge bg-secondary">Non défini</span>
+            </td>
             <td>
                 <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> Voir </button>
                 <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Modifier </button>
