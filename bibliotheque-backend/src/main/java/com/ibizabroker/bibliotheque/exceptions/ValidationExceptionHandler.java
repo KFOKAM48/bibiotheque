@@ -40,4 +40,17 @@ public class ValidationExceptionHandler {
         error.put("message", exception.getMessage());
         return error;
     }
+
+    /**
+     * Cloisonnement : un adhérent n'agit que sur ses propres réservations.
+     */
+    @ExceptionHandler(AccesRefuseException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public Map<String, Object> handleAccesRefuseException(AccesRefuseException exception) {
+        Map<String, Object> error = new HashMap<>();
+        error.put("status", HttpStatus.FORBIDDEN.value());
+        error.put("error", HttpStatus.FORBIDDEN.getReasonPhrase());
+        error.put("message", exception.getMessage());
+        return error;
+    }
 }

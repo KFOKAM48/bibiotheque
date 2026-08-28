@@ -9,9 +9,13 @@ import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Reservation;
 import com.ibizabroker.bibliotheque.entity.StatutReservation;
 import com.ibizabroker.bibliotheque.entity.Users;
+import com.ibizabroker.bibliotheque.exceptions.AccesRefuseException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import com.ibizabroker.bibliotheque.exceptions.RegleGestionException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -31,6 +35,11 @@ public class ReservationService {
      */
     private static final long DUREE_VALIDITE_EN_JOURS = 7;
 
+    /**
+     * Seul un administrateur voit et manipule les réservations de tous les adhérents.
+     */
+    private static final String ROLE_ADMIN = "ROLE_Admin";
+
     @Autowired
     private ReservationRepository reservationRepository;
 
@@ -41,6 +50,8 @@ public class ReservationService {
     private UsersRepository usersRepository;
 
     public ReservationResponseDto createReservation(ReservationRequestDto reservationDetails) {
+        verifierAccesAdherent(reservationDetails.getAdherentId());
+
         Books livre = booksRepository.findById(reservationDetails.getLivreId())
                 .orElseThrow(() -> new NotFoundException("Book with id " + reservationDetails.getLivreId() + " does not exist."));
         Users adherent = usersRepository.findById(reservationDetails.getAdherentId())
@@ -82,13 +93,16 @@ public class ReservationService {
     }
 
     public List<ReservationResponseDto> getAllReservations(StatutReservation statut, Integer adherentId) {
+        // Un adhérent ne voit que ses propres réservations, quel que soit le filtre demandé.
+        Integer adherentFiltre = estAdmin() ? adherentId : getUtilisateurConnecte().getUserId();
+
         List<Reservation> reservations;
-        if (statut != null && adherentId != null) {
-            reservations = reservationRepository.findByAdherentUserIdAndStatut(adherentId, statut);
+        if (statut != null && adherentFiltre != null) {
+            reservations = reservationRepository.findByAdherentUserIdAndStatut(adherentFiltre, statut);
         } else if (statut != null) {
             reservations = reservationRepository.findByStatut(statut);
-        } else if (adherentId != null) {
-            reservations = reservationRepository.findByAdherentUserId(adherentId);
+        } else if (adherentFiltre != null) {
+            reservations = reservationRepository.findByAdherentUserId(adherentFiltre);
         } else {
             reservations = reservationRepository.findAll();
         }
@@ -96,11 +110,14 @@ public class ReservationService {
     }
 
     public ReservationResponseDto getReservationById(Integer id) {
-        return toResponseDto(findReservation(id));
+        Reservation reservation = findReservation(id);
+        verifierAccesAdherent(reservation.getAdherent().getUserId());
+        return toResponseDto(reservation);
     }
 
     public ReservationResponseDto cancelReservation(Integer id) {
         Reservation reservation = findReservation(id);
+        verifierAccesAdherent(reservation.getAdherent().getUserId());
 
         // RG-06 : une réservation ANNULEE, EXPIREE ou HONOREE ne peut plus changer d'état.
         if (reservation.getStatut().estTerminal()) {
@@ -122,7 +139,11 @@ public class ReservationService {
     }
 
     public List<ReservationResponseDto> getExpiredReservations() {
-        return toResponseDtoList(reservationRepository.findByStatut(StatutReservation.EXPIREE));
+        if (estAdmin()) {
+            return toResponseDtoList(reservationRepository.findByStatut(StatutReservation.EXPIREE));
+        }
+        return toResponseDtoList(reservationRepository.findByAdherentUserIdAndStatut(
+                getUtilisateurConnecte().getUserId(), StatutReservation.EXPIREE));
     }
 
     /**
@@ -136,6 +157,38 @@ public class ReservationService {
         depassees.forEach(reservation -> reservation.setStatut(StatutReservation.EXPIREE));
         reservationRepository.saveAll(depassees);
         return depassees.size();
+    }
+
+    /**
+     * Cloisonnement : hors administrateur, un adhérent n'agit que sur ses propres réservations.
+     */
+    private void verifierAccesAdherent(Integer adherentId) {
+        if (estAdmin()) {
+            return;
+        }
+        Users utilisateurConnecte = getUtilisateurConnecte();
+        if (!utilisateurConnecte.getUserId().equals(adherentId)) {
+            throw new AccesRefuseException("Un adhérent ne peut consulter et gérer que ses propres réservations.");
+        }
+    }
+
+    private boolean estAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(ROLE_ADMIN::equals);
+    }
+
+    private Users getUtilisateurConnecte() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            throw new AccesRefuseException("Aucun utilisateur authentifié pour cette requête.");
+        }
+        return usersRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new NotFoundException("User " + authentication.getName() + " does not exist."));
     }
 
     private Reservation findReservation(Integer id) {

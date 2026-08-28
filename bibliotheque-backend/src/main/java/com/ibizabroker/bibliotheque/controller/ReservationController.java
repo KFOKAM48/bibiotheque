@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -31,6 +32,7 @@ public class ReservationController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Réservation créée"),
             @ApiResponse(responseCode = "400", description = "livreId ou adherentId manquant", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Réservation demandée pour un autre adhérent", content = @Content),
             @ApiResponse(responseCode = "404", description = "Livre ou adhérent inconnu", content = @Content),
             @ApiResponse(responseCode = "409", description = "Règle de gestion enfreinte (RG-01, RG-02, RG-03)", content = @Content)
     })
@@ -40,7 +42,9 @@ public class ReservationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(reservation);
     }
 
-    @Operation(summary = "Lister les réservations", description = "Filtrable par statut et par adhérent.")
+    @Operation(summary = "Lister les réservations",
+            description = "Filtrable par statut et par adhérent. Hors administrateur, la liste est "
+                    + "systématiquement restreinte aux réservations de l'adhérent connecté.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Liste des réservations")
     })
@@ -63,6 +67,7 @@ public class ReservationController {
     @Operation(summary = "Consulter une réservation")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "La réservation demandée"),
+            @ApiResponse(responseCode = "403", description = "Réservation d'un autre adhérent", content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation inconnue", content = @Content)
     })
     @GetMapping("/{id}")
@@ -73,6 +78,7 @@ public class ReservationController {
     @Operation(summary = "Annuler une réservation")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Réservation annulée"),
+            @ApiResponse(responseCode = "403", description = "Réservation d'un autre adhérent", content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation inconnue", content = @Content),
             @ApiResponse(responseCode = "409", description = "Règle de gestion enfreinte (RG-05, RG-06)", content = @Content)
     })
@@ -81,11 +87,13 @@ public class ReservationController {
         return ResponseEntity.ok(reservationService.cancelReservation(id));
     }
 
-    @Operation(summary = "Supprimer une réservation")
+    @Operation(summary = "Supprimer une réservation", description = "Réservé à l'administrateur.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Réservation supprimée"),
+            @ApiResponse(responseCode = "403", description = "Suppression réservée à l'administrateur", content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation inconnue", content = @Content)
     })
+    @PreAuthorize("hasRole('Admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteReservation(@PathVariable Integer id) {
         reservationService.deleteReservation(id);

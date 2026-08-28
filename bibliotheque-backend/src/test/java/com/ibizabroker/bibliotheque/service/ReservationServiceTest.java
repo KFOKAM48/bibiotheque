@@ -9,13 +9,18 @@ import com.ibizabroker.bibliotheque.entity.Reservation;
 import com.ibizabroker.bibliotheque.entity.StatutReservation;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.RegleGestionException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,6 +54,10 @@ class ReservationServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Le cloisonnement laisse l'administrateur réserver pour n'importe quel adhérent.
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "admin", null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_Admin"))));
+
         Books livre = new Books();
         livre.setBookId(1);
         livre.setBookName("Le Petit Prince");
@@ -66,6 +75,11 @@ class ReservationServiceTest {
         when(usersRepository.findById(2)).thenReturn(Optional.of(adherent));
         when(reservationRepository.existsByAdherentUserIdAndLivreBookIdAndStatutIn(
                 eq(2), eq(1), eq(StatutReservation.ACTIFS))).thenReturn(false);
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
