@@ -14,8 +14,10 @@ import { UpdateUserComponent } from './update-user/update-user.component';
 import { UserDetailsComponent } from './user-details/user-details.component';
 import { UsersListComponent } from './users-list/users-list.component';
 import { AuthGuard } from './_auth/auth.guard';
+import { ReservationComponent } from './reservation/reservation.component';
 
 const routes: Routes = [
+  {path: 'reservations', component: ReservationComponent, canActivate:[AuthGuard]},
   {path: 'books', component: BooksListComponent, canActivate:[AuthGuard], data:{roles:['Admin']}},
   {path: 'create-book', component: CreateBookComponent, canActivate:[AuthGuard], data:{roles:['Admin']}},
   {path: '', component: HomeComponent},
