@@ -1,0 +1,64 @@
+<section class="reservation-page">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Gestion des réservations</h1>
+    </div>
+    <span class="reservation-count" *ngIf="!reservationsLoading && !reservationsErrorMessage">
+      {{ reservations.length }} réservation(s)
+    </span>
+  </div>
+
+  <div class="loading-state loading-state--compact" *ngIf="optionsLoading" role="status">
+    <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+    <span>Chargement du formulaire...</span>
+  </div>
+
+  <div class="alert alert-danger" role="alert" *ngIf="!optionsLoading && optionsErrorMessage">
+    {{ optionsErrorMessage }}
+    <button type="button" class="btn btn-outline-danger btn-sm retry-button" (click)="loadFormOptions()">
+      Réessayer
+    </button>
+  </div>
+
+  <app-reservation-form
+    *ngIf="!optionsLoading && !optionsErrorMessage"
+    [books]="books"
+    [adherents]="adherents"
+    [errorMessage]="formErrorMessage"
+    (submitted)="createReservation($event)">
+  </app-reservation-form>
+
+  <div class="list-toolbar">
+    <label for="status-filter">Filtrer par statut</label>
+    <select id="status-filter" class="form-select" [ngModel]="selectedStatus" (ngModelChange)="onStatusChange($event)">
+      <option value="">Tous</option>
+      <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+    </select>
+  </div>
+
+  <div class="alert alert-danger" role="alert" *ngIf="reservationsErrorMessage">
+    {{ reservationsErrorMessage }}
+    <button type="button" class="btn btn-outline-danger btn-sm retry-button" (click)="loadReservations()">
+      Réessayer
+    </button>
+  </div>
+
+  <div class="loading-state" *ngIf="reservationsLoading" role="status">
+    <div class="spinner-border text-primary" aria-hidden="true"></div>
+    <span>Chargement des réservations...</span>
+  </div>
+
+  <div
+    class="alert alert-danger"
+    role="alert"
+    *ngIf="!reservationsLoading && !reservationsErrorMessage && cancellationErrorMessage">
+    {{ cancellationErrorMessage }}
+  </div>
+
+  <app-reservation-list
+    *ngIf="!reservationsLoading && !reservationsErrorMessage"
+    [reservations]="reservations"
+    (cancelled)="cancelReservation($event)">
+  </app-reservation-list>
+</section>

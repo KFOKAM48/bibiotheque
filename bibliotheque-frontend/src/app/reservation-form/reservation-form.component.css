@@ -1,0 +1,28 @@
+.reservation-form {
+  background: #f8f9fa;
+  border-left: 4px solid #0d6efd;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 1rem;
+}
+
+.form-grid {
+  align-items: end;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid .btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+
+.reservation-page {
+  padding: 1rem 0 3rem;
+}
+
+.page-heading,
+.list-toolbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-heading {
+  border-bottom: 1px solid #dee2e6;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.eyebrow {
+  color: #6c757d;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  margin: 0 0 .25rem;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin: 0;
+}
+
+.reservation-count {
+  color: #495057;
+  font-size: .9rem;
+}
+
+.list-toolbar {
+  justify-content: flex-start;
+  margin: 1.5rem 0 1rem;
+}
+
+.list-toolbar label {
+  font-weight: 600;
+}
+
+.list-toolbar .form-select {
+  max-width: 15rem;
+}
+
+.loading-state {
+  align-items: center;
+  display: flex;
+  gap: .75rem;
+  justify-content: center;
+  min-height: 10rem;
+}
+
+.loading-state--compact {
+  justify-content: flex-start;
+  min-height: 4rem;
+}
+
+.retry-button {
+  margin-left: 1rem;
+}
+
+@media (max-width: 576px) {
+  .page-heading,
+  .list-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .list-toolbar,
+  .list-toolbar .form-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .retry-button {
+    display: block;
+    margin: .75rem 0 0;
+  }
+
+  .reservation-count {
+    overflow-wrap: anywhere;
+  }
+}
