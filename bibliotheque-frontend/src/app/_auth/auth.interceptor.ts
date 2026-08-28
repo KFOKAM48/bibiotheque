@@ -30,7 +30,9 @@ export class AuthInterceptor implements HttpInterceptor {
                 } else if(err.status === 403) {
                     this.router.navigate(['/forbidden']);
                 }
-                return throwError("Some thing is wrong");
+                // L'erreur d'origine est propagée telle quelle : les composants ont besoin
+                // du corps renvoyé par le serveur pour afficher les refus métier (409, 400).
+                return throwError(() => err);
             }
         )
     );

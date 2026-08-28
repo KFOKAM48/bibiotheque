@@ -1,4 +1,37 @@
-.home {
-    margin-top: 200px;
-    font-size: 80px;
+.accueil {
+    margin: 0 auto;
+    max-width: 46rem;
+    padding-top: 8vh;
+    text-align: center;
+}
+
+.pastille {
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(99, 102, 241, 0.32);
+    border-radius: 999px;
+    color: #c7d2fe;
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    margin-bottom: 1.5rem;
+    padding: 0.35rem 0.9rem;
+    text-transform: uppercase;
+}
+
+.titre-accueil {
+    background: linear-gradient(135deg, #ffffff 25%, #a5b4fc 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: clamp(2rem, 6vw, 3.75rem);
+    line-height: 1.1;
+    margin-bottom: 1.25rem;
+}
+
+.sous-titre-accueil {
+    color: #99a1b3;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    margin: 0 auto;
+    max-width: 34rem;
 }

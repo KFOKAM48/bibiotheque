@@ -1,4 +1,108 @@
-.right-text {
-    margin-left: 1000px;
-    font-size: 17px;
+.entete {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: rgba(15, 17, 22, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.navbar {
+    padding: 0.7rem 0.35rem;
+}
+
+/* Marque */
+
+.marque {
+    align-items: center;
+    color: #fff;
+    display: inline-flex;
+    font-family: "Montserrat", "Inter", system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    gap: 0.6rem;
+    letter-spacing: -0.01em;
+    padding: 0;
+}
+
+.marque:hover,
+.marque:focus {
+    color: #fff;
+}
+
+.marque-logo {
+    align-items: center;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    color: #fff;
+    display: inline-flex;
+    height: 32px;
+    justify-content: center;
+    width: 32px;
+}
+
+/* Liens de navigation */
+
+.navbar-nav {
+    gap: 0.15rem;
+}
+
+.nav-link {
+    border-radius: 999px;
+    color: #99a1b3;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.42rem 0.85rem;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.nav-link:hover,
+.nav-link:focus {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+.nav-link.active {
+    background-color: rgba(99, 102, 241, 0.18);
+    color: #c7d2fe;
+}
+
+/* Bascule mobile */
+
+.navbar-toggler {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 0.35rem 0.55rem;
+}
+
+.navbar-toggler:focus {
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+}
+
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%2399a1b3' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* Zone de compte */
+
+.zone-compte {
+    display: flex;
+    gap: 0.5rem;
+}
+
+@media (max-width: 991.98px) {
+    .navbar-nav {
+        gap: 0.1rem;
+        margin-top: 0.75rem;
+    }
+
+    .zone-compte {
+        padding-bottom: 0.5rem;
+    }
+
+    .zone-compte .btn {
+        width: 100%;
+    }
 }

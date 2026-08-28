@@ -1,0 +1,42 @@
+.barre-filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.barre-filtres .form-group {
+    margin-bottom: 0;
+    min-width: 14rem;
+}
+
+.etat-vide {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    color: #99a1b3;
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.icone-vide {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 14px;
+    color: #6f7789;
+    display: inline-flex;
+    height: 48px;
+    justify-content: center;
+    margin-bottom: 1rem;
+    width: 48px;
+}
+
+.etat-vide p {
+    margin: 0;
+}
+
+.zone-pagination {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+}

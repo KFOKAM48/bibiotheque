@@ -1,4 +1,30 @@
-.forbidden {
-    margin-top: 200px;
-    font-size: 50px;
+.interdit {
+    margin: 0 auto;
+    max-width: 32rem;
+    padding-top: 10vh;
+    text-align: center;
+}
+
+.icone-interdit {
+    align-items: center;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.32);
+    border-radius: 16px;
+    color: #fca5a5;
+    display: inline-flex;
+    height: 56px;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+    width: 56px;
+}
+
+.titre-interdit {
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    margin-bottom: 0.75rem;
+}
+
+.message-interdit {
+    color: #99a1b3;
+    font-size: 1.05rem;
+    margin: 0;
 }

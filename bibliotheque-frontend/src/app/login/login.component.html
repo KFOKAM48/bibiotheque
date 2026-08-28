@@ -1,14 +1,32 @@
-<div class="container col-md-6 offset-mid-3">
-<form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
-    <div class="mb-3">
-      <label class="form-label" style="margin-top: 100px;">Username</label>
-      <input type="text" name="username" ngModel class="form-control" id="loginUsername" placeholder="Enter your username">
-      <div id="emailHelp" class="form-text">Username provided by the library admin.</div>
+<div class="page-connexion animer-apparition">
+  <div class="carte">
+    <div class="carte-corps">
+      <div class="entete-connexion">
+        <span class="icone-connexion" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+        </span>
+        <h3>Connexion</h3>
+        <p class="sous-titre">Accédez à votre espace de bibliothèque.</p>
+      </div>
+
+      <form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
+        <div class="mb-3">
+          <label class="form-label" for="loginUsername">Identifiant</label>
+          <input type="text" name="username" ngModel class="form-control" id="loginUsername" placeholder="Saisissez votre identifiant">
+          <div id="emailHelp" class="form-text">Identifiant fourni par l'administrateur de la bibliothèque.</div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="loginPassword">Mot de passe</label>
+          <input type="password" name="password" ngModel class="form-control" id="loginPassword" placeholder="Saisissez votre mot de passe">
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+      </form>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input type="password" name="password" ngModel class="form-control" id="loginPassword" placeholder="Enter your password">
-    </div>
-    <input type="submit" value="Login" class="btn btn-primary"/>
-  </form>
+  </div>
 </div>

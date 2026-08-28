@@ -1,0 +1,12 @@
+.deconnexion {
+    margin: 0 auto;
+    max-width: 28rem;
+    padding-top: 12vh;
+    text-align: center;
+}
+
+.message-deconnexion {
+    color: #99a1b3;
+    font-size: 1.15rem;
+    margin-bottom: 1.5rem;
+}

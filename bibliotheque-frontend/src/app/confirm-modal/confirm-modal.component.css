@@ -1,0 +1,9 @@
+/* La fenêtre modale reprend la surface sombre définie dans les styles globaux ;
+   seuls le titre et le corps demandent un contraste ajusté. */
+.modal-title {
+    font-size: 1.05rem;
+}
+
+.modal-body p {
+    margin-bottom: 0;
+}

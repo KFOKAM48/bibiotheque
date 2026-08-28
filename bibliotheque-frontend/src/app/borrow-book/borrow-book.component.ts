@@ -1,8 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { Books } from '../_model/books';
 import { Borrow } from '../_model/borrow';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
+import { HttpErrorService } from '../_service/http-error.service';
 import { UserAuthService } from '../_service/user-auth.service';
 
 @Component({
@@ -13,11 +15,14 @@ import { UserAuthService } from '../_service/user-auth.service';
 export class BorrowBookComponent implements OnInit {
 
   books: Books[];
+  message = '';
+  erreur = '';
 
   constructor(
     private booksService: BooksService,
     private userAuthService: UserAuthService,
     private borrowService: BorrowService,
+    private httpErrorService: HttpErrorService,
   ) { }
 
   userId = this.userAuthService.getUserId();
@@ -37,10 +42,16 @@ export class BorrowBookComponent implements OnInit {
   borrowBook(bookId: number) {
     this.borrow.bookId = bookId;
     this.borrow.userId = this.userId;
-    console.log(this.borrow);
+    this.message = '';
+    this.erreur = '';
+
     this.borrowService.borrowBook(this.borrow).subscribe(data => {
-      console.log(data);
+      this.message = data;
+      // La liste se met à jour sans rechargement de la page.
+      this.getBooks();
     },
-    error => console.log(error));
+    (error: HttpErrorResponse) => {
+      this.erreur = this.httpErrorService.getErrorMessage(error, "Le livre demandé n'existe pas.");
+    });
   }
 }

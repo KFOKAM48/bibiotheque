@@ -1,0 +1,39 @@
+<div class="carte formulaire-reservation">
+    <div class="carte-corps">
+        <h3 class="titre-formulaire">Nouvelle réservation</h3>
+
+        <form (ngSubmit)="onSubmit()" autocomplete="off">
+            <div class="row g-3">
+                <div class="form-group col-12 col-md-6">
+                    <label for="livreId">Livre</label>
+                    <select class="form-select" id="livreId" [(ngModel)]="reservation.livreId" name="livreId">
+                        <option [ngValue]="undefined"> Sélectionnez un livre </option>
+                        <option *ngFor="let livre of livres" [ngValue]="livre.bookId"> {{ livre.bookName }} </option>
+                    </select>
+                </div>
+
+                <div class="form-group col-12 col-md-6">
+                    <label for="adherentId">Adhérent</label>
+                    <input *ngIf="adherentImpose" type="text" class="form-control" id="adherentNom" [value]="adherentImposeNom" disabled>
+                    <select *ngIf="!adherentImpose" class="form-select" id="adherentId" [(ngModel)]="reservation.adherentId" name="adherentId">
+                        <option [ngValue]="undefined"> Sélectionnez un adhérent </option>
+                        <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId"> {{ adherent.name }} </option>
+                    </select>
+                </div>
+            </div>
+
+            <div *ngIf="compteurSelectionne() as compteur" class="bloc-quota">
+                <p class="form-text quota" [class.text-danger]="compteur.reservationsActives >= compteur.quota">
+                    {{ compteur.reservationsActives }} réservation(s) active(s) sur {{ compteur.quota }}
+                </p>
+                <div *ngIf="compteur.reservationsActives >= compteur.quota" class="alert alert-warning">
+                    Le quota de {{ compteur.quota }} réservations actives est atteint : une nouvelle réservation sera refusée.
+                </div>
+            </div>
+
+            <button class="btn btn-success" type="submit" [disabled]="!estValide()">Réserver</button>
+        </form>
+
+        <div *ngIf="erreur" class="alert alert-danger erreur-formulaire"> {{ erreur }} </div>
+    </div>
+</div>

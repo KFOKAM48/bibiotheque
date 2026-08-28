@@ -1,0 +1,29 @@
+.formulaire-reservation {
+    margin-bottom: 1.75rem;
+}
+
+.titre-formulaire {
+    font-size: 1.05rem;
+    margin-bottom: 1.25rem;
+}
+
+.form-group {
+    margin-bottom: 0;
+}
+
+.bloc-quota {
+    margin-top: 1rem;
+}
+
+.quota {
+    margin-bottom: 0.75rem;
+}
+
+.erreur-formulaire {
+    margin-top: 1rem;
+    margin-bottom: 0;
+}
+
+button[type="submit"] {
+    margin-top: 1.25rem;
+}

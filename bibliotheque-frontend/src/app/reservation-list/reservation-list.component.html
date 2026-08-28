@@ -1,0 +1,34 @@
+<div class="tableau-carte">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th> Livre </th>
+                    <th> Adhérent </th>
+                    <th> Statut </th>
+                    <th> Date de réservation </th>
+                    <th>
+                        <button type="button" class="tri-entete" (click)="trierParExpiration.emit()">
+                            Date d'expiration
+                            <span class="fleche-tri" *ngIf="sensTri === 'asc'">&#9650;</span>
+                            <span class="fleche-tri" *ngIf="sensTri === 'desc'">&#9660;</span>
+                        </button>
+                    </th>
+                    <th> Action </th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let reservation of reservations">
+                    <td> {{ reservation.livreNom }} </td>
+                    <td> {{ reservation.adherentNom }} </td>
+                    <td> <span class="badge" [ngClass]="classeBadge(reservation.statut)"> {{ reservation.statut }} </span> </td>
+                    <td> {{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }} </td>
+                    <td> {{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }} </td>
+                    <td>
+                        <button *ngIf="estAnnulable(reservation)" (click)="annuler.emit(reservation)" class="btn btn-danger btn-sm"> Annuler </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
