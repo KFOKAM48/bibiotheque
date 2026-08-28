@@ -12,6 +12,9 @@ import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -122,8 +125,32 @@ public class ReservationService {
                     + reservation.getStatus() + ").");
         }
 
+        // Verifier que l'utilisateur est autorise a annuler cette reservation.
+        // Un Admin peut annuler n'importe quelle reservation.
+        // Un User ne peut annuler que les siennes.
+        String currentUsername = getCurrentUsername();
+        Users currentUser = usersRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new NotFoundException(
+                        "Utilisateur courant introuvable : " + currentUsername));
+
+        boolean isAdmin = currentUser.getRole().stream()
+                .anyMatch(role -> "Admin".equals(role.getRoleName()));
+
+        if (!isAdmin && !reservation.getMember().getUserId().equals(currentUser.getUserId())) {
+            throw new AccessDeniedException(
+                    "Vous ne pouvez annuler que vos propres reservations.");
+        }
+
         reservation.setStatus(ReservationStatus.ANNULEE);
         return toDto(reservationRepository.save(reservation));
+    }
+
+    private String getCurrentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new AccessDeniedException("Non authentifie.");
+        }
+        return auth.getName();
     }
 
     @Transactional
