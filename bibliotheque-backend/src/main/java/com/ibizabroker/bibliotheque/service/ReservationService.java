@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,6 +66,12 @@ public class ReservationService {
         Users adherent = usersRepository.findById(request.getAdherentId())
                 .orElseThrow(() -> new NotFoundException(
                         "Utilisateur avec l'id " + request.getAdherentId() + " introuvable."));
+
+        // Solder les reservations echues de cet adherent avant de juger RG-02 et
+        // RG-03. Le balayage periodique ne passe qu'a intervalle regulier : sans
+        // ce rattrapage, une reservation expiree depuis quelques minutes
+        // continuerait de bloquer une place du quota.
+        expirerLesReservationsEchuesDe(adherent.getUserId());
 
         // RG-01 : on ne peut réserver qu'un livre indisponible.
         if (livre.getNoOfCopies() != null && livre.getNoOfCopies() > 0) {
@@ -172,6 +179,72 @@ public class ReservationService {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec l'id " + id + " introuvable."));
         reservationRepository.delete(reservation);
+    }
+
+    /**
+     * RG-04 : passe en EXPIREE toute réservation encore active dont l'échéance
+     * est dépassée. Renvoie le nombre de réservations soldées.
+     *
+     * <p>Sans ce balayage, {@code dateExpiration} n'était qu'une donnée décorative :
+     * elle était calculée et stockée, mais jamais relue. Une réservation périmée
+     * restait EN_ATTENTE indéfiniment et continuait d'occuper une des trois places
+     * du quota RG-03.
+     *
+     * <p>Appelé périodiquement par {@code ReservationExpirationScheduler}, et à la
+     * volée pour l'adhérent concerné au moment de créer une réservation.
+     */
+    public int expirerLesReservationsEchues() {
+        return expirer(reservationRepository
+                .findByStatutInAndDateExpirationBefore(STATUTS_ACTIFS, new Date()));
+    }
+
+    /** Variante ciblée sur un adhérent, sans balayer toute la table. */
+    private void expirerLesReservationsEchuesDe(Integer adherentId) {
+        expirer(reservationRepository.findByAdherentUserIdAndStatutInAndDateExpirationBefore(
+                adherentId, STATUTS_ACTIFS, new Date()));
+    }
+
+    private int expirer(List<Reservation> echues) {
+        for (Reservation echue : echues) {
+            echue.setStatut(ReservationStatut.EXPIREE);
+        }
+        reservationRepository.saveAll(echues);
+        return echues.size();
+    }
+
+    /**
+     * Signale qu'un exemplaire de ce livre vient d'être rendu, et propose le
+     * livre au premier réservataire de la file : sa réservation passe de
+     * EN_ATTENTE à DISPONIBLE.
+     *
+     * <p>Le statut DISPONIBLE existait dans l'énumération et comptait déjà comme
+     * actif dans {@link #STATUTS_ACTIFS}, mais aucun code ne l'écrivait jamais :
+     * la branche correspondante de RG-05 était inatteignable.
+     *
+     * <p>L'échéance n'est pas repoussée : RG-04 fixe la validité à sept jours à
+     * compter de la réservation, pas de la mise à disposition. Les réservations
+     * déjà périmées sont soldées d'abord, pour ne pas proposer le livre à
+     * quelqu'un dont la réservation ne vaut plus.
+     *
+     * @return la réservation servie, ou {@link Optional#empty()} si personne
+     *         n'attend ce livre.
+     */
+    public Optional<ReservationResponse> signalerRetour(Integer livreId) {
+        if (livreId == null) {
+            return Optional.empty();
+        }
+
+        expirerLesReservationsEchues();
+
+        return reservationRepository
+                .findByLivreBookIdAndStatutOrderByDateReservationAsc(
+                        livreId, ReservationStatut.EN_ATTENTE)
+                .stream()
+                .findFirst()
+                .map(premiere -> {
+                    premiere.setStatut(ReservationStatut.DISPONIBLE);
+                    return toResponse(reservationRepository.save(premiere));
+                });
     }
 
     /**

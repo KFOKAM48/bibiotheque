@@ -1,27 +1,56 @@
 <h2>Book List</h2>
-<table class="table table-success table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
-            </td>
-        </tr>
-    </tbody>
-</table>
+
+<!-- Refus de suppression (409 : reservations ou emprunts en cours). -->
+<div *ngIf="erreurAction" class="alert alert-danger alert-dismissible" role="alert">
+    {{ erreurAction }}
+    <button type="button" class="btn-close" aria-label="Fermer" (click)="erreurAction = null"></button>
+</div>
+
+<div *ngIf="chargement" class="d-flex align-items-center gap-2 py-4" role="status">
+    <div class="spinner-border text-light" aria-hidden="true"></div>
+    <span>Chargement du catalogue…</span>
+</div>
+
+<div *ngIf="!chargement && erreurChargement" class="alert alert-danger" role="alert">
+    <p class="mb-3">{{ erreurChargement }}</p>
+    <button type="button" class="btn btn-danger" (click)="reessayer()">Réessayer</button>
+</div>
+
+<div *ngIf="!chargement && !erreurChargement && books.length === 0" class="alert alert-info" role="status">
+    Aucun livre dans le catalogue.
+</div>
+
+<div class="table-responsive" *ngIf="!chargement && !erreurChargement && books.length > 0">
+    <table class="table table-success table-striped align-middle">
+        <thead>
+            <tr>
+                <th> Book ID </th>
+                <th> Name </th>
+                <th> Author </th>
+                <th> Genre </th>
+                <th> Number of copies available </th>
+                <th> Actions </th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let book of books">
+                <td> {{ book.bookId }} </td>
+                <td> {{ book.bookName }} </td>
+                <td> {{ book.bookAuthor }} </td>
+                <td> {{ book.bookGenre }} </td>
+                <td> {{ book.noOfCopies }} </td>
+                <td>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button (click)="bookDetails(book.bookId)" class="btn btn-success btn-sm"> View </button>
+                        <button (click)="updateBook(book.bookId)" class="btn btn-info btn-sm"> Edit </button>
+                        <button (click)="deleteBook(book.bookId)"
+                                class="btn btn-danger btn-sm"
+                                [disabled]="suppressionEnCours === book.bookId">
+                            {{ suppressionEnCours === book.bookId ? 'Suppression…' : 'Delete' }}
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>

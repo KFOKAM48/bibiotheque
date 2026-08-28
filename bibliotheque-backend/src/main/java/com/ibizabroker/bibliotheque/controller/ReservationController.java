@@ -1,5 +1,6 @@
 package com.ibizabroker.bibliotheque.controller;
 
+import com.ibizabroker.bibliotheque.configuration.AppelantCourant;
 import com.ibizabroker.bibliotheque.entity.ReservationRequest;
 import com.ibizabroker.bibliotheque.entity.ReservationResponse;
 import com.ibizabroker.bibliotheque.entity.ReservationStatut;
@@ -26,6 +27,9 @@ public class ReservationController {
     @Autowired
     private ReservationService reservationService;
 
+    @Autowired
+    private AppelantCourant appelant;
+
     @PostMapping
     @Operation(summary = "Créer une réservation", description = "Crée une nouvelle réservation. Le client envoie seulement livreId et adherentId. " +
             "Tout le reste (dates, statut) est déterminé par le serveur.")
@@ -36,6 +40,10 @@ public class ReservationController {
             @ApiResponse(responseCode = "409", description = "Règle de gestion violée (RG-01, RG-02, RG-03)")
     })
     public ResponseEntity<ReservationResponse> createReservation(@RequestBody ReservationRequest request) {
+        // adherentId nul passe : c'est au service de repondre 400, pas ici 403.
+        if (request != null) {
+            appelant.exigerDAgirPour(request.getAdherentId());
+        }
         ReservationResponse response = reservationService.createReservation(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -48,7 +56,9 @@ public class ReservationController {
     public ResponseEntity<List<ReservationResponse>> listReservations(
             @RequestParam(required = false) ReservationStatut statut,
             @RequestParam(required = false) Integer adherentId) {
-        List<ReservationResponse> reservations = reservationService.listReservations(statut, adherentId);
+        // Un adherent ne voit que les siennes, meme sans preciser de filtre.
+        List<ReservationResponse> reservations =
+                reservationService.listReservations(statut, appelant.restreindreAuxSiens(adherentId));
         return ResponseEntity.ok(reservations);
     }
 
@@ -60,6 +70,7 @@ public class ReservationController {
     })
     public ResponseEntity<ReservationResponse> getReservationById(@PathVariable Integer id) {
         ReservationResponse response = reservationService.getReservationById(id);
+        appelant.exigerDAgirPour(response.getAdherentId());
         return ResponseEntity.ok(response);
     }
 
@@ -71,6 +82,9 @@ public class ReservationController {
             @ApiResponse(responseCode = "409", description = "Réservation ne peut pas être annulée (RG-05, RG-06)")
     })
     public ResponseEntity<ReservationResponse> annulerReservation(@PathVariable Integer id) {
+        // Le 404 d'une reservation inexistante prime sur le 403 : inutile de
+        // reveler qu'un identifiant existe a qui n'y a pas droit.
+        appelant.exigerDAgirPour(reservationService.getReservationById(id).getAdherentId());
         ReservationResponse response = reservationService.annulerReservation(id);
         return ResponseEntity.ok(response);
     }
@@ -82,6 +96,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     public ResponseEntity<Void> deleteReservation(@PathVariable Integer id) {
+        appelant.exigerDAgirPour(reservationService.getReservationById(id).getAdherentId());
         reservationService.deleteReservation(id);
         return ResponseEntity.noContent().build();
     }

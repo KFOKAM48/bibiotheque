@@ -21,12 +21,21 @@ import { HttpErrorResponse } from '@angular/common/http';
  * que la consigne interdit explicitement.
  */
 export function messageErreur(err: HttpErrorResponse): string {
-  // status 0 : la requete n'a jamais abouti (connexion refusee en `ng serve`,
-  // DNS, CORS bloque). 5xx : elle a abouti, mais a un intermediaire ou a un
-  // serveur hors service — dont le 502 de nginx quand le conteneur backend est
-  // arrete. Les deux disent la meme chose a l'utilisateur.
-  if (err.status === 0 || err.status >= 500) {
+  // status 0 : la requete n'a jamais abouti — connexion refusee (`ng serve`
+  // contre un backend eteint), DNS, CORS bloque.
+  // 502/503/504 : elle est morte chez un intermediaire — c'est ce que renvoie
+  // nginx, avec un corps HTML, quand le conteneur backend est arrete.
+  if (err.status === 0 || (err.status >= 502 && err.status <= 504)) {
     return SERVEUR_INACCESSIBLE;
+  }
+
+  // 500 : le serveur a bien repondu, mais il a echoue. Le cas courant en
+  // developpement est la base de donnees arretee — verifie : le backend reste
+  // debout et renvoie l'enveloppe Spring par defaut, sans champ `message`.
+  // Le distinguer du cas precedent evite d'envoyer l'utilisateur verifier un
+  // backend qui, lui, tourne tres bien.
+  if (err.status >= 500) {
+    return ERREUR_INTERNE;
   }
 
   // Cas nominal de l'epreuve : le serveur a formule le refus, il fait foi.
@@ -49,9 +58,14 @@ export function messageErreur(err: HttpErrorResponse): string {
   return `Erreur inattendue (HTTP ${err.status}).`;
 }
 
-/** Message affiche quand le backend ne repond pas, quelle qu'en soit la forme. */
+/** Le backend n'a pas repondu du tout : eteint, injoignable, ou proxy en echec. */
 export const SERVEUR_INACCESSIBLE =
   'Le serveur est inaccessible. Vérifiez que le backend est démarré, puis réessayez.';
+
+/** Le backend a repondu, mais en erreur — typiquement sa base de donnees. */
+export const ERREUR_INTERNE =
+  'Le serveur a rencontré une erreur interne. La base de données est peut-être ' +
+  'indisponible. Réessayez dans un instant.';
 
 /**
  * Extrait le champ `message` du corps d'erreur, s'il y en a un d'exploitable.

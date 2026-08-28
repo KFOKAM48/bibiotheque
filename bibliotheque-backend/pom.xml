@@ -103,6 +103,16 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+
+		<!-- Spring Boot 4 a sorti MockMvc du starter-test generique : sans ce
+		     module, @AutoConfigureMockMvc (desormais dans
+		     org.springframework.boot.webmvc.test.autoconfigure) n'existe pas et
+		     aucun test de la couche web ne compile. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>

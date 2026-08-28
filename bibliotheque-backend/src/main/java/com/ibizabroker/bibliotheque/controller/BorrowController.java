@@ -3,15 +3,19 @@ package com.ibizabroker.bibliotheque.controller;
 import com.ibizabroker.bibliotheque.dao.BooksRepository;
 import com.ibizabroker.bibliotheque.dao.BorrowRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.configuration.AppelantCourant;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
-import com.ibizabroker.bibliotheque.entity.Users;
+import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
+import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import com.ibizabroker.bibliotheque.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,13 +23,11 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
-// @SecurityRequirements au niveau de la classe : /borrow/** est en permitAll
-// dans WebSecurityConfiguration, ces routes s'appellent donc sans jeton.
 @Repository
 @RestController
 @RequestMapping("/borrow")
-@SecurityRequirements
-@Tag(name = "Emprunts", description = "Emprunt et retour des livres. Routes ouvertes, sans jeton.")
+@Tag(name = "Emprunts", description = "Emprunt et retour des livres. Jeton obligatoire ; "
+        + "un adherent n'agit que sur ses propres emprunts, un administrateur sur ceux de tous.")
 public class BorrowController {
 
     @Autowired
@@ -37,47 +39,86 @@ public class BorrowController {
     @Autowired
     private BooksRepository booksRepository;
 
+    @Autowired
+    private ReservationService reservationService;
+
+    @Autowired
+    private AppelantCourant appelant;
+
+    /** Duree d'un emprunt, en jours. */
+    private static final int DUREE_EMPRUNT_JOURS = 7;
+
     @PostMapping
     @Operation(summary = "Emprunter un livre",
             description = """
                     Enregistre un emprunt pour le couple userId / bookId envoye, decremente le
                     nombre d'exemplaires, pose la date du jour et une echeance a +7 jours.
 
-                    La reponse est une phrase en texte brut, pas du JSON. Livre en rupture :
-                    la reponse reste un 200, avec le message « is out of stock ! » et aucun
-                    emprunt enregistre — c'est le message qu'il faut lire, pas le code HTTP.""")
+                    Repond 201 avec l'emprunt cree. Livre sans exemplaire disponible : 409.""")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Emprunt enregistre, ou message de rupture de stock"),
-            @ApiResponse(responseCode = "500", description = "userId ou bookId inconnu")
+            @ApiResponse(responseCode = "201", description = "Emprunt enregistre, renvoye avec ses dates"),
+            @ApiResponse(responseCode = "400", description = "Champ userId ou bookId manquant"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Emprunt demande au nom d'un autre adherent"),
+            @ApiResponse(responseCode = "404", description = "userId ou bookId inconnu"),
+            @ApiResponse(responseCode = "409", description = "Plus aucun exemplaire disponible")
     })
-    public String borrowBook(@RequestBody Borrow borrow) {
-        Users user = usersRepository.findById(borrow.getUserId()).get();
-        Books book = booksRepository.findById(borrow.getBookId()).get();
+    public ResponseEntity<Borrow> borrowBook(@RequestBody Borrow borrow) {
+        if (borrow.getUserId() == null) {
+            throw new IllegalArgumentException("Le champ userId est obligatoire.");
+        }
+        if (borrow.getBookId() == null) {
+            throw new IllegalArgumentException("Le champ bookId est obligatoire.");
+        }
 
-        if (book.getNoOfCopies() < 1) {
-            return "The book \"" + book.getBookName() + "\" is out of stock!";
+        appelant.exigerDAgirPour(borrow.getUserId());
+
+        usersRepository.findById(borrow.getUserId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Utilisateur avec l'id " + borrow.getUserId() + " introuvable."));
+
+        Books book = booksRepository.findById(borrow.getBookId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Livre avec l'id " + borrow.getBookId() + " introuvable."));
+
+        // Rupture de stock : un refus, donc un 409. C'etait auparavant un 200
+        // accompagne d'une phrase en anglais, alors qu'aucun emprunt n'etait
+        // enregistre — tout client se fiant au code HTTP croyait l'operation
+        // reussie. Le test noOfCopies == null couvre les livres crees sans
+        // nombre d'exemplaires, que POST /admin/books accepte encore.
+        if (book.getNoOfCopies() == null || book.getNoOfCopies() < 1) {
+            throw new BusinessRuleException("Le livre \"" + book.getBookName()
+                    + "\" n'a plus d'exemplaire disponible.");
         }
 
         book.borrowBook();
         booksRepository.save(book);
 
         Date currentDate = new Date();
-        Date overdueDate = new Date();
-        Calendar c = Calendar.getInstance();
-        c.setTime(overdueDate);
-        c.add(Calendar.DATE, 7);
-        overdueDate = c.getTime();
+        Calendar echeance = Calendar.getInstance();
+        echeance.setTime(currentDate);
+        echeance.add(Calendar.DATE, DUREE_EMPRUNT_JOURS);
+
         borrow.setIssueDate(currentDate);
-        borrow.setDueDate(overdueDate);
-        borrowRepository.save(borrow);
-        return user.getName() + " has borrowed one copy of \"" + book.getBookName() + "\"!";
+        borrow.setDueDate(echeance.getTime());
+        borrow.setReturnDate(null);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(borrowRepository.save(borrow));
     }
 
     @GetMapping
     @Operation(summary = "Lister les emprunts",
-            description = "Renvoie tous les emprunts, en cours comme rendus. Un emprunt rendu a une returnDate renseignee.")
-    @ApiResponses(@ApiResponse(responseCode = "200", description = "Liste des emprunts"))
+            description = "Renvoie tous les emprunts, en cours comme rendus. Reserve aux administrateurs : "
+                    + "un adherent consulte les siens par /borrow/user/{son id}.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des emprunts"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin")
+    })
     public List<Borrow> getAllBorrow() {
+        // La liste complete nomme qui detient quoi : elle reste aux administrateurs.
+        // Un adherent passe par /borrow/user/{son id}.
+        appelant.exigerLeRoleAdmin();
         return borrowRepository.findAll();
     }
 
@@ -85,36 +126,75 @@ public class BorrowController {
     @Operation(summary = "Rendre un livre",
             description = """
                     Marque l'emprunt comme rendu (returnDate = maintenant) et remet un exemplaire
-                    en stock. Seul borrowId est lu dans le corps de la requete.""")
+                    en stock. Seul borrowId est lu dans le corps de la requete.
+
+                    Si des adherents attendent ce livre, le premier de la file voit sa
+                    reservation passer de EN_ATTENTE a DISPONIBLE.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Emprunt clos, renvoye avec sa date de retour"),
-            @ApiResponse(responseCode = "500", description = "borrowId inconnu")
+            @ApiResponse(responseCode = "400", description = "Champ borrowId manquant"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Retour d'un emprunt detenu par un autre adherent"),
+            @ApiResponse(responseCode = "404", description = "borrowId inconnu, ou livre associe disparu")
     })
     public Borrow returnBook(@RequestBody Borrow borrow) {
-        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
-        Books book = booksRepository.findById(borrowBook.getBookId()).get();
+        if (borrow.getBorrowId() == null) {
+            throw new IllegalArgumentException("Le champ borrowId est obligatoire.");
+        }
+
+        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Emprunt avec l'id " + borrow.getBorrowId() + " introuvable."));
+
+        appelant.exigerDAgirPour(borrowBook.getUserId());
+
+        // Le livre peut avoir disparu du catalogue : `borrow` ne porte aucune cle
+        // etrangere, un emprunt clos survit donc a la suppression de son livre.
+        Books book = booksRepository.findById(borrowBook.getBookId())
+                .orElseThrow(() -> new NotFoundException(
+                        "Livre avec l'id " + borrowBook.getBookId() + " introuvable."));
 
         book.returnBook();
         booksRepository.save(book);
 
         Date currentDate = new Date();
         borrowBook.setReturnDate(currentDate);
-        return borrowRepository.save(borrowBook);
+        Borrow rendu = borrowRepository.save(borrowBook);
+
+        // L'exemplaire revenu est propose au premier reservataire. Sans cet
+        // appel, le statut DISPONIBLE n'etait jamais atteint et une reservation
+        // restait EN_ATTENTE meme une fois le livre revenu en rayon.
+        reservationService.signalerRetour(book.getBookId());
+
+        return rendu;
     }
 
     @GetMapping("user/{id}")
     @Operation(summary = "Emprunts d'un adherent",
-            description = "Historique des emprunts d'un utilisateur. Identifiant inconnu : liste vide, pas de 404.")
-    @ApiResponses(@ApiResponse(responseCode = "200", description = "Emprunts de cet adherent"))
+            description = "Historique des emprunts d'un utilisateur. Identifiant inconnu : liste vide, pas de 404. "
+                    + "Un adherent ne peut demander que la sienne.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Emprunts de cet adherent"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Liste demandee pour un autre adherent")
+    })
     public List<Borrow> booksBorrowedByUser(@PathVariable Integer id) {
+        appelant.exigerDAgirPour(id);
         return borrowRepository.findByUserId(id);
     }
 
     @GetMapping("book/{id}")
     @Operation(summary = "Historique d'un livre",
-            description = "Tous les emprunts qui ont porte sur ce livre. Identifiant inconnu : liste vide, pas de 404.")
-    @ApiResponses(@ApiResponse(responseCode = "200", description = "Emprunts de ce livre"))
+            description = "Tous les emprunts qui ont porte sur ce livre, emprunteurs compris. "
+                    + "Reserve aux administrateurs. Identifiant inconnu : liste vide, pas de 404.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Emprunts de ce livre"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin")
+    })
     public List<Borrow> bookBorrowHistory(@PathVariable Integer id) {
+        // L'historique d'un livre nomme tous ses emprunteurs successifs.
+        appelant.exigerLeRoleAdmin();
         return borrowRepository.findByBookId(id);
     }
 

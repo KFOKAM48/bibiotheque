@@ -1,4 +1,29 @@
+/*
+ * Le salut « Hey <nom> » etait pousse a droite par un margin-left: 1000px en
+ * dur. Cette marge s'ajoutait a la largeur reelle de la barre : au-dela de
+ * 1920px de large elle passait inapercue, mais sur un ecran de 1366px elle
+ * faisait deborder la page de 508px et imposait un defilement horizontal a
+ * toute l'application, sur chacune de ses routes.
+ *
+ * margin-left: auto obtient le meme alignement a droite en flexbox, sans
+ * reserver la moindre largeur.
+ */
 .right-text {
-    margin-left: 1000px;
+    margin-left: auto;
     font-size: 17px;
+}
+
+/*
+ * Filet de securite : entre 992px (ou navbar-expand-lg deplie le menu) et la
+ * largeur necessaire aux huit entrees, celles-ci passent a la ligne au lieu de
+ * deborder.
+ */
+.navbar-nav {
+    flex-wrap: wrap;
+}
+
+/* Sans min-width, un enfant flex refuse de se reduire sous sa largeur de
+   contenu et repousse le conteneur. */
+.navbar-collapse {
+    min-width: 0;
 }

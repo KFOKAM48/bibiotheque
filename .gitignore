@@ -1,4 +1,5 @@
 # Réglages locaux des outils
+audits
 .claude/
 .idea/
 *.iml
@@ -15,3 +16,5 @@ bibliotheque-backend/target/
 bibliotheque-frontend/node_modules/
 bibliotheque-frontend/dist/
 bibliotheque-frontend/.angular/
+.claude
+.idea

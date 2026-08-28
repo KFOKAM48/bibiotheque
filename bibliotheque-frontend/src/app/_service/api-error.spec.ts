@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { messageErreur, SERVEUR_INACCESSIBLE } from './api-error';
+import { ERREUR_INTERNE, messageErreur, SERVEUR_INACCESSIBLE } from './api-error';
 
 /**
  * Ces cas reproduisent les reponses reellement observees contre l'API
@@ -39,6 +39,20 @@ describe('messageErreur', () => {
   it('signale un serveur injoignable sur le 502 HTML de nginx, sans planter sur le corps non-JSON', () => {
     expect(messageErreur(erreur(502, '<html><body>502 Bad Gateway</body></html>')))
       .toBe(SERVEUR_INACCESSIBLE);
+  });
+
+  it('distingue le 500 base indisponible du backend eteint, et mentionne la base', () => {
+    // Corps releve reellement avec le conteneur `db` arrete et le backend debout.
+    const corpsSpring = {
+      timestamp: '2026-08-28T09:29:12.059Z',
+      status: 500,
+      error: 'Internal Server Error',
+      path: '/api/reservations',
+    };
+    const message = messageErreur(erreur(500, corpsSpring));
+    expect(message).toBe(ERREUR_INTERNE);
+    expect(message).not.toBe(SERVEUR_INACCESSIBLE);
+    expect(message).toContain('base de données');
   });
 
   it('retombe sur un libelle explicite pour un 403 sans champ message', () => {

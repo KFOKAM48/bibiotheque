@@ -53,7 +53,17 @@ public class WebSecurityConfiguration {
                         // Documentation OpenAPI / Swagger UI, consultable sans jeton.
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**",
                                          "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/authenticate", "/borrow/**", "/api/reservations/**", "/admin/books/").permitAll()
+                        // Seule route ouverte du domaine metier : celle qui delivre
+                        // le jeton. /borrow/** et /api/reservations/** etaient ici
+                        // aussi, ce qui les rendait accessibles sans aucune
+                        // authentification ; l'habilitation fine — n'agir que sur
+                        // ses propres enregistrements — est portee par
+                        // AppelantCourant, dans les controleurs.
+                        //
+                        // "/admin/books/" y figurait egalement, avec une barre
+                        // oblique finale qui ne correspond a aucune route reelle :
+                        // la ligne etait morte et laissait croire le contraire.
+                        .requestMatchers("/authenticate").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

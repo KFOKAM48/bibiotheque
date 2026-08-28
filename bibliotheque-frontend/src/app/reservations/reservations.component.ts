@@ -1,5 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
 import { Books } from '../_model/books';
 import { FiltreStatut, Reservation, ReservationRequest } from '../_model/reservation';
 import { Users } from '../_model/users';
@@ -41,6 +42,7 @@ export class ReservationsComponent implements OnInit {
   filtre: FiltreStatut = 'TOUS';
 
   chargement = false;
+  referentielsEnChargement = false;
   envoiEnCours = false;
   annulationEnCours: number | null = null;
 
@@ -96,20 +98,25 @@ export class ReservationsComponent implements OnInit {
    */
   private chargerReferentiels(): void {
     this.erreurReferentiels = null;
+    // Un seul drapeau pour les deux appels : ils partent ensemble, et le
+    // formulaire n'est utilisable que lorsque les deux listes sont la.
+    this.referentielsEnChargement = true;
 
-    this.booksService.getBooksList().subscribe({
-      next: livres => this.livres = livres,
+    forkJoin({
+      livres: this.booksService.getBooksList(),
+      adherents: this.usersService.getUsersList(),
+    }).subscribe({
+      next: ({ livres, adherents }) => {
+        this.livres = livres;
+        this.adherents = adherents;
+        this.referentielsEnChargement = false;
+      },
       error: (err: HttpErrorResponse) => {
         this.livres = [];
-        this.erreurReferentiels = `Liste des livres indisponible : ${messageErreur(err)}`;
-      }
-    });
-
-    this.usersService.getUsersList().subscribe({
-      next: adherents => this.adherents = adherents,
-      error: (err: HttpErrorResponse) => {
         this.adherents = [];
-        this.erreurReferentiels = `Liste des adhérents indisponible : ${messageErreur(err)}`;
+        this.erreurReferentiels =
+          `Les listes du formulaire n'ont pas pu être chargées : ${messageErreur(err)}`;
+        this.referentielsEnChargement = false;
       }
     });
   }

@@ -15,8 +15,10 @@
                   name="livreId"
                   class="form-select"
                   [(ngModel)]="livreId"
-                  [disabled]="envoiEnCours">
-            <option [ngValue]="null" disabled>— Choisir un livre —</option>
+                  [disabled]="champsInertes">
+            <option [ngValue]="null" disabled>
+              {{ referentielsEnChargement ? 'Chargement des livres…' : '— Choisir un livre —' }}
+            </option>
             <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
               {{ livre.bookName }}
               <ng-container *ngIf="livre.noOfCopies > 0">
@@ -35,14 +37,23 @@
                   name="adherentId"
                   class="form-select"
                   [(ngModel)]="adherentId"
-                  [disabled]="envoiEnCours">
-            <option [ngValue]="null" disabled>— Choisir un adhérent —</option>
+                  [disabled]="champsInertes">
+            <option [ngValue]="null" disabled>
+              {{ referentielsEnChargement ? 'Chargement des adhérents…' : '— Choisir un adhérent —' }}
+            </option>
             <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
               {{ adherent.name }} ({{ adherent.username }})
             </option>
           </select>
         </div>
 
+      </div>
+
+      <div *ngIf="referentielsEnChargement"
+           class="d-flex align-items-center gap-2 mt-3 small"
+           role="status">
+        <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
+        <span>Chargement des livres et des adhérents…</span>
       </div>
 
       <button type="submit"

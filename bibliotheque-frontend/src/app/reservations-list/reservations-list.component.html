@@ -1,11 +1,10 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
   <h3 class="mb-0">Réservations</h3>
 
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
     <label for="filtreStatut" class="form-label mb-0 text-nowrap">Filtrer par statut</label>
     <select id="filtreStatut"
-            class="form-select"
-            style="width: auto;"
+            class="form-select w-auto"
             [ngModel]="filtre"
             (ngModelChange)="surChangementDeFiltre($event)">
       <option value="TOUS">Tous</option>
@@ -34,7 +33,9 @@
   <div *ngIf="erreur; else etatSansErreur" class="alert alert-danger" role="alert">
     <h5 class="alert-heading">Impossible d'afficher les réservations</h5>
     <p class="mb-3">{{ erreur }}</p>
-    <button type="button" class="btn btn-outline-light" (click)="reessayer.emit()">
+    <!-- btn-danger et non btn-outline-light : l'alerte a un fond clair, un
+         bouton blanc y serait invisible. -->
+    <button type="button" class="btn btn-danger" (click)="reessayer.emit()">
       Réessayer
     </button>
   </div>

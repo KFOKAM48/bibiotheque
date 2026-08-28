@@ -47,13 +47,9 @@ import java.util.Set;
  * pour saturer le quota de trois reservations actives de RG-03 puis se faire
  * refuser la quatrieme.
  *
- * <p><b>Usage.</b> La methode {@link #seed} doit s'executer dans une transaction
- * ouverte : {@code Users.role} est en {@code CascadeType.ALL}, donc le
- * {@link Role} rattache a un nouvel adherent doit encore etre gere par le
- * contexte de persistance — hors transaction il est detache et Hibernate leve
- * {@code PersistentObjectException}. C'est la meme contrainte que celle
- * documentee dans {@code DataSeeder}. Annoter la classe de test
- * {@code @Transactional} suffit, et offre en prime le rollback entre les tests.
+ * <p><b>Usage.</b> Annoter la classe de test {@code @Transactional} : le jeu de
+ * donnees est alors rendu a l'etat initial entre chaque test, sans avoir a le
+ * nettoyer a la main.
  *
  * <pre>{@code
  * @SpringBootTest

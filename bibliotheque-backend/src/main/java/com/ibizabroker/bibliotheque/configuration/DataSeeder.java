@@ -53,10 +53,10 @@ public class DataSeeder implements CommandLineRunner {
         this.adminPassword = adminPassword;
     }
 
-    // Une seule transaction pour tout le seeding : `Users.role` est en
-    // CascadeType.ALL, donc les Role rattaches a un nouvel utilisateur doivent
-    // encore etre geres par le contexte de persistance. Hors transaction ils
-    // sont detaches et Hibernate leve PersistentObjectException.
+    // Une seule transaction pour tout le seeding : roles, comptes et livres
+    // entrent ensemble ou pas du tout. Un demarrage interrompu ne laisse donc
+    // pas une base a moitie peuplee, ou par exemple le role Admin existerait
+    // sans le compte administrateur qui le porte.
     @Override
     @Transactional
     public void run(String... args) {

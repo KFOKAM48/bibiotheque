@@ -23,6 +23,8 @@ export class CreateReservationComponent {
   /** Message metier renvoye par le serveur au dernier essai (409, 400, 404). */
   @Input() erreur: string | null = null;
   @Input() envoiEnCours = false;
+  /** Vrai tant que les deux listes deroulantes n'ont pas ete recuperees. */
+  @Input() referentielsEnChargement = false;
 
   @Output() creer = new EventEmitter<ReservationRequest>();
 
@@ -35,7 +37,15 @@ export class CreateReservationComponent {
    * la seconde se heurterait a RG-02.
    */
   get soumissionPossible(): boolean {
-    return this.livreId !== null && this.adherentId !== null && !this.envoiEnCours;
+    return this.livreId !== null
+      && this.adherentId !== null
+      && !this.envoiEnCours
+      && !this.referentielsEnChargement;
+  }
+
+  /** Les champs sont inertes pendant l'envoi comme pendant le chargement. */
+  get champsInertes(): boolean {
+    return this.envoiEnCours || this.referentielsEnChargement;
   }
 
   soumettre(): void {
