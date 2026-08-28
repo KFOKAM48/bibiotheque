@@ -1,0 +1,39 @@
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Livre</th>
+            <th>Adhérent</th>
+            <th>Statut</th>
+            <th>Date Réservation</th>
+            <th>Date Expiration</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr *ngFor="let reservation of reservations">
+            <td> {{ reservation.livreNom }} </td>
+            <td> {{ reservation.adherentNom }} ({{ reservation.adherentUsername }}) </td>
+            <td>
+                <span class="badge"
+                    [ngClass]="{
+                        'badge-warning': reservation.statut === 'EN_ATTENTE',
+                        'badge-success': reservation.statut === 'DISPONIBLE',
+                        'badge-secondary': reservation.statut === 'ANNULEE',
+                        'badge-danger': reservation.statut === 'EXPIREE',
+                        'badge-info': reservation.statut === 'HONOREE'
+                    }">
+                    {{ reservation.statut }}
+                </span>
+            </td>
+            <td> {{ reservation.dateReservation }} </td>
+            <td> {{ reservation.dateExpiration }} </td>
+            <td>
+                <button *ngIf="reservation.statut === 'EN_ATTENTE' || reservation.statut === 'DISPONIBLE'"
+                        class="btn btn-warning btn-sm" (click)="onCancel(reservation.id)" style="margin-right: 5px;">
+                    Annuler
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="onDelete(reservation.id)"> Supprimer </button>
+            </td>
+        </tr>
+    </tbody>
+</table>

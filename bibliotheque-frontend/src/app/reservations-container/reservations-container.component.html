@@ -1,0 +1,62 @@
+<div class="container">
+    <h3 class="text-center" style="margin-bottom: 20px;"> Gestion des Réservations </h3>
+
+    <!-- ====== FORMULAIRE DE CRÉATION ====== -->
+    <app-create-reservation
+        [books]="books"
+        [users]="users"
+        [creating]="creating"
+        [errorMessage]="formError"
+        [successMessage]="formSuccess"
+        (reservationCreated)="onCreateReservation($event)">
+    </app-create-reservation>
+
+    <!-- ====== ÉTAT : ERREUR ====== -->
+    <div *ngIf="listError" class="alert alert-danger" style="margin-top: 20px;">
+        <strong>Erreur :</strong> {{ listError }}
+        <button class="btn btn-sm btn-outline-danger" (click)="onRetry()" style="margin-left: 10px;">
+            Réessayer
+        </button>
+    </div>
+
+    <!-- ====== FILTRE ====== -->
+    <div class="row" style="margin-bottom: 20px; margin-top: 20px;">
+        <div class="col-md-4">
+            <label>Filtrer par statut : </label>
+            <select class="form-control" [ngModel]="filterStatut" (ngModelChange)="onFilterChange($event)">
+                <option value="">Tous</option>
+                <option value="EN_ATTENTE">EN ATTENTE</option>
+                <option value="DISPONIBLE">DISPONIBLE</option>
+                <option value="ANNULEE">ANNULEE</option>
+                <option value="EXPIREE">EXPIREE</option>
+                <option value="HONOREE">HONOREE</option>
+            </select>
+        </div>
+        <div class="col-md-8">
+            <span class="badge badge-secondary" style="margin-top: 25px; font-size: 1em;">
+                {{ reservations.length }} réservation(s)
+            </span>
+        </div>
+    </div>
+
+    <!-- ====== ÉTAT : CHARGEMENT ====== -->
+    <div *ngIf="loading" class="text-center" style="padding: 40px;">
+        <div class="spinner-border text-primary" role="status">
+            <span class="sr-only">Chargement...</span>
+        </div>
+        <p style="margin-top: 10px;">Chargement des réservations...</p>
+    </div>
+
+    <!-- ====== ÉTAT : LISTE VIDE ====== -->
+    <div *ngIf="!loading && !listError && reservations.length === 0" class="alert alert-info text-center" style="margin-top: 20px;">
+        Aucune réservation.
+    </div>
+
+    <!-- ====== ÉTAT : DONNÉES ====== -->
+    <app-reservations-list
+        *ngIf="!loading && !listError && reservations.length > 0"
+        [reservations]="reservations"
+        (cancelReservation)="onCancelReservation($event)"
+        (deleteReservation)="onDeleteReservation($event)">
+    </app-reservations-list>
+</div>
