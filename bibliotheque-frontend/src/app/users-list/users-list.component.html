@@ -1,29 +1,69 @@
-<h2>User List</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-header">
+  <h2>Liste des utilisateurs</h2>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="loading-state" @fadeAnimation>
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Chargement...</span>
+  </div>
+  <p>Chargement des utilisateurs...</p>
+</div>
+
+<div *ngIf="!loading && users.length > 0">
+  <div class="table-responsive-wrapper">
+    <table class="table">
+      <thead>
         <tr>
-            <th> User ID </th>
-            <th> Name </th>
-            <th> Username </th>
-            <th> Role </th>
-            <th> View History </th>
-            <th> Edit User </th>
+          <th>ID</th>
+          <th>Nom</th>
+          <th>Identifiant</th>
+          <th>Rôle</th>
+          <th>Historique</th>
+          <th>Actions</th>
         </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let user of users">
-            <td> {{ user.userId }} </td>
-            <td> {{ user.name }} </td>
-            <td> {{ user.username }} </td>
-            <td> {{ user.role[0].roleName }} </td>
-            <td>        
-                <div *ngIf="user.role[0].roleName === 'User'">
-                    <button (click) = "userDetails(user.userId)" class="btn btn-success"> View </button>
-                </div>
-            </td>
-            <td>
-                <button (click) = "updateUser(user.userId)" class="btn btn-info"> Edit </button> 
-            </td>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of pagedUsers">
+          <td>{{ user.userId }}</td>
+          <td>
+            <span class="cell-primary">{{ user.name }}</span>
+          </td>
+          <td>{{ user.username }}</td>
+          <td>
+            <span [class]="getRoleName(user) === 'Admin' ? 'badge badge-admin' : 'badge badge-user'">
+              {{ getRoleName(user) }}
+            </span>
+          </td>
+          <td>
+            <button
+              *ngIf="getRoleName(user) === 'User'"
+              (click)="userDetails(user.userId)"
+              class="btn btn-ghost btn-sm">
+              <i class="bi bi-clock-history"></i> Historique
+            </button>
+          </td>
+          <td>
+            <button (click)="updateUser(user.userId)" class="btn btn-ghost btn-sm" title="Modifier">
+              <i class="bi bi-pencil"></i> Modifier
+            </button>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+
+  <app-table-pagination
+    [totalItems]="users.length"
+    [pageSize]="pageSize"
+    [pageOptions]="[5, 10, 25]"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)">
+  </app-table-pagination>
+</div>
+
+<div *ngIf="!loading && users?.length === 0" class="empty-state" @fadeAnimation>
+  <span class="empty-icon"><i class="bi bi-people"></i></span>
+  <h4>Aucun utilisateur trouvé</h4>
+  <p>Les données apparaîtront ici une fois ajoutées.</p>
+</div>

@@ -12,6 +12,9 @@ export class UpdateUserComponent implements OnInit {
 
   userId: number;
   user: Users = new Users();
+  errorMessage: string | null = null;
+  submitting: boolean = false;
+
   constructor(private usersService: UsersService,
     private route: ActivatedRoute,
     private router: Router) { }
@@ -24,10 +27,16 @@ export class UpdateUserComponent implements OnInit {
   }
 
   onSubmit() {
-    this.usersService.updateUser(this.userId, this.user).subscribe( data =>{
-        this.goToUsersList();
+    this.submitting = true;
+    this.errorMessage = null;
+    this.usersService.updateUser(this.userId, this.user).subscribe(data => {
+      this.submitting = false;
+      this.goToUsersList();
     },
-    error => console.log(error));
+    error => {
+      this.submitting = false;
+      this.errorMessage = error.error?.message || 'Erreur lors de la modification de l\'utilisateur.';
+    });
   }
 
   goToUsersList() {

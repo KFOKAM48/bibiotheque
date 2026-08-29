@@ -1,49 +1,126 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<nav class="floating-nav">
+  <div class="nav-inner">
+    <!-- Logo -->
+    <a class="nav-brand" routerLink="/">
+      <span class="brand-icon"><i class="bi bi-book-half"></i></span>
+      <span class="brand-text">Bibliothèque</span>
+    </a>
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
+    <!-- Hamburger mobile -->
+    <button
+      class="nav-toggler"
+      type="button"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen"
+      aria-label="Menu de navigation">
+      <span class="toggler-line" [class.open]="menuOpen"></span>
+      <span class="toggler-line" [class.open]="menuOpen"></span>
+      <span class="toggler-line" [class.open]="menuOpen"></span>
+    </button>
 
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
+    <!-- Nav links -->
+    <div class="nav-links" [class.open]="menuOpen">
+      <ul class="nav-list">
+        <li *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/books" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-book nav-icon"></i> Livres
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/create-book" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-plus-circle nav-icon"></i> Ajouter
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/users" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-people nav-icon"></i> Utilisateurs
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/register-user" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-person-plus nav-icon"></i> Inscrire
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/reservations" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-calendar-check nav-icon"></i> Réservations
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['User'])">
+          <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-box-arrow-in-down nav-icon"></i> Emprunter
+          </a>
+        </li>
+        <li *ngIf="userService.roleMatch(['User'])">
+          <a routerLink="/return-book" routerLinkActive="active" class="nav-link-item" (click)="closeMenu()">
+            <i class="bi bi-box-arrow-up nav-icon"></i> Retourner
+          </a>
+        </li>
+      </ul>
 
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
+      <!-- Right section -->
+      <div class="nav-right">
+        <!-- Theme toggle + dropdown -->
+        <div class="theme-dropdown-wrapper">
+          <button
+            class="btn-theme-toggle"
+            (click)="toggleThemeDropdown($event)"
+            aria-label="Changer le thème"
+            [title]="isDark ? 'Mode clair' : 'Mode sombre'">
+            <i class="bi" [class.bi-sun-fill]="isDark" [class.bi-moon-fill]="!isDark"></i>
+          </button>
 
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
-
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
+          <!-- Theme dropdown -->
+          <div *ngIf="themeDropdownOpen" class="theme-dropdown" [@scale]>
+            <div class="theme-dropdown-header">
+              <span class="theme-dropdown-title">Apparence</span>
+              <button class="btn-close-custom" (click)="themeDropdownOpen = false" aria-label="Fermer">
+                <i class="bi bi-x-lg"></i>
+              </button>
             </div>
-          </li>
+            <button class="theme-option" [class.active]="currentTheme === 'light'" (click)="selectTheme('light')">
+              <div class="theme-preview light-preview"><i class="bi bi-sun-fill"></i></div>
+              <div class="theme-info">
+                <span class="theme-name">Clair</span>
+                <span class="theme-desc">Thème lumineux</span>
+              </div>
+              <i class="bi bi-check-circle-fill theme-check" *ngIf="currentTheme === 'light'"></i>
+            </button>
+            <button class="theme-option" [class.active]="currentTheme === 'dark'" (click)="selectTheme('dark')">
+              <div class="theme-preview dark-preview"><i class="bi bi-moon-fill"></i></div>
+              <div class="theme-info">
+                <span class="theme-name">Sombre</span>
+                <span class="theme-desc">Protège les yeux</span>
+              </div>
+              <i class="bi bi-check-circle-fill theme-check" *ngIf="currentTheme === 'dark'"></i>
+            </button>
+            <button class="theme-option" [class.active]="currentTheme === 'system'" (click)="selectTheme('system')">
+              <div class="theme-preview system-preview"><i class="bi bi-display"></i></div>
+              <div class="theme-info">
+                <span class="theme-name">Système</span>
+                <span class="theme-desc">Selon vos préférences</span>
+              </div>
+              <i class="bi bi-check-circle-fill theme-check" *ngIf="currentTheme === 'system'"></i>
+            </button>
+          </div>
+        </div>
 
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
+        <span *ngIf="isLoggedIn()" class="nav-user">
+          <span class="user-avatar">
+            <i class="bi bi-person-fill"></i>
+          </span>
+          <span class="user-name">{{ name }}</span>
+        </span>
+        <button *ngIf="!isLoggedIn()" class="btn btn-primary btn-nav" routerLink="/login">
+          <i class="bi bi-box-arrow-in-right"></i> Connexion
+        </button>
+        <button *ngIf="isLoggedIn()" class="btn btn-ghost btn-nav" (click)="logout()">
+          <i class="bi bi-box-arrow-right"></i> Déconnexion
+        </button>
       </div>
     </div>
-  </nav>
-</header>
+  </div>
+</nav>
+
+<!-- Click outside to close -->
+<div *ngIf="themeDropdownOpen" class="theme-dropdown-backdrop" (click)="themeDropdownOpen = false"></div>

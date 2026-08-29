@@ -1,0 +1,58 @@
+<div class="reservation-form-card">
+  <div class="form-card-header-inline">
+    <div class="form-icon">
+      <i class="bi bi-plus-circle"></i>
+    </div>
+    <div>
+      <h4>Créer une réservation</h4>
+      <p class="form-subtitle-sm">Sélectionnez un livre indisponible et un adhérent</p>
+    </div>
+  </div>
+
+  <!-- Erreur métier -->
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <form (ngSubmit)="onSubmit()" autocomplete="off">
+    <div class="reservation-form-grid">
+      <!-- Sélection du livre -->
+      <div class="form-group-modern">
+        <label class="form-label">
+          <i class="bi bi-book"></i> Livre
+        </label>
+        <select class="form-select" [(ngModel)]="request.livreId" name="livreId">
+          <option [ngValue]="undefined" disabled>-- Sélectionner un livre --</option>
+          <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
+            {{ livre.bookName }} ({{ livre.noOfCopies }} copies)
+          </option>
+        </select>
+      </div>
+
+      <!-- Sélection de l'adhérent -->
+      <div class="form-group-modern">
+        <label class="form-label">
+          <i class="bi bi-person"></i> Adhérent
+        </label>
+        <select class="form-select" [(ngModel)]="request.adherentId" name="adherentId">
+          <option [ngValue]="undefined" disabled>-- Sélectionner un adhérent --</option>
+          <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
+            {{ adherent.name }} ({{ adherent.username }})
+          </option>
+        </select>
+      </div>
+
+      <!-- Bouton -->
+      <div class="form-group-modern form-group-button">
+        <button
+          type="submit"
+          class="btn btn-primary btn-reservation-submit"
+          [disabled]="!isFormValid || submitting">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm" role="status"></span>
+          <i *ngIf="!submitting" class="bi bi-calendar-plus"></i>
+          {{ submitting ? 'Création...' : 'Créer la résa' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>

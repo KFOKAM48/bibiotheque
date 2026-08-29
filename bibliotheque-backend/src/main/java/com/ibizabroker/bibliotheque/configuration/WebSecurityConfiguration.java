@@ -40,13 +40,17 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
-                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/books/").permitAll()
-                .antMatchers(HttpHeaders.ALLOW).permitAll()
-                .anyRequest().authenticated()
+                .authorizeRequests()
+                    .antMatchers("/authenticate", "/borrow/**", "/admin/books/", "/admin/books").permitAll()
+                    .antMatchers("/api/reservations/**").permitAll()
+                    .antMatchers("/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**",
+                            "/v3/api-docs", "/v3/api-docs/**", "/webjars/**").permitAll()
+                    .antMatchers(HttpHeaders.ALLOW).permitAll()
+                    .anyRequest().authenticated()
                 .and()
-                .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                    .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
                 .and()
-                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                    .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         ;
 
         httpSecurity.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
