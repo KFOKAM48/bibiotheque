@@ -1,5 +1,13 @@
-<div class="reservation-form">
-  <h4>Créer une réservation</h4>
+<div class="reservation-form-card">
+  <div class="form-card-header-inline">
+    <div class="form-icon">
+      <i class="bi bi-plus-circle"></i>
+    </div>
+    <div>
+      <h4>Créer une réservation</h4>
+      <p class="form-subtitle-sm">Sélectionnez un livre indisponible et un adhérent</p>
+    </div>
+  </div>
 
   <!-- Erreur métier -->
   <div *ngIf="errorMessage" class="alert alert-danger">
@@ -7,10 +15,12 @@
   </div>
 
   <form (ngSubmit)="onSubmit()" autocomplete="off">
-    <div class="row g-3">
+    <div class="reservation-form-grid">
       <!-- Sélection du livre -->
-      <div class="col-12 col-md-5">
-        <label class="form-label">Livre</label>
+      <div class="form-group-modern">
+        <label class="form-label">
+          <i class="bi bi-book"></i> Livre
+        </label>
         <select class="form-select" [(ngModel)]="request.livreId" name="livreId">
           <option [ngValue]="undefined" disabled>-- Sélectionner un livre --</option>
           <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
@@ -20,8 +30,10 @@
       </div>
 
       <!-- Sélection de l'adhérent -->
-      <div class="col-12 col-md-5">
-        <label class="form-label">Adhérent</label>
+      <div class="form-group-modern">
+        <label class="form-label">
+          <i class="bi bi-person"></i> Adhérent
+        </label>
         <select class="form-select" [(ngModel)]="request.adherentId" name="adherentId">
           <option [ngValue]="undefined" disabled>-- Sélectionner un adhérent --</option>
           <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
@@ -31,13 +43,14 @@
       </div>
 
       <!-- Bouton -->
-      <div class="col-12 col-md-2 d-flex align-items-end">
+      <div class="form-group-modern form-group-button">
         <button
           type="submit"
-          class="btn btn-success w-100"
+          class="btn btn-primary btn-reservation-submit"
           [disabled]="!isFormValid || submitting">
-          <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
-          {{ submitting ? 'Création...' : 'Créer' }}
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm" role="status"></span>
+          <i *ngIf="!submitting" class="bi bi-calendar-plus"></i>
+          {{ submitting ? 'Création...' : 'Créer la résa' }}
         </button>
       </div>
     </div>

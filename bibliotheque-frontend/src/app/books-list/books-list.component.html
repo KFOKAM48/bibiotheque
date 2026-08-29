@@ -1,35 +1,89 @@
-<h2>Book List</h2>
+<div class="page-header">
+  <h2>Catalogue des livres</h2>
+</div>
 
 <div *ngIf="deleteError" class="alert alert-danger alert-dismissible" role="alert">
-    {{ deleteError }}
-    <button type="button" class="btn-close" (click)="deleteError = null" aria-label="Fermer"></button>
+  {{ deleteError }}
+  <button type="button" class="btn-close" (click)="deleteError = null" aria-label="Fermer"></button>
 </div>
 
-<div class="table-responsive-wrapper">
-<table class="table table-success table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
-            </td>
-        </tr>
-    </tbody>
-</table>
+<!-- Loading -->
+<div *ngIf="loading" class="loading-state" @fadeAnimation>
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Chargement...</span>
+  </div>
+  <p>Chargement des livres...</p>
 </div>
+
+<div *ngIf="!loading && books.length > 0">
+  <div class="table-responsive-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nom</th>
+          <th>Auteur</th>
+          <th>Genre</th>
+          <th>Copies</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of pagedBooks">
+          <td>{{ book.bookId }}</td>
+          <td>
+            <span class="cell-primary">{{ book.bookName }}</span>
+          </td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>
+            <span class="badge badge-info-custom">{{ book.bookGenre }}</span>
+          </td>
+          <td>
+            <span [class]="book.noOfCopies > 0 ? 'badge badge-disponible' : 'badge badge-expiree'">
+              {{ book.noOfCopies }}
+            </span>
+          </td>
+          <td>
+            <div class="action-group">
+              <button (click)="bookDetails(book.bookId)" class="btn btn-ghost btn-sm" title="Voir les détails">
+                <i class="bi bi-eye"></i>
+              </button>
+              <button (click)="updateBook(book.bookId)" class="btn btn-ghost btn-sm" title="Modifier">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button (click)="openDeleteModal(book.bookId)" class="btn btn-ghost btn-sm btn-danger-ghost" title="Supprimer">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-table-pagination
+    [totalItems]="books.length"
+    [pageSize]="pageSize"
+    [pageOptions]="[5, 10, 25]"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)">
+  </app-table-pagination>
+</div>
+
+<div *ngIf="!loading && books?.length === 0" class="empty-state" @fadeAnimation>
+  <span class="empty-icon"><i class="bi bi-inbox"></i></span>
+  <h4>Aucun livre trouvé</h4>
+  <p>Les données apparaîtront ici une fois ajoutées.</p>
+</div>
+
+<!-- Confirm Delete Modal -->
+<app-confirm-modal
+  [isOpen]="showDeleteModal"
+  [title]="'Supprimer le livre'"
+  [message]="'Voulez-vous vraiment supprimer «' + getDeleteBookName() + '» ? Cette action est irréversible.'"
+  [confirmText]="'Supprimer'"
+  [cancelText]="'Annuler'"
+  [danger]="true"
+  (confirm)="confirmDelete()"
+  (cancel)="cancelDelete()">
+</app-confirm-modal>

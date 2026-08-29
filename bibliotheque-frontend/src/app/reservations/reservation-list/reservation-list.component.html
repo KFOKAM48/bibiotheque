@@ -1,11 +1,11 @@
 <div class="reservation-list">
 
   <!-- Filtre par statut -->
-  <div class="row mb-3">
-    <div class="col-12 col-md-4">
+  <div class="filter-bar">
+    <div class="filter-group">
       <label class="form-label">Filtrer par statut</label>
       <select class="form-select" (change)="onStatutChange($any($event.target).value)">
-        <option value="">Tous</option>
+        <option value="">Tous les statuts</option>
         <option *ngFor="let statut of statuts" [value]="statut">{{ statut }}</option>
       </select>
     </div>
@@ -18,63 +18,90 @@
   </div>
 
   <!-- Loading -->
-  <div *ngIf="loading" class="text-center py-5">
+  <div *ngIf="loading" class="loading-state" @fadeAnimation>
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Chargement...</span>
     </div>
-    <p class="mt-2 text-muted">Chargement des réservations...</p>
+    <p>Chargement des réservations...</p>
   </div>
 
   <!-- Erreur serveur -->
-  <div *ngIf="!loading && error" class="alert alert-danger text-center">
-    <p class="mb-2">{{ error }}</p>
-    <button class="btn btn-outline-danger" (click)="retry.emit()">Réessayer</button>
+  <div *ngIf="!loading && error" class="error-state" @fadeAnimation>
+    <span class="error-icon"><i class="bi bi-exclamation-triangle"></i></span>
+    <p class="error-message">{{ error }}</p>
+    <button class="btn btn-primary btn-sm" (click)="retry.emit()">Réessayer</button>
   </div>
 
   <!-- Liste vide -->
-  <div *ngIf="!loading && !error && reservations.length === 0" class="alert alert-info text-center">
-    Aucune réservation
+  <div *ngIf="!loading && !error && reservations.length === 0" class="empty-state" @fadeAnimation>
+    <span class="empty-icon"><i class="bi bi-calendar-x"></i></span>
+    <h4>Aucune réservation</h4>
+    <p>Les réservations apparaîtront ici une fois créées.</p>
   </div>
 
   <!-- Tableau -->
-  <div *ngIf="!loading && !error && reservations.length > 0" class="table-responsive-wrapper">
-    <table class="table table-success table-striped">
-      <thead>
-        <tr>
-          <th>Livre</th>
-          <th>Adhérent</th>
-          <th>Statut</th>
-          <th>Date de réservation</th>
-          <th>Date d'expiration</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let resa of reservations">
-          <td>{{ resa.livreNom }}</td>
-          <td>{{ resa.adherentNom }}</td>
-          <td>
-            <span [class]="getStatutClass(resa.statut)">{{ resa.statut }}</span>
-          </td>
-          <td>{{ formatDate(resa.dateReservation) }}</td>
-          <td>{{ formatDate(resa.dateExpiration) }}</td>
-          <td>
-            <button
-              *ngIf="canAnnuler(resa.statut) && !isCancelling(resa.id)"
-              class="btn btn-danger btn-sm"
-              (click)="onAnnuler(resa.id)">
-              Annuler
-            </button>
-            <span
-              *ngIf="isCancelling(resa.id)"
-              class="badge bg-warning text-dark">
-              <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-              Annulation...
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div *ngIf="!loading && !error && reservations.length > 0">
+    <div class="table-responsive-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Livre</th>
+            <th>Adhérent</th>
+            <th>Statut</th>
+            <th>Réservation</th>
+            <th>Expiration</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let resa of pagedReservations">
+            <td>
+              <span class="cell-primary">{{ resa.livreNom }}</span>
+            </td>
+            <td>{{ resa.adherentNom }}</td>
+            <td>
+              <span [class]="'badge ' + getStatutClass(resa.statut)">{{ resa.statut }}</span>
+            </td>
+            <td>{{ formatDate(resa.dateReservation) }}</td>
+            <td>{{ formatDate(resa.dateExpiration) }}</td>
+            <td>
+              <button
+                *ngIf="canAnnuler(resa.statut) && !isCancelling(resa.id)"
+                class="btn btn-danger btn-sm"
+                (click)="openCancelModal(resa.id)">
+                Annuler
+              </button>
+              <span
+                *ngIf="isCancelling(resa.id)"
+                class="badge badge-en-attente">
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                Annulation...
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="reservations.length"
+      [pageSize]="pageSize"
+      [pageOptions]="[5, 10, 25]"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)">
+    </app-table-pagination>
   </div>
 
 </div>
+
+<!-- Confirm Cancel Modal -->
+<app-confirm-modal
+  [isOpen]="showCancelModal"
+  [title]="'Annuler la réservation'"
+  [message]="'Voulez-vous vraiment annuler la réservation de «' + getCancelBookName() + '» ?'"
+  [confirmText]="'Annuler la résa'"
+  [cancelText]="'Fermer'"
+  [danger]="true"
+  (confirm)="confirmCancel()"
+  (cancel)="cancelAction()">
+</app-confirm-modal>

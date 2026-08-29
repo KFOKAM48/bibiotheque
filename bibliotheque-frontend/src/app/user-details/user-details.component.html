@@ -1,22 +1,30 @@
-<h2>Borrow history of {{ user.name }}</h2>
-<table class="table table-info table-striped">
+<div class="page-header">
+  <h2>Historique — {{ user.name }}</h2>
+</div>
+
+<div class="table-responsive-wrapper">
+  <table class="table">
     <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-        </tr>
+      <tr>
+        <th>Livre ID</th>
+        <th>Date d'emprunt</th>
+        <th>Date de retour</th>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let borrower of borrow">
-            <td> {{ borrower.bookId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
-        </tr>
+      <tr *ngFor="let borrower of borrow">
+        <td>{{ borrower.bookId }}</td>
+        <td>{{ borrower.issueDate | date:'dd/MM/yyyy' }}</td>
+        <td>
+          <span *ngIf="borrower.returnDate != null">{{ borrower.returnDate | date:'dd/MM/yyyy' }}</span>
+          <span *ngIf="borrower.returnDate === null" class="badge badge-en-attente">Non retourné</span>
+        </td>
+      </tr>
     </tbody>
-</table>
+  </table>
+</div>
+
+<div *ngIf="borrow?.length === 0" class="empty-state" @fadeAnimation>
+  <span class="empty-icon"><i class="bi bi-inbox"></i></span>
+  <h4>Aucun emprunt pour cet utilisateur</h4>
+</div>

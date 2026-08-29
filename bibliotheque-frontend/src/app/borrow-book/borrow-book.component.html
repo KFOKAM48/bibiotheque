@@ -1,27 +1,72 @@
-<h2>List of available books in the library</h2>
-<div class="table-responsive-wrapper">
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-header">
+  <h2>Livres disponibles</h2>
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="loading-state" @fadeAnimation>
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Chargement...</span>
+  </div>
+  <p>Chargement des livres...</p>
+</div>
+
+<div *ngIf="!loading && books.length > 0">
+  <div class="table-responsive-wrapper">
+    <table class="table">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+          <th>ID</th>
+          <th>Nom</th>
+          <th>Auteur</th>
+          <th>Genre</th>
+          <th>Copies</th>
+          <th>Action</th>
         </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
-            </td>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of pagedBooks">
+          <td>{{ book.bookId }}</td>
+          <td>
+            <span class="cell-primary">{{ book.bookName }}</span>
+          </td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>
+            <span class="badge badge-info-custom">{{ book.bookGenre }}</span>
+          </td>
+          <td>
+            <span [class]="book.noOfCopies > 0 ? 'badge badge-disponible' : 'badge badge-expiree'">
+              {{ book.noOfCopies }}
+            </span>
+          </td>
+          <td>
+            <button
+              *ngIf="borrowLoading !== book.bookId"
+              (click)="borrowBook(book.bookId)"
+              class="btn btn-primary btn-sm"
+              [disabled]="book.noOfCopies < 1">
+              <i class="bi bi-arrow-down-circle"></i> Emprunter
+            </button>
+            <span *ngIf="borrowLoading === book.bookId" class="badge badge-en-attente">
+              <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+              Emprunt...
+            </span>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+
+  <app-table-pagination
+    [totalItems]="books.length"
+    [pageSize]="pageSize"
+    [pageOptions]="[5, 10, 25]"
+    (pageChange)="onPageChange($event)"
+    (pageSizeChange)="onPageSizeChange($event)">
+  </app-table-pagination>
+</div>
+
+<div *ngIf="!loading && books?.length === 0" class="empty-state" @fadeAnimation>
+  <span class="empty-icon"><i class="bi bi-inbox"></i></span>
+  <h4>Aucun livre disponible</h4>
+  <p>Les livres apparaîtront ici une fois ajoutés au catalogue.</p>
 </div>

@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http'
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -28,6 +29,9 @@ import { ReservationContainerComponent } from './reservations/reservation-contai
 import { ReservationListComponent } from './reservations/reservation-list/reservation-list.component';
 import { ReservationFormComponent } from './reservations/reservation-form/reservation-form.component';
 import { LoadingBarComponent } from './shared/loading-bar/loading-bar.component';
+import { ThemeModalComponent } from './shared/theme-modal/theme-modal.component';
+import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
+import { TablePaginationComponent } from './shared/table-pagination/table-pagination.component';
 
 @NgModule({
   declarations: [
@@ -51,9 +55,13 @@ import { LoadingBarComponent } from './shared/loading-bar/loading-bar.component'
     ReservationListComponent,
     ReservationFormComponent,
     LoadingBarComponent,
+    ThemeModalComponent,
+    ConfirmModalComponent,
+    TablePaginationComponent,
   ],
   imports: [
     BrowserModule,
+    BrowserAnimationsModule,
     AppRoutingModule,
     HttpClientModule,
     FormsModule,

@@ -13,6 +13,7 @@ export class RegistrationComponent implements OnInit {
   user: Users = new Users();
   errorMessage: string | null = null;
   submitting: boolean = false;
+  showPassword: boolean = false;
 
   constructor(private usersService: UsersService,
     private router: Router) {

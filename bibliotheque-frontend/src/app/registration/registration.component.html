@@ -1,35 +1,104 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add User </h3>
-
-    <div *ngIf="errorMessage" class="alert alert-danger">
-        {{ errorMessage }}
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-card-header">
+      <h3>Inscrire un utilisateur</h3>
+      <p class="form-subtitle">Créez un nouveau compte adherent</p>
     </div>
 
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
+    <form (ngSubmit)="onSubmit()" #userForm="ngForm" autocomplete="off">
+      <div class="form-group-modern">
+        <label class="form-label">Nom complet <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="userForm.controls['name']?.invalid && userForm.controls['name']?.touched"
+          id="name"
+          [(ngModel)]="user.name"
+          name="name"
+          required
+          minlength="2"
+          placeholder="Ex: Jean Dupont">
+        <div class="invalid-feedback" *ngIf="userForm.controls['name']?.touched && userForm.controls['name']?.errors?.['required']">
+          Le nom complet est requis.
         </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
+        <div class="invalid-feedback" *ngIf="userForm.controls['name']?.touched && userForm.controls['name']?.errors?.['minlength']">
+          Le nom doit contenir au moins 2 caractères.
         </div>
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Password </label>
-            <input type="password" class="form-control" style="margin-bottom: 10px" id="password" [(ngModel)] = "user.password" name="password">
+      <div class="form-group-modern">
+        <label class="form-label">Identifiant <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="userForm.controls['username']?.invalid && userForm.controls['username']?.touched"
+          id="username"
+          [(ngModel)]="user.username"
+          name="username"
+          required
+          minlength="3"
+          placeholder="Ex: jdupont">
+        <div class="invalid-feedback" *ngIf="userForm.controls['username']?.touched && userForm.controls['username']?.errors?.['required']">
+          L'identifiant est requis.
         </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
+        <div class="invalid-feedback" *ngIf="userForm.controls['username']?.touched && userForm.controls['username']?.errors?.['minlength']">
+          L'identifiant doit contenir au moins 3 caractères.
         </div>
+      </div>
 
-        <button class="btn btn-success" type="submit" [disabled]="submitting">
-            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
-            {{ submitting ? 'Création...' : 'Submit' }}
+      <div class="form-group-modern">
+        <label class="form-label">Mot de passe <span class="required-star">*</span></label>
+        <div class="password-input-wrapper">
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            class="form-control"
+            [class.is-invalid]="userForm.controls['password']?.invalid && userForm.controls['password']?.touched"
+            id="password"
+            [(ngModel)]="user.password"
+            name="password"
+            required
+            minlength="4"
+            placeholder="Mot de passe">
+          <button type="button" class="password-toggle" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+            <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+          </button>
+        </div>
+        <div class="invalid-feedback" *ngIf="userForm.controls['password']?.touched && userForm.controls['password']?.errors?.['required']">
+          Le mot de passe est requis.
+        </div>
+        <div class="invalid-feedback" *ngIf="userForm.controls['password']?.touched && userForm.controls['password']?.errors?.['minlength']">
+          Le mot de passe doit contenir au moins 4 caractères.
+        </div>
+      </div>
+
+      <div class="form-group-modern">
+        <label class="form-label">Rôle <span class="required-star">*</span></label>
+        <select
+          class="form-select"
+          [class.is-invalid]="userForm.controls['role']?.invalid && userForm.controls['role']?.touched"
+          id="role"
+          [(ngModel)]="user.role[0].roleName"
+          name="role"
+          required>
+          <option value="" disabled>Choisir un rôle</option>
+          <option value="User">Adhérent (User)</option>
+          <option value="Admin">Administrateur (Admin)</option>
+        </select>
+        <div class="invalid-feedback" *ngIf="userForm.controls['role']?.touched && userForm.controls['role']?.errors?.['required']">
+          Le rôle est requis.
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="userForm.invalid || submitting">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm" role="status"></span>
+          {{ submitting ? 'Création...' : "Créer l'utilisateur" }}
         </button>
+      </div>
     </form>
+  </div>
 </div>

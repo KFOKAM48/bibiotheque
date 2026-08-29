@@ -1,35 +1,92 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3> Edit Book </h3>
-
-    <div *ngIf="errorMessage" class="alert alert-danger">
-        {{ errorMessage }}
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-card-header">
+      <h3>Modifier le livre</h3>
+      <p class="form-subtitle">Mettez à jour les informations du livre</p>
     </div>
 
-    <form (ngSubmit) = "onSubmit()">
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Book Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookName" [(ngModel)] = "book.bookName" name="bookName">
+    <form (ngSubmit)="onSubmit()" #bookForm="ngForm">
+      <div class="form-group-modern">
+        <label class="form-label">Nom du livre <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="bookForm.controls['bookName']?.invalid && bookForm.controls['bookName']?.touched"
+          id="bookName"
+          [(ngModel)]="book.bookName"
+          name="bookName"
+          required
+          minlength="2"
+          placeholder="Nom du livre">
+        <div class="invalid-feedback" *ngIf="bookForm.controls['bookName']?.touched && bookForm.controls['bookName']?.errors?.['required']">
+          Le nom du livre est requis.
         </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Author </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookAuthor" [(ngModel)] = "book.bookAuthor" name="bookAuthor">
+        <div class="invalid-feedback" *ngIf="bookForm.controls['bookName']?.touched && bookForm.controls['bookName']?.errors?.['minlength']">
+          Le nom doit contenir au moins 2 caractères.
         </div>
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Genre </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookGenre" [(ngModel)] = "book.bookGenre" name="bookGenre">
+      <div class="form-group-modern">
+        <label class="form-label">Auteur <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="bookForm.controls['bookAuthor']?.invalid && bookForm.controls['bookAuthor']?.touched"
+          id="bookAuthor"
+          [(ngModel)]="book.bookAuthor"
+          name="bookAuthor"
+          required
+          minlength="2"
+          placeholder="Auteur">
+        <div class="invalid-feedback" *ngIf="bookForm.controls['bookAuthor']?.touched && bookForm.controls['bookAuthor']?.errors?.['required']">
+          L'auteur est requis.
         </div>
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Number of Copies </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="noOfCopies" [(ngModel)] = "book.noOfCopies" name="noOfCopies">
+      <div class="form-group-modern">
+        <label class="form-label">Genre <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="bookForm.controls['bookGenre']?.invalid && bookForm.controls['bookGenre']?.touched"
+          id="bookGenre"
+          [(ngModel)]="book.bookGenre"
+          name="bookGenre"
+          required
+          minlength="2"
+          placeholder="Genre">
+        <div class="invalid-feedback" *ngIf="bookForm.controls['bookGenre']?.touched && bookForm.controls['bookGenre']?.errors?.['required']">
+          Le genre est requis.
         </div>
+      </div>
 
-        <button class="btn btn-success" type="submit" [disabled]="submitting">
-            <span *ngIf="submitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
-            {{ submitting ? 'Enregistrement...' : 'Submit' }}
+      <div class="form-group-modern">
+        <label class="form-label">Nombre de copies <span class="required-star">*</span></label>
+        <input
+          type="number"
+          class="form-control"
+          [class.is-invalid]="bookForm.controls['noOfCopies']?.invalid && bookForm.controls['noOfCopies']?.touched"
+          id="noOfCopies"
+          [(ngModel)]="book.noOfCopies"
+          name="noOfCopies"
+          required
+          min="0"
+          placeholder="0">
+        <div class="invalid-feedback" *ngIf="bookForm.controls['noOfCopies']?.touched && bookForm.controls['noOfCopies']?.errors?.['required']">
+          Le nombre de copies est requis.
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="bookForm.invalid || submitting">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm" role="status"></span>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
         </button>
+      </div>
     </form>
+  </div>
 </div>
