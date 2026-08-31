@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Users } from '../_model/users';
 import { UsersService } from '../_service/users.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-registration',
@@ -11,6 +12,9 @@ import { UsersService } from '../_service/users.service';
 export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
+  loading = false;
+  errorMessage = '';
+
   constructor(private usersService: UsersService,
     private router: Router) { }
 
@@ -18,11 +22,16 @@ export class RegistrationComponent implements OnInit {
   }
 
   saveUser() {
+    this.loading = true;
+    this.errorMessage = '';
+
     this.usersService.createUser(this.user).subscribe(data => {
-      console.log(data);
       this.goToUsersList();
     },
-    error => console.log(error));
+    error => {
+      this.loading = false;
+      this.errorMessage = messageErreur(error, "L'adhérent n'a pas pu être inscrit. Réessayez.");
+    });
   }
 
   goToUsersList() {
@@ -30,7 +39,6 @@ export class RegistrationComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.user);
     this.saveUser();
   }
 

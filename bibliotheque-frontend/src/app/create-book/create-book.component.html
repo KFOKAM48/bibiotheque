@@ -1,27 +1,45 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add Book </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Ajouter un livre</h1>
+    <p class="page-subtitle">Référencez un nouvel ouvrage et indiquez le nombre d'exemplaires en rayon.</p>
+  </div>
+</div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Book Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookName" [(ngModel)] = "book.bookName" name="bookName">
-        </div>
+<div class="form-panel form-panel--narrow">
+  <div class="notice notice--error" *ngIf="errorMessage">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">{{ errorMessage }}</span>
+</div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Author </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookAuthor" [(ngModel)] = "book.bookAuthor" name="bookAuthor">
-        </div>
+<form (ngSubmit)="onSubmit()" autocomplete="off" class="form-grid">
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Genre </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookGenre" [(ngModel)] = "book.bookGenre" name="bookGenre">
-        </div>
+    <div>
+      <label class="form-label" for="bookName">Titre</label>
+      <input type="text" class="form-control" id="bookName" [(ngModel)]="book.bookName" name="bookName" placeholder="Le Nom de la rose">
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Number of Copies </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="noOfCopies" [(ngModel)] = "book.noOfCopies" name="noOfCopies">
-        </div>
+    <div>
+      <label class="form-label" for="bookAuthor">Auteur</label>
+      <input type="text" class="form-control" id="bookAuthor" [(ngModel)]="book.bookAuthor" name="bookAuthor" placeholder="Umberto Eco">
+    </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+    <div>
+      <label class="form-label" for="bookGenre">Genre</label>
+      <input type="text" class="form-control" id="bookGenre" [(ngModel)]="book.bookGenre" name="bookGenre" placeholder="Roman policier historique">
+    </div>
+
+    <div>
+      <label class="form-label" for="noOfCopies">Nombre d'exemplaires</label>
+      <input type="text" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies" placeholder="3">
+      <div class="form-text">Nombre de copies disponibles à l'emprunt.</div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="loading">
+        <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+        {{ loading ? 'Ajout en cours…' : 'Ajouter le livre' }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/books">Annuler</a>
+    </div>
+  </form>
 </div>

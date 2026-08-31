@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Books } from '../_model/books';
 import { BooksService } from '../_service/books.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-create-book',
@@ -11,6 +12,9 @@ import { BooksService } from '../_service/books.service';
 export class CreateBookComponent implements OnInit {
 
   book: Books = new Books();
+  loading = false;
+  errorMessage = '';
+
   constructor(private booksService: BooksService,
     private router: Router) { }
 
@@ -18,11 +22,16 @@ export class CreateBookComponent implements OnInit {
   }
 
   saveBook() {
+    this.loading = true;
+    this.errorMessage = '';
+
     this.booksService.createBook(this.book).subscribe(data => {
-      console.log(data);
       this.goToBooksList();
     },
-    error => console.log(error));
+    error => {
+      this.loading = false;
+      this.errorMessage = messageErreur(error, "Le livre n'a pas pu être ajouté. Réessayez.");
+    });
   }
 
   goToBooksList() {
@@ -30,7 +39,6 @@ export class CreateBookComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.book);
     this.saveBook();
   }
 
