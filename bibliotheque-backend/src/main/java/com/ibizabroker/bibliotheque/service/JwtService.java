@@ -1,20 +1,22 @@
 package com.ibizabroker.bibliotheque.service;
 
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
-import com.ibizabroker.bibliotheque.entity.JwtRequest;
-import com.ibizabroker.bibliotheque.entity.JwtResponse;
+import com.ibizabroker.bibliotheque.dto.JwtRequest;
+import com.ibizabroker.bibliotheque.dto.JwtResponse;
+import com.ibizabroker.bibliotheque.dto.UserResponse;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.util.JwtUtil;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -35,9 +37,25 @@ public class JwtService implements UserDetailsService {
         this.authenticationManager = authenticationManager;
     }
 
-    public JwtResponse createJwtToken(JwtRequest jwtRequest) throws Exception {
-        String username = jwtRequest.getUsername();
-        String password = jwtRequest.getPassword();
+    /**
+     * Verifie les identifiants et delivre un jeton.
+     *
+     * <p>Un couple refuse leve une {@link BadCredentialsException}, que le
+     * gestionnaire global traduit en 401 portant le libelle
+     * {@code INVALID_CREDENTIALS}. La methode enveloppait auparavant l'echec dans
+     * une {@code java.lang.Exception} generique : la chaine de filtres finissait
+     * par la traduire en 401, mais sans corps, et le libelle annonce par la
+     * documentation OpenAPI n'apparaissait nulle part.
+     */
+    @Transactional(readOnly = true)
+    public JwtResponse createJwtToken(JwtRequest jwtRequest) {
+        String username = jwtRequest == null ? null : jwtRequest.getUsername();
+        String password = jwtRequest == null ? null : jwtRequest.getPassword();
+
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("Le champ username est obligatoire.");
+        }
+
         authenticate(username, password);
 
         UserDetails userDetails = loadUserByUsername(username);
@@ -45,10 +63,11 @@ public class JwtService implements UserDetailsService {
 
         Users user = userDao.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
-        return new JwtResponse(user, newGeneratedToken);
+        return new JwtResponse(UserResponse.de(user), newGeneratedToken);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         Users user = userDao.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
@@ -69,13 +88,17 @@ public class JwtService implements UserDetailsService {
         return authorities;
     }
 
-    private void authenticate(String userName, String userPassword) throws Exception {
+    /**
+     * Toutes les causes de rejet — mot de passe faux, compte inconnu, compte
+     * desactive — ressortent sous le meme libelle. Les distinguer indiquerait a
+     * un attaquant quels identifiants existent.
+     */
+    private void authenticate(String userName, String userPassword) {
         try {
-            authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(userName, userPassword));
-        } catch (DisabledException e) {
-            throw new Exception("USER_DISABLED", e);
-        } catch (BadCredentialsException e) {
-            throw new Exception("INVALID_CREDENTIALS", e);
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(userName, userPassword));
+        } catch (AuthenticationException e) {
+            throw new BadCredentialsException("INVALID_CREDENTIALS", e);
         }
     }
 }

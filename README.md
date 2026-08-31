@@ -128,30 +128,49 @@ bibliothèque/
 │       │   │   ├── Users.java          un utilisateur, lié à des Role
 │       │   │   ├── Role.java           "Admin" ou "User"
 │       │   │   ├── Borrow.java         un emprunt (dates emprunt / retour)
-│       │   │   ├── JwtRequest.java     corps du POST /authenticate
-│       │   │   └── JwtResponse.java    réponse : utilisateur + token
+│       │   │   ├── Reservation.java    une réservation, liée à un livre et un adhérent
+│       │   │   └── ReservationStatut.java  EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE
+│       │   ├── dto/                ce qui entre et sort de l'API
+│       │   │   ├── JwtRequest / JwtResponse        corps et réponse du POST /authenticate
+│       │   │   ├── UserResponse / RoleResponse     un compte publié SANS son mot de passe
+│       │   │   ├── UserCreateRequest / UserUpdateRequest / PasswordChangeRequest
+│       │   │   ├── BookRequest                     titre, auteur, exemplaires — validés
+│       │   │   ├── BorrowRequest / ReturnRequest / BorrowResponse
+│       │   │   └── ReservationRequest / ReservationResponse
 │       │   ├── dao/                accès base — Spring Data JPA
 │       │   │   ├── BooksRepository.java
 │       │   │   ├── UsersRepository.java     findByUsername
 │       │   │   ├── RoleRepository.java      findByRoleName
-│       │   │   └── BorrowRepository.java    findByUserId, findByBookId
-│       │   ├── controller/         les points d'entrée HTTP
-│       │   │   ├── BooksController.java     /admin/books
-│       │   │   ├── AdminController.java     /admin/users
-│       │   │   ├── BorrowController.java    /borrow
-│       │   │   └── JwtController.java       /authenticate
-│       │   ├── service/
-│       │   │   └── JwtService.java     vérifie le couple login / mot de passe
+│       │   │   ├── BorrowRepository.java    findByUserId, findByBookId
+│       │   │   └── ReservationRepository.java  file d'attente, quota, échéances
+│       │   ├── controller/         les points d'entrée HTTP, fins : ils valident et délèguent
+│       │   │   ├── BooksController.java        /admin/books
+│       │   │   ├── AdminController.java        /admin/users, /admin/roles
+│       │   │   ├── MeController.java           /me
+│       │   │   ├── BorrowController.java       /borrow
+│       │   │   ├── ReservationController.java  /api/reservations
+│       │   │   └── JwtController.java          /authenticate
+│       │   ├── service/            toutes les règles métier, et les transactions
+│       │   │   ├── JwtService.java          vérifie le couple login / mot de passe
+│       │   │   ├── UserService.java         comptes, rôles, mots de passe
+│       │   │   ├── BookService.java         catalogue et conditions de retrait
+│       │   │   ├── BorrowService.java       emprunt, retour, RG-07
+│       │   │   └── ReservationService.java  RG-01 à RG-07, cycle de vie du statut
 │       │   ├── configuration/
 │       │   │   ├── WebSecurityConfiguration.java     qui a le droit d'aller où
 │       │   │   ├── JwtRequestFilter.java             lit le header Authorization
 │       │   │   ├── JwtAuthenticationEntryPoint.java  renvoie 401
-│       │   │   ├── CorsConfiguration.java            autorise le front en dev
+│       │   │   ├── AppelantCourant.java              « n'agir que sur ses propres données »
+│       │   │   ├── CorsConfiguration.java            origines et méthodes autorisées
+│       │   │   ├── OpenApiConfiguration.java         Swagger UI + bouton Authorize
+│       │   │   ├── ReservationExpirationScheduler.java  balayage RG-04
 │       │   │   └── DataSeeder.java     compte admin + livres au 1er démarrage
 │       │   ├── util/JwtUtil.java       fabrique et valide les tokens
-│       │   └── exceptions/NotFoundException.java     -> HTTP 404
+│       │   └── exceptions/         NotFoundException (404), BusinessRuleException (409),
+│       │                           GlobalExceptionHandler (forme commune des erreurs)
 │       ├── main/resources/application.properties     port, URL base, identifiants
-│       └── test/                   un test de contexte, sur H2 (aucune base requise)
+│       ├── main/resources/db/migration/              schéma et données, versionnés par Flyway
+│       └── test/                   suite d'API et de service, sur H2 (aucune base requise)
 │
 ├── bibliotheque-frontend/          interface Angular — port 4200
 │   ├── Dockerfile                  build Node 24, puis nginx servant le statique
@@ -358,23 +377,43 @@ Base : `http://localhost:8080` depuis votre poste (le port publié par le servic
 `backend`), ou `http://localhost:4200/api` en passant par nginx — c'est le
 chemin qu'emprunte réellement l'interface.
 
+Toutes les erreurs de l'API sortent avec la même forme, quel que soit l'endroit
+où elles naissent : `{"status": "409", "message": "…"}`.
+
 ### Authentification
 
-`POST /authenticate` — accessible sans token, renvoie l'utilisateur et son JWT.
+`POST /authenticate` — seule route accessible sans token. Renvoie le compte
+(sans son mot de passe) et son JWT.
 
 ```json
 { "username": "admin", "password": "admin123" }
 ```
 
+Identifiants refusés : `401` portant `{"status":"401","message":"INVALID_CREDENTIALS"}`.
+Le même libellé sert pour un mot de passe faux et pour un compte inexistant :
+distinguer les deux dirait à un attaquant quels identifiants existent.
+
+`GET /me` — le compte du porteur du token, avec ses rôles. Aucun rôle
+particulier n'est exigé. C'est par là qu'un client retrouve son `userId` après
+un rechargement de page.
+
 ### Livres — `/admin/books`
 
 | Verbe | URL | Rôle | Description |
 |---|---|---|---|
-| GET | `/admin/books` | — | Liste tous les livres |
-| GET | `/admin/books/{id}` | Admin | Un livre par son id |
-| POST | `/admin/books` | Admin | Crée un livre |
+| GET | `/admin/books` | authentifié | Liste tous les livres |
+| GET | `/admin/books/{id}` | authentifié | Un livre par son id |
+| POST | `/admin/books` | Admin | Crée un livre — `201` |
 | PUT | `/admin/books/{id}` | Admin | Modifie un livre |
 | DELETE | `/admin/books/{id}` | Admin | Supprime un livre |
+
+`bookName`, `bookAuthor` et `noOfCopies` sont obligatoires ; `bookGenre` est
+facultatif. Un nombre d'exemplaires négatif est refusé en `400` : RG-01 juge un
+livre réservable à `noOfCopies <= 0`, un stock négatif y passerait pour une
+indisponibilité.
+
+La suppression répond `409` tant qu'une réservation est active ou qu'un
+exemplaire est sorti. L'historique clos, lui, part avec le livre.
 
 ```json
 {
@@ -391,8 +430,11 @@ chemin qu'emprunte réellement l'interface.
 |---|---|---|---|
 | GET | `/admin/users` | Admin | Liste les utilisateurs |
 | GET | `/admin/users/{id}` | Admin | Un utilisateur par son id |
-| POST | `/admin/users` | authentifié | Crée un utilisateur (le mot de passe est chiffré ici) |
-| PUT | `/admin/users/{id}` | Admin | Modifie un utilisateur |
+| POST | `/admin/users` | Admin | Crée un utilisateur — `201` |
+| PUT | `/admin/users/{id}` | Admin | Modifie nom, identifiant et rôles |
+| PUT | `/admin/users/{id}/password` | Admin, ou l'intéressé | Change le mot de passe — `204` |
+| DELETE | `/admin/users/{id}` | Admin | Supprime un compte — `204` |
+| GET | `/admin/roles` | authentifié | Liste les rôles existants |
 
 ```json
 {
@@ -403,19 +445,76 @@ chemin qu'emprunte réellement l'interface.
 }
 ```
 
+Les quatre champs sont obligatoires. Le mot de passe est chiffré en BCrypt avant
+insertion et **n'apparaît dans aucune réponse** ; le rôle cité doit déjà exister,
+sans quoi la requête est refusée en `400` — cette route n'a pas à laisser un
+client inventer ses propres habilitations.
+
+Changer un mot de passe :
+
+```json
+{ "motDePasseActuel": "ancien", "nouveauMotDePasse": "nouveau" }
+```
+
+`motDePasseActuel` est exigé quand on change le sien — un token volé ne doit pas
+suffire à verrouiller le compte de son propriétaire — et ignoré quand un
+administrateur agit sur le compte d'un tiers.
+
+La suppression répond `409` tant que le compte détient un livre ou porte une
+réservation active, et lorsqu'un administrateur tente de se supprimer lui-même.
+
 ### Emprunts — `/borrow`
 
 | Verbe | URL | Description |
 |---|---|---|
-| GET | `/borrow` | Tous les emprunts |
-| GET | `/borrow/user/{id}` | Les emprunts d'un utilisateur |
-| GET | `/borrow/book/{id}` | L'historique d'un livre |
-| POST | `/borrow` | Emprunter : décrémente `noOfCopies`, échéance à 7 jours |
+| GET | `/borrow` | Tous les emprunts — **Admin** |
+| GET | `/borrow/user/{id}` | Les emprunts d'un utilisateur — le sien, ou n'importe lequel pour un Admin |
+| GET | `/borrow/book/{id}` | L'historique d'un livre — **Admin** |
+| POST | `/borrow` | Emprunter : décrémente `noOfCopies`, échéance à 7 jours — `201` |
 | PUT | `/borrow` | Rendre : incrémente `noOfCopies`, pose la date de retour |
 
 ```json
 { "bookId": 3, "userId": 5 }
 ```
+
+La réponse porte aussi `bookName`, `userName` et `enRetard`, pour éviter au
+client une requête par ligne affichée.
+
+Rendre deux fois le même emprunt est refusé en `409` : le stock était sinon
+incrémenté une seconde fois, et le catalogue finissait par annoncer plus
+d'exemplaires que la bibliothèque n'en possède.
+
+### Réservations — `/api/reservations`
+
+| Verbe | URL | Description |
+|---|---|---|
+| GET | `/api/reservations` | Liste, filtrable par `?statut=` et `?adherentId=` |
+| GET | `/api/reservations/{id}` | Une réservation |
+| POST | `/api/reservations` | Réserver — `201`, corps `{ "livreId": 3, "adherentId": 5 }` |
+| PATCH | `/api/reservations/{id}/annuler` | Annuler |
+| DELETE | `/api/reservations/{id}` | Supprimer — `204` |
+
+Les règles de gestion, toutes refusées en `409` :
+
+| Règle | Énoncé |
+|---|---|
+| RG-01 | On ne réserve qu'un livre indisponible |
+| RG-02 | Une seule réservation active par adhérent et par livre |
+| RG-03 | Trois réservations actives simultanées au maximum |
+| RG-04 | Validité de sept jours ; au-delà, la réservation passe `EXPIREE` |
+| RG-05 | On n'annule qu'une réservation `EN_ATTENTE` ou `DISPONIBLE` |
+| RG-06 | Une réservation `ANNULEE`, `EXPIREE` ou `HONOREE` ne change plus d'état |
+| RG-07 | Un exemplaire promis à un réservataire n'est pas empruntable par un tiers |
+
+Cycle de vie complet : la réservation naît `EN_ATTENTE` ; le retour d'un
+exemplaire fait passer le premier de la file en `DISPONIBLE` ; l'emprunt par ce
+réservataire la solde en `HONOREE`, ce qui libère sa place du quota RG-03.
+
+### Habilitations
+
+`/borrow/**` et `/api/reservations/**` appliquent la même règle : un adhérent
+n'agit et ne consulte que ses propres enregistrements, un administrateur ceux de
+tout le monde. Une requête sans token répond `401`, un accès interdit `403`.
 
 ---
 

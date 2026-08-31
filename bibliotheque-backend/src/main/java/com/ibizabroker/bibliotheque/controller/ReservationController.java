@@ -1,11 +1,9 @@
 package com.ibizabroker.bibliotheque.controller;
 
 import com.ibizabroker.bibliotheque.configuration.AppelantCourant;
-import com.ibizabroker.bibliotheque.entity.ReservationRequest;
-import com.ibizabroker.bibliotheque.entity.ReservationResponse;
+import com.ibizabroker.bibliotheque.dto.ReservationRequest;
+import com.ibizabroker.bibliotheque.dto.ReservationResponse;
 import com.ibizabroker.bibliotheque.entity.ReservationStatut;
-import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
-import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import com.ibizabroker.bibliotheque.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -18,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@CrossOrigin("http://localhost:4200/")
 @RestController
 @RequestMapping("/api/reservations")
 @Tag(name = "Réservations", description = "CRUD des réservations de livres.")

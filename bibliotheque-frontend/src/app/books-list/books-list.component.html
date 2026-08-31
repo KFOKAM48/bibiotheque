@@ -1,56 +1,189 @@
-<h2>Book List</h2>
-
-<!-- Refus de suppression (409 : reservations ou emprunts en cours). -->
-<div *ngIf="erreurAction" class="alert alert-danger alert-dismissible" role="alert">
-    {{ erreurAction }}
-    <button type="button" class="btn-close" aria-label="Fermer" (click)="erreurAction = null"></button>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="library" [size]="20"></app-icon></span>
+      <h1>Catalogue</h1>
+    </div>
+    <p class="ds-page-head__sub">
+      Consultez, modifiez et retirez les livres de la bibliothèque.
+    </p>
+  </div>
+  <div class="ds-page-head__actions">
+    <button type="button" class="btn btn-primary" (click)="ajouter()">
+      <app-icon name="plus" [size]="18"></app-icon>
+      Ajouter un livre
+    </button>
+  </div>
 </div>
 
-<div *ngIf="chargement" class="d-flex align-items-center gap-2 py-4" role="status">
-    <div class="spinner-border text-light" aria-hidden="true"></div>
-    <span>Chargement du catalogue…</span>
+<!-- Refus de suppression (409 : réservation active ou emprunt en cours). -->
+<div *ngIf="erreurAction" class="ds-alert ds-alert--danger mb-3" role="alert">
+  <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+  <span class="ds-alert__body">{{ erreurAction }}</span>
+  <button type="button" class="ds-alert__close" aria-label="Fermer le message"
+          (click)="erreurAction = null">
+    <app-icon name="close" [size]="16"></app-icon>
+  </button>
 </div>
 
-<div *ngIf="!chargement && erreurChargement" class="alert alert-danger" role="alert">
-    <p class="mb-3">{{ erreurChargement }}</p>
-    <button type="button" class="btn btn-danger" (click)="reessayer()">Réessayer</button>
+<!-- Barre de recherche et de filtre : masquée tant qu'il n'y a rien à filtrer. -->
+<div class="ds-toolbar" *ngIf="!chargement && !erreurChargement && books.length > 0">
+  <div class="ds-toolbar__search">
+    <label class="ds-label" for="rechercheLivre">Rechercher</label>
+    <div class="ds-input-wrap ds-input-wrap--search">
+      <span class="ds-input-icon"><app-icon name="search" [size]="16"></app-icon></span>
+      <input type="search"
+             id="rechercheLivre"
+             class="form-control"
+             placeholder="Titre, auteur ou genre…"
+             [(ngModel)]="recherche"
+             name="recherche">
+    </div>
+  </div>
+
+  <div class="ds-toolbar__filter">
+    <label class="ds-label" for="filtreDispo">Disponibilité</label>
+    <select id="filtreDispo" class="form-select" [(ngModel)]="filtreDispo" name="filtreDispo">
+      <option value="TOUS">Tous les livres</option>
+      <option value="DISPONIBLE">Disponibles</option>
+      <option value="INDISPONIBLE">Sans exemplaire</option>
+    </select>
+  </div>
+
+  <button *ngIf="filtreActif" type="button" class="btn btn-ghost" (click)="reinitialiserFiltres()">
+    <app-icon name="close" [size]="16"></app-icon>
+    Effacer
+  </button>
 </div>
 
-<div *ngIf="!chargement && !erreurChargement && books.length === 0" class="alert alert-info" role="status">
-    Aucun livre dans le catalogue.
+<!--
+  Quatre états mutuellement exclusifs, et l'ordre compte : sans lui, un
+  chargement en échec afficherait « Aucun livre », ce qui est faux.
+  Priorité : chargement -> erreur -> liste vide -> données.
+-->
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement" class="ds-table-wrap" role="status" aria-label="Chargement du catalogue">
+  <div class="skeleton-row" *ngFor="let i of squelettes">
+    <span class="ds-skeleton ds-skeleton--line" style="flex:3"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:2"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+  </div>
 </div>
 
-<div class="table-responsive" *ngIf="!chargement && !erreurChargement && books.length > 0">
-    <table class="table table-success table-striped align-middle">
-        <thead>
-            <tr>
-                <th> Book ID </th>
-                <th> Name </th>
-                <th> Author </th>
-                <th> Genre </th>
-                <th> Number of copies available </th>
-                <th> Actions </th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr *ngFor="let book of books">
-                <td> {{ book.bookId }} </td>
-                <td> {{ book.bookName }} </td>
-                <td> {{ book.bookAuthor }} </td>
-                <td> {{ book.bookGenre }} </td>
-                <td> {{ book.noOfCopies }} </td>
-                <td>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button (click)="bookDetails(book.bookId)" class="btn btn-success btn-sm"> View </button>
-                        <button (click)="updateBook(book.bookId)" class="btn btn-info btn-sm"> Edit </button>
-                        <button (click)="deleteBook(book.bookId)"
-                                class="btn btn-danger btn-sm"
-                                [disabled]="suppressionEnCours === book.bookId">
-                            {{ suppressionEnCours === book.bookId ? 'Suppression…' : 'Delete' }}
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        </tbody>
+<!-- 2. ERREUR -->
+<div *ngIf="!chargement && erreurChargement" class="ds-card">
+  <app-error-state title="Catalogue indisponible"
+                   [message]="erreurChargement"
+                   (retry)="charger()">
+  </app-error-state>
+</div>
+
+<!-- 3. CATALOGUE VIDE -->
+<div *ngIf="!chargement && !erreurChargement && books.length === 0" class="ds-card">
+  <app-empty-state icon="library"
+                   title="Le catalogue est vide"
+                   text="Aucun livre n'est enregistré pour le moment. Ajoutez le premier titre pour commencer.">
+    <button type="button" class="btn btn-primary" (click)="ajouter()">
+      <app-icon name="plus" [size]="18"></app-icon>
+      Ajouter un livre
+    </button>
+  </app-empty-state>
+</div>
+
+<!-- 3 bis. FILTRE SANS RÉSULTAT — un message distinct : le catalogue, lui,
+     n'est pas vide, et l'issue n'est pas la même. -->
+<div *ngIf="!chargement && !erreurChargement && books.length > 0 && livresFiltres.length === 0"
+     class="ds-card">
+  <app-empty-state icon="search"
+                   title="Aucun livre ne correspond"
+                   text="Aucun titre du catalogue ne répond à cette recherche. Élargissez les critères pour voir davantage de résultats.">
+    <button type="button" class="btn btn-secondary" (click)="reinitialiserFiltres()">
+      <app-icon name="refresh" [size]="16"></app-icon>
+      Effacer les filtres
+    </button>
+  </app-empty-state>
+</div>
+
+<!-- 4. DONNÉES -->
+<div *ngIf="!chargement && !erreurChargement && livresFiltres.length > 0"
+     class="ds-table-wrap ds-enter">
+  <div class="ds-table-scroll">
+    <table class="ds-table ds-table--cards">
+      <caption class="visually-hidden">Liste des livres du catalogue</caption>
+      <thead>
+        <tr>
+          <th scope="col">Titre</th>
+          <th scope="col">Auteur</th>
+          <th scope="col">Genre</th>
+          <th scope="col">Disponibilité</th>
+          <th scope="col" class="ds-table__actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of livresFiltres; trackBy: suivreParId">
+          <td data-label="Titre">
+            <span class="ds-cell-title">{{ book.bookName }}</span>
+            <span class="ds-cell-sub">Réf. {{ book.bookId }}</span>
+          </td>
+          <td data-label="Auteur">{{ book.bookAuthor || '—' }}</td>
+          <td data-label="Genre">
+            <span *ngIf="book.bookGenre" class="ds-badge ds-badge--neutral ds-badge--plain">
+              {{ book.bookGenre }}
+            </span>
+            <span *ngIf="!book.bookGenre" class="ds-subtle">—</span>
+          </td>
+          <td data-label="Disponibilité">
+            <!-- Le libellé porte l'information ; la couleur ne fait que la renforcer. -->
+            <span class="ds-badge"
+                  [ngClass]="(book.noOfCopies ?? 0) > 0 ? 'ds-badge--success' : 'ds-badge--danger'">
+              {{ (book.noOfCopies ?? 0) > 0
+                  ? (book.noOfCopies + ' exemplaire' + (book.noOfCopies! > 1 ? 's' : ''))
+                  : 'Aucun exemplaire' }}
+            </span>
+          </td>
+          <td data-label="" class="ds-table__actions">
+            <span class="ds-actions">
+              <button type="button" class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Voir l\'historique de ' + book.bookName"
+                      title="Historique des emprunts"
+                      (click)="consulter(book.bookId)">
+                <app-icon name="clock" [size]="16"></app-icon>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Modifier ' + book.bookName"
+                      title="Modifier"
+                      (click)="modifier(book.bookId)">
+                <app-icon name="edit" [size]="16"></app-icon>
+              </button>
+              <button type="button" class="btn btn-danger btn-sm btn-icon"
+                      [attr.aria-label]="'Supprimer ' + book.bookName"
+                      title="Supprimer"
+                      (click)="demanderSuppression(book)">
+                <app-icon name="trash" [size]="16"></app-icon>
+              </button>
+            </span>
+          </td>
+        </tr>
+      </tbody>
     </table>
+  </div>
 </div>
+
+<p *ngIf="!chargement && !erreurChargement && livresFiltres.length > 0" class="ds-hint list-count">
+  {{ livresFiltres.length }} livre(s) affiché(s)<span *ngIf="filtreActif"> sur {{ books.length }}</span>.
+</p>
+
+<!-- Confirmation de suppression : jamais window.confirm. -->
+<app-confirm-dialog [open]="!!livreASupprimer"
+                    [danger]="true"
+                    icon="trash"
+                    title="Supprimer ce livre ?"
+                    [message]="livreASupprimer
+                      ? 'Le livre « ' + livreASupprimer.bookName + ' » sera définitivement retiré du catalogue, ainsi que son historique d\'emprunts clos. Cette action est irréversible.'
+                      : ''"
+                    confirmLabel="Supprimer"
+                    [busy]="suppressionEnCours"
+                    (confirm)="confirmerSuppression()"
+                    (cancel)="annulerSuppression()">
+</app-confirm-dialog>

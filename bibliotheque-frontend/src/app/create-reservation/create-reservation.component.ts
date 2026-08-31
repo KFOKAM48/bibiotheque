@@ -58,6 +58,21 @@ export class CreateReservationComponent {
     });
   }
 
+  /**
+   * Mention de disponibilite accolee au titre dans la liste deroulante.
+   *
+   * <p>Elle dit d'un coup d'oeil quels livres sont reservables : RG-01 ne
+   * l'autorise que sur un titre sans exemplaire disponible. Le calcul est ici
+   * plutot que dans le template — `noOfCopies` peut etre nul, et un test de
+   * nullite reparti sur deux `ng-container` se prete mal a la lecture.
+   */
+  suffixeDisponibilite(livre: Books): string {
+    const exemplaires = livre.noOfCopies ?? 0;
+    return exemplaires > 0
+      ? ` — ${exemplaires} exemplaire${exemplaires > 1 ? 's' : ''} en rayon`
+      : ' — aucun exemplaire, réservable';
+  }
+
   /** Appele par le conteneur apres une creation reussie. */
   reinitialiser(): void {
     this.livreId = null;

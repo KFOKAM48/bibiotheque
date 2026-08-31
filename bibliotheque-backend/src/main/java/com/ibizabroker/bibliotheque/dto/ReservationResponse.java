@@ -1,6 +1,8 @@
-package com.ibizabroker.bibliotheque.entity;
+package com.ibizabroker.bibliotheque.dto;
 
 import lombok.Data;
+
+import com.ibizabroker.bibliotheque.entity.ReservationStatut;
 
 import java.util.Date;
 

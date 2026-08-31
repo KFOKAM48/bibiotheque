@@ -30,10 +30,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * fait tomber {@code noOfCopies} a zero, donc qui rend un livre reservable au
  * sens de RG-01. Les tests verifient les deux sens de ce couplage.
  *
- * <p>Le controleur appelle {@code Optional.get()} sans verification sur les
- * identifiants recus. Les cas correspondants sont donc testes par l'exception
- * remontee — MockMvc relaie l'exception au lieu de rendre une page d'erreur, la
- * ou l'application demarree repond 500 (verifie par cURL sur l'instance Docker).
+ * <p>Trois regles se croisent ici et sont verifiees ensemble : le stock, qui dit
+ * s'il reste un exemplaire ; RG-07, qui met de cote celui qu'on a promis a un
+ * reservataire ; et le passage en HONOREE, qui solde la reservation une fois le
+ * livre entre les mains de son demandeur.
  */
 @DisplayName("API /borrow")
 class BorrowApiTest extends ApiTestBase {
@@ -165,8 +165,12 @@ class BorrowApiTest extends ApiTestBase {
         }
 
         @Test
-        @DisplayName("Route ouverte : aucun jeton n'est exige")
-        void routeOuverte() throws Exception {
+        @DisplayName("401 sans jeton : la route n'est pas ouverte")
+        void jetonExige() throws Exception {
+            mockMvc.perform(post(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(fixtures.getA1().getUserId(), fixtures.getL1().getBookId())))
+                    .andExpect(status().isUnauthorized());
+
             mockMvc.perform(getAuth(ROUTE)).andExpect(status().isOk());
         }
     }
@@ -193,24 +197,26 @@ class BorrowApiTest extends ApiTestBase {
         }
 
         /**
-         * Rien n'empeche de rendre deux fois le meme emprunt : le stock est alors
-         * incremente une fois de trop et le catalogue annonce plus d'exemplaires
-         * qu'il n'en existe.
+         * Rendre deux fois le meme emprunt incrementait le stock une fois de trop :
+         * le catalogue finissait par annoncer plus d'exemplaires que la
+         * bibliotheque n'en possede, et un simple rechargement de page suffisait a
+         * le provoquer.
          */
         @Test
-        @DisplayName("DEFAUT : un double retour gonfle le stock")
-        void doubleRetour() throws Exception {
+        @DisplayName("409 au second retour, et le stock reste juste")
+        void doubleRetourRefuse() throws Exception {
             int empruntId = emprunterL1();
             String corps = json.writeValueAsString(Map.of("borrowId", empruntId));
 
             mockMvc.perform(putAuth(ROUTE).contentType(MediaType.APPLICATION_JSON).content(corps))
                     .andExpect(status().isOk());
             mockMvc.perform(putAuth(ROUTE).contentType(MediaType.APPLICATION_JSON).content(corps))
-                    .andExpect(status().isOk());
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value(containsString("deja ete rendu")));
 
             assertThat(booksRepository.findById(fixtures.getL1().getBookId())
                     .orElseThrow().getNoOfCopies())
-                    .isEqualTo(ReservationTestFixtures.L1_EXEMPLAIRES + 1);
+                    .isEqualTo(ReservationTestFixtures.L1_EXEMPLAIRES);
         }
 
         @Test
@@ -410,6 +416,126 @@ class BorrowApiTest extends ApiTestBase {
             mockMvc.perform(patchAuth("/api/reservations/{id}/annuler", resaId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.statut").value("ANNULEE"));
+        }
+
+        /**
+         * Sens 3 : le reservataire emprunte le livre qu'on lui a mis de cote, et
+         * sa reservation est soldee.
+         *
+         * <p>HONOREE existait dans l'enumeration et etait propose par les filtres
+         * de l'API, mais aucun code ne l'ecrivait : une reservation servie restait
+         * active indefiniment et continuait d'occuper une des trois places du
+         * quota RG-03, alors meme que l'adherent tenait le livre.
+         */
+        @Test
+        @DisplayName("Emprunter le livre reserve passe la reservation en HONOREE")
+        void empruntHonoreLaReservation() throws Exception {
+            Integer l2 = fixtures.getL2().getBookId();
+            Integer a1 = fixtures.getA1().getUserId();
+            int resaId = reserver(l2, a1);
+            rendre(l2);
+
+            mockMvc.perform(postAuth(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(a1, l2)))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(getAuth("/api/reservations/{id}", resaId))
+                    .andExpect(jsonPath("$.statut").value("HONOREE"));
+        }
+
+        @Test
+        @DisplayName("Une reservation HONOREE libere sa place du quota RG-03")
+        void honoreeLibereLeQuota() throws Exception {
+            Integer a1 = fixtures.getA1().getUserId();
+            Integer l2 = fixtures.getL2().getBookId();
+
+            reserver(l2, a1);
+            reserver(fixtures.getL3().getBookId(), a1);
+            reserver(fixtures.getL4().getBookId(), a1);
+
+            // Quota sature : la quatrieme est refusee.
+            mockMvc.perform(postAuth("/api/reservations").contentType(MediaType.APPLICATION_JSON)
+                            .content(demandeDeReservation(fixtures.getL5().getBookId(), a1)))
+                    .andExpect(status().isConflict());
+
+            rendre(l2);
+            mockMvc.perform(postAuth(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(a1, l2)))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(postAuth("/api/reservations").contentType(MediaType.APPLICATION_JSON)
+                            .content(demandeDeReservation(fixtures.getL5().getBookId(), a1)))
+                    .andExpect(status().isCreated());
+        }
+
+        /**
+         * RG-07 : sans mise de cote, le premier venu emprunte l'exemplaire rendu
+         * et le reservataire, prevenu que son livre est disponible, le trouve
+         * deja parti. La file d'attente n'apporterait alors rien.
+         */
+        @Test
+        @DisplayName("RG-07 : 409 quand un tiers veut emprunter l'exemplaire mis de cote")
+        void exemplaireReserveProtege() throws Exception {
+            Integer l2 = fixtures.getL2().getBookId();
+            reserver(l2, fixtures.getA1().getUserId());
+            rendre(l2);
+
+            long empruntsAvant = borrowRepository.count();
+
+            mockMvc.perform(postAuth(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(fixtures.getA2().getUserId(), l2)))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value(containsString("RG-07")));
+
+            assertThat(borrowRepository.count()).isEqualTo(empruntsAvant);
+            assertThat(booksRepository.findById(l2).orElseThrow().getNoOfCopies()).isEqualTo(1);
+        }
+
+        /**
+         * RG-07 ne met de cote que ce qui est promis : un exemplaire libre reste
+         * empruntable par n'importe qui.
+         */
+        @Test
+        @DisplayName("RG-07 laisse passer quand il reste un exemplaire non promis")
+        void exemplaireLibreResteEmpruntable() throws Exception {
+            Integer l2 = fixtures.getL2().getBookId();
+            reserver(l2, fixtures.getA1().getUserId());
+            rendre(l2);
+
+            // Un second exemplaire entre en rayon : un seul est promis.
+            Books livre = booksRepository.findById(l2).orElseThrow();
+            livre.setNoOfCopies(livre.getNoOfCopies() + 1);
+            booksRepository.save(livre);
+
+            mockMvc.perform(postAuth(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(fixtures.getA2().getUserId(), l2)))
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    @Nested
+    @DisplayName("Libelles de la reponse")
+    class Libelles {
+
+        /**
+         * Sans ces deux champs, afficher la liste des emprunts imposait au client
+         * d'aller chercher chaque titre et chaque nom un par un.
+         */
+        @Test
+        @DisplayName("L'emprunt porte le titre du livre et le nom de l'adherent")
+        void titreEtNomPresents() throws Exception {
+            mockMvc.perform(postAuth(ROUTE).contentType(MediaType.APPLICATION_JSON)
+                            .content(empruntJson(fixtures.getA1().getUserId(),
+                                    fixtures.getL1().getBookId())))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.bookName").value(ReservationTestFixtures.L1_NOM))
+                    .andExpect(jsonPath("$.userName").value(fixtures.getA1().getName()))
+                    .andExpect(jsonPath("$.enRetard").value(false));
+
+            mockMvc.perform(getAuth(ROUTE))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].bookName").isString())
+                    .andExpect(jsonPath("$[0].userName").isString());
         }
     }
 }

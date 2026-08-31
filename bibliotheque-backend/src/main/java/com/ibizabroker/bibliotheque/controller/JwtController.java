@@ -1,7 +1,7 @@
 package com.ibizabroker.bibliotheque.controller;
 
-import com.ibizabroker.bibliotheque.entity.JwtRequest;
-import com.ibizabroker.bibliotheque.entity.JwtResponse;
+import com.ibizabroker.bibliotheque.dto.JwtRequest;
+import com.ibizabroker.bibliotheque.dto.JwtResponse;
 import com.ibizabroker.bibliotheque.service.JwtService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@CrossOrigin
 //@RequestMapping("/")
 @Tag(name = "Authentification", description = "Obtention du jeton JWT.")
 public class JwtController {
@@ -39,7 +38,7 @@ public class JwtController {
             @ApiResponse(responseCode = "400", description = "Corps de requete illisible : JSON malforme"),
             @ApiResponse(responseCode = "401", description = "Identifiant inconnu ou mot de passe incorrect (INVALID_CREDENTIALS)")
     })
-    public JwtResponse createJwtToken(@RequestBody JwtRequest jwtRequest) throws Exception {
+    public JwtResponse createJwtToken(@RequestBody JwtRequest jwtRequest) {
         return jwtService.createJwtToken(jwtRequest);
     }
 }

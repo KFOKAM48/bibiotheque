@@ -1,29 +1,200 @@
-/*
- * Le salut « Hey <nom> » etait pousse a droite par un margin-left: 1000px en
- * dur. Cette marge s'ajoutait a la largeur reelle de la barre : au-dela de
- * 1920px de large elle passait inapercue, mais sur un ecran de 1366px elle
- * faisait deborder la page de 508px et imposait un defilement horizontal a
- * toute l'application, sur chacune de ses routes.
- *
- * margin-left: auto obtient le meme alignement a droite en flexbox, sans
- * reserver la moindre largeur.
- */
-.right-text {
-    margin-left: auto;
-    font-size: 17px;
+/* Barre flottante : elle se détache du haut de la fenêtre et suit le
+   défilement. Le conteneur porte l'écart au bord, la barre porte la surface. */
+.nav-outer {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
-/*
- * Filet de securite : entre 992px (ou navbar-expand-lg deplie le menu) et la
- * largeur necessaire aux huit entrees, celles-ci passent a la ligne au lieu de
- * deborder.
- */
-.navbar-nav {
-    flex-wrap: wrap;
+.nav-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-3);
+  /* Translucide plutôt qu'opaque : le contenu défile visiblement dessous. */
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
 }
 
-/* Sans min-width, un enfant flex refuse de se reduire sous sa largeur de
-   contenu et repousse le conteneur. */
-.navbar-collapse {
-    min-width: 0;
+/* --- Marque --------------------------------------------------------------- */
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.nav-brand:hover { color: var(--text); }
+.nav-brand__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: #fff;
+  box-shadow: var(--shadow-primary);
+}
+
+/* --- Liens ---------------------------------------------------------------- */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.4375rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease),
+              color var(--t-fast) var(--ease);
+}
+.nav-link:hover { background: var(--surface-2); color: var(--text); }
+
+/* État actif : fond violet très léger et texte violet, jamais un bloc plein. */
+.nav-link.is-active {
+  background: var(--primary-soft);
+  color: var(--violet-700);
+  font-weight: 600;
+}
+
+/* --- Identité et actions -------------------------------------------------- */
+.nav-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  flex: none;
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--border);
+}
+.nav-user__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--violet-700);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.nav-user__text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.nav-user__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-user__role { font-size: var(--text-xs); color: var(--text-3); }
+
+.nav-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.nav-burger:hover { background: var(--surface-2); }
+
+/* --- Tiroir mobile -------------------------------------------------------- */
+.nav-drawer {
+  display: none;
+  max-width: var(--page-max);
+  margin: var(--space-2) auto 0;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: ds-pop var(--t-base) var(--ease);
+}
+.nav-drawer__user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-2);
+}
+.nav-drawer__user .nav-user__name { max-width: none; }
+.nav-drawer__links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+/* Cible tactile pleine largeur : le doigt vise la ligne, pas le libellé. */
+.nav-link--drawer {
+  display: flex;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+}
+.nav-drawer__logout { width: 100%; }
+
+/* --------------------------------------------------------------------------
+   Bascule mobile. Le seuil est 900px et non 992px : à huit entrées possibles
+   plus l'identité de l'appelant, la barre commence à se serrer bien avant le
+   point de rupture large de Bootstrap.
+   -------------------------------------------------------------------------- */
+@media (max-width: 899.98px) {
+  .nav-links,
+  .nav-user,
+  .nav-logout span { display: none; }
+  .nav-logout { display: none; }
+  .nav-burger { display: inline-flex; }
+  .nav-drawer { display: block; }
+}
+
+@media (max-width: 479.98px) {
+  .nav-outer { padding: var(--space-2) var(--space-3) 0; }
+  .nav-bar { padding: var(--space-2); }
+  /* Le libellé de la marque cède la place au logo seul sur les écrans étroits. */
+  .nav-brand__text { display: none; }
 }

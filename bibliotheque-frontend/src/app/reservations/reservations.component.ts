@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { Books } from '../_model/books';
@@ -8,7 +8,9 @@ import { messageErreur } from '../_service/api-error';
 import { BooksService } from '../_service/books.service';
 import { ReservationService } from '../_service/reservation.service';
 import { UsersService } from '../_service/users.service';
+import { ToastService } from '../_shared/toast/toast.service';
 import { CreateReservationComponent } from '../create-reservation/create-reservation.component';
+import { rafraichirLaVue } from '../_shared/rafraichir-la-vue';
 
 /**
  * Ecran de gestion des reservations : conteneur.
@@ -33,6 +35,13 @@ import { CreateReservationComponent } from '../create-reservation/create-reserva
 })
 export class ReservationsComponent implements OnInit {
 
+  /**
+   * Sans zone.js, rien ne previent Angular qu'une reponse HTTP est arrivee :
+   * c'est `rafraichirLaVue(this.cd)` qui le fait. Voir l'explication en tete de
+   * `main.ts`.
+   */
+  private readonly cd = inject(ChangeDetectorRef);
+
   @ViewChild(CreateReservationComponent) formulaire?: CreateReservationComponent;
 
   reservations: Reservation[] = [];
@@ -54,7 +63,8 @@ export class ReservationsComponent implements OnInit {
   constructor(
     private reservationService: ReservationService,
     private booksService: BooksService,
-    private usersService: UsersService
+    private usersService: UsersService,
+    private toasts: ToastService
   ) { }
 
   ngOnInit(): void {
@@ -76,7 +86,7 @@ export class ReservationsComponent implements OnInit {
 
     const statut = this.filtre === 'TOUS' ? undefined : this.filtre;
 
-    this.reservationService.lister(statut).subscribe({
+    this.reservationService.lister(statut).pipe(rafraichirLaVue(this.cd)).subscribe({
       next: reservations => {
         this.reservations = reservations;
         this.chargement = false;
@@ -105,7 +115,7 @@ export class ReservationsComponent implements OnInit {
     forkJoin({
       livres: this.booksService.getBooksList(),
       adherents: this.usersService.getUsersList(),
-    }).subscribe({
+    }).pipe(rafraichirLaVue(this.cd)).subscribe({
       next: ({ livres, adherents }) => {
         this.livres = livres;
         this.adherents = adherents;
@@ -135,10 +145,12 @@ export class ReservationsComponent implements OnInit {
     this.envoiEnCours = true;
     this.erreurCreation = null;
 
-    this.reservationService.creer(requete).subscribe({
-      next: () => {
+    this.reservationService.creer(requete).pipe(rafraichirLaVue(this.cd)).subscribe({
+      next: reservation => {
         this.envoiEnCours = false;
         this.formulaire?.reinitialiser();
+        this.toasts.succes('Réservation créée',
+          `« ${reservation.livreNom} » est réservé pour ${reservation.adherentNom}.`);
         this.charger();
       },
       error: (err: HttpErrorResponse) => {
@@ -156,9 +168,11 @@ export class ReservationsComponent implements OnInit {
     this.annulationEnCours = reservation.reservationId;
     this.erreurAction = null;
 
-    this.reservationService.annuler(reservation.reservationId).subscribe({
+    this.reservationService.annuler(reservation.reservationId).pipe(rafraichirLaVue(this.cd)).subscribe({
       next: () => {
         this.annulationEnCours = null;
+        this.toasts.succes('Réservation annulée',
+          `La réservation de « ${reservation.livreNom} » est passée au statut Annulée.`);
         this.charger();
       },
       error: (err: HttpErrorResponse) => {

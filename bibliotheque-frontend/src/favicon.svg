@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bibliothèque">
+  <!--
+    Marque de l'application : la meme pastille degradee que la navbar et la
+    hero, pour que l'onglet, l'ecran d'accueil et l'en-tete se reconnaissent
+    comme une seule identite.
+
+    En SVG plutot qu'en PNG : net a toutes les tailles, du favicon 16px a la
+    tuile d'ecran d'accueil, pour 700 octets.
+  -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B7FF7"/>
+      <stop offset="55%" stop-color="#6D5EF5"/>
+      <stop offset="100%" stop-color="#4A3BC4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="15" fill="url(#g)"/>
+
+  <!-- Trois tranches de livres alignees, et le socle de l'etagere. -->
+  <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 47V22a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v25"/>
+    <path d="M26 47V17a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v30"/>
+    <path d="m39.5 21.5 5.5-1.4a2 2 0 0 1 2.4 1.4l5.1 20.4a2 2 0 0 1-1.4 2.4l-5.4 1.4"/>
+    <path d="M13 51h38"/>
+  </g>
+</svg>

@@ -4,6 +4,9 @@ Toutes les commandes ci-dessous ont ete jouees contre l'instance Docker
 `http://localhost:8090` ; les codes annonces sont ceux **reellement observes**,
 pas ceux annonces par la documentation OpenAPI (les ecarts sont signales).
 
+Le parcours automatise equivalent est `qa/smoke-test.sh`, qui cree ses propres
+comptes et les supprime en sortie.
+
 ```bash
 export API=http://localhost:8090
 ```
@@ -32,14 +35,15 @@ casse**.
 
 ```bash
 # 200 — nominal. Renvoie {user, jwtToken}.
-# DEFAUT : la reponse embarque l'empreinte BCrypt du mot de passe (user.password).
+# `user` est un DTO : plus d'empreinte BCrypt dans la reponse (corrige).
 curl -s -X POST $API/authenticate \
   -H 'Content-Type: application/json' \
   -d '{"username":"A1","password":"a1123"}'
 
 # 401 — mot de passe incorrect.
-# ECART DOC : le corps est l'erreur Spring generique, il ne contient PAS
-# le libelle « INVALID_CREDENTIALS » annonce par l'OpenAPI.
+# CORRIGE : le corps porte {"status":"401","message":"INVALID_CREDENTIALS"},
+# conformement a l'OpenAPI. Le service levait auparavant une Exception generique
+# que la chaine de filtres traduisait en 401 sans corps exploitable.
 curl -i -X POST $API/authenticate \
   -H 'Content-Type: application/json' \
   -d '{"username":"A1","password":"mauvais"}'
@@ -82,31 +86,35 @@ curl -i $API/admin/books -H "Authorization: Bearer $TOKEN_A1"
 
 ## 2. Catalogue — `/admin/books`
 
-Matrice d'autorisation : seule la **liste** est ouverte a tout compte
-authentifie ; les quatre autres operations exigent le role Admin.
+Matrice d'autorisation : les deux routes de **lecture** sont ouvertes a tout
+compte authentifie ; les trois routes d'ecriture exigent le role Admin.
 
 ```bash
 # 401 — sans jeton.
 curl -i $API/admin/books
 
-# 200 — la liste accepte un simple adherent (seule route du groupe sans @PreAuthorize).
+# 200 — la liste accepte un simple adherent.
 curl -i $API/admin/books -H "Authorization: Bearer $TOKEN_A1"
 
-# 403 — le detail, lui, est reserve a l'admin.
+# 200 — le detail aussi. Il exigeait le role Admin alors qu'il ne renvoie pas un
+# champ de plus que la liste : les deux routes sont desormais alignees.
 curl -i $API/admin/books/1 -H "Authorization: Bearer $TOKEN_A1"
 
 # 200 — le meme appel sous jeton admin.
 curl -i $API/admin/books/1 -H "Authorization: Bearer $TOKEN_ADMIN"
 
-# 200 — creation. L'identifiant est genere, le corps le renvoie.
+# 201 — creation. L'identifiant est genere, le corps le renvoie.
+# bookName, bookAuthor et noOfCopies sont obligatoires ; bookGenre est facultatif.
 curl -s -X POST $API/admin/books \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
   -d '{"bookName":"QA - Les Soleils des independances","bookAuthor":"Ahmadou Kourouma","bookGenre":"Roman","noOfCopies":0}'
 
-# 403 — creation refusee a l'adherent.
+# 403 — creation refusee a l'adherent. Le corps doit etre valide : Bean
+# Validation s'applique a la liaison des arguments, donc avant @PreAuthorize, et
+# un corps incomplet ressortirait en 400 au lieu du 403 attendu.
 curl -i -X POST $API/admin/books \
   -H "Authorization: Bearer $TOKEN_A1" -H 'Content-Type: application/json' \
-  -d '{"bookName":"QA - refuse"}'
+  -d '{"bookName":"QA - refuse","bookAuthor":"QA","noOfCopies":1}'
 
 # 404 — identifiant inexistant (GET, PUT et DELETE se comportent pareil).
 curl -i $API/admin/books/999999 -H "Authorization: Bearer $TOKEN_ADMIN"
@@ -119,30 +127,38 @@ curl -i $API/admin/books/abc -H "Authorization: Bearer $TOKEN_ADMIN"
 curl -s -X DELETE $API/admin/books/<ID> -H "Authorization: Bearer $TOKEN_ADMIN"
 ```
 
-### Absence de validation du corps
+### Validation du corps
 
 ```bash
-# 200 — DEFAUT : un stock negatif est accepte tel quel.
-# Consequence : RG-01 lit « noOfCopies > 0 », donc un livre a -5 est reservable.
-curl -s -X POST $API/admin/books \
+# 400 — CORRIGE : un stock negatif est refuse, et le message nomme le champ.
+# RG-01 lit « noOfCopies > 0 » : un livre a -5 passait pour indisponible, donc
+# reservable, et l'incoherence se propageait jusqu'au module Reservation.
+curl -i -X POST $API/admin/books \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
   -d '{"bookName":"QA - Stock negatif","bookAuthor":"QA","bookGenre":"Test","noOfCopies":-5}'
 
-# 200 — DEFAUT : un livre entierement vide est accepte.
-curl -s -X POST $API/admin/books \
+# 400 — CORRIGE : un livre entierement vide est refuse.
+curl -i -X POST $API/admin/books \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' -d '{}'
 
-# 409 — CORRIGE : un livre encore reserve n'est plus supprimable, et le message
-# nomme ce qui bloque. Auparavant : 500 sur violation de cle etrangere.
+# 201 — zero exemplaire reste accepte : c'est un livre indisponible, pas une erreur.
+curl -s -X POST $API/admin/books \
+  -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"bookName":"QA - Tous sortis","bookAuthor":"QA","noOfCopies":0}'
+
+# 409 — CORRIGE : un livre encore reserve (EN_ATTENTE ou DISPONIBLE) n'est plus
+# supprimable, et le message nomme ce qui bloque. Auparavant : 500 sur violation
+# de cle etrangere.
 curl -i -X DELETE $API/admin/books/<ID_AVEC_RESERVATION> -H "Authorization: Bearer $TOKEN_ADMIN"
 
 # 409 — meme refus si un adherent detient encore un exemplaire.
 curl -i -X DELETE $API/admin/books/<ID_AVEC_EMPRUNT_EN_COURS> -H "Authorization: Bearer $TOKEN_ADMIN"
 
-# 200 — en revanche un emprunt DEJA RENDU ne bloque pas : aucune route ne
-# supprime un emprunt, bloquer sur l'historique rendrait indelebile tout livre
-# ayant un jour ete emprunte. La ligne d'historique reste alors orpheline,
-# `borrow` ne portant aucune cle etrangere (constat 10).
+# 200 — en revanche un emprunt DEJA RENDU ne bloque pas : bloquer sur
+# l'historique rendrait indelebile tout livre ayant un jour ete emprunte. La
+# ligne d'historique part avec le livre — depuis la migration V4 elle le
+# reference par cle etrangere, la laisser en place rendrait la suppression
+# impossible (constat 10, corrige).
 curl -s -X DELETE $API/admin/books/<ID_SANS_EMPRUNT_EN_COURS> -H "Authorization: Bearer $TOKEN_ADMIN"
 ```
 
@@ -386,10 +402,12 @@ curl -s $API/borrow
 # Si des adherents attendent ce livre, le premier de la file passe DISPONIBLE.
 curl -s -X PUT $API/borrow -H 'Content-Type: application/json' -d '{"borrowId":<ID>}'
 
-# 200 — DEFAUT ENCORE OUVERT (constat 08) : rejouer le retour incremente le
-# stock une seconde fois, et le catalogue annonce plus d'exemplaires qu'il n'en
-# existe.
-curl -s -X PUT $API/borrow -H 'Content-Type: application/json' -d '{"borrowId":<ID>}'
+# 409 — CORRIGE (constat 08) : rejouer le retour est refuse. Il incrementait le
+# stock une seconde fois, et le catalogue finissait par annoncer plus
+# d'exemplaires que la bibliotheque n'en possede — un rechargement de page
+# suffisait a le provoquer.
+curl -i -X PUT $API/borrow -H "Authorization: Bearer $TOKEN_ADMIN" \
+  -H 'Content-Type: application/json' -d '{"borrowId":<ID_DEJA_RENDU>}'
 
 # 404 — CORRIGE : emprunt inconnu. Auparavant 500.
 curl -i -X PUT $API/borrow -H 'Content-Type: application/json' -d '{"borrowId":999999}'
@@ -402,10 +420,28 @@ curl -s $API/borrow/user/999999
 curl -s $API/borrow/book/999999
 ```
 
-> **Changement de contrat.** `POST /borrow` renvoie desormais 201 et du JSON, la
-> ou il renvoyait 200 et une phrase en anglais. Tout client qui lisait cette
-> phrase doit etre adapte ; le frontend Angular du depot, lui, s'en trouve
-> repare, puisqu'il attendait deja du JSON.
+### RG-07 et HONOREE : l'exemplaire promis, puis servi
+
+```bash
+# Contexte : le livre a ete rendu, et sa file d'attente a bascule le premier
+# reservataire en DISPONIBLE. Un exemplaire lui est donc mis de cote.
+
+# 409 — RG-07 : un tiers ne peut pas prendre cet exemplaire.
+curl -i -X POST $API/borrow -H "Authorization: Bearer $TOKEN_ADMIN" \
+  -H 'Content-Type: application/json' -d '{"userId":<AUTRE_ADHERENT>,"bookId":<LIVRE>}'
+
+# 201 — le reservataire, lui, emprunte sans difficulte...
+curl -s -X POST $API/borrow -H "Authorization: Bearer $TOKEN_ADMIN" \
+  -H 'Content-Type: application/json' -d '{"userId":<RESERVATAIRE>,"bookId":<LIVRE>}'
+
+# ... et sa reservation passe HONOREE, ce qui libere sa place du quota RG-03.
+curl -s $API/api/reservations/<ID> -H "Authorization: Bearer $TOKEN_ADMIN"
+```
+
+> **Changements de contrat.** `POST /borrow` renvoie 201 et du JSON, la ou il
+> renvoyait 200 et une phrase en anglais. La reponse porte desormais aussi
+> `bookName`, `userName` et `enRetard`, pour eviter au client une requete par
+> ligne affichee.
 
 ---
 
@@ -419,16 +455,54 @@ curl -i $API/admin/users
 curl -i $API/admin/users -H "Authorization: Bearer $TOKEN_A1"
 
 # 200 — sous jeton admin.
-# DEFAUT : la reponse expose l'empreinte BCrypt de TOUS les comptes.
+# CORRIGE : la reponse est un DTO, elle n'expose plus aucune empreinte BCrypt.
 curl -s $API/admin/users -H "Authorization: Bearer $TOKEN_ADMIN"
 
 # 404 — compte inexistant.
 curl -i $API/admin/users/999999 -H "Authorization: Bearer $TOKEN_ADMIN"
 
-# 200 — modification. Le mot de passe n'est pas modifiable par cette route.
+# 200 — modification. Le mot de passe n'est pas modifiable par cette route :
+# il a la sienne, PUT /admin/users/{id}/password.
 curl -s -X PUT $API/admin/users/151 \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
   -d '{"username":"A1","name":"Adherent A1 renomme","role":[{"roleId":2,"roleName":"User"}]}'
+```
+
+### Routes ajoutees
+
+```bash
+# 200 — le compte du porteur du jeton. Sans elle, un client qui a perdu la
+# reponse de connexion — un rechargement de page suffit — n'a aucun moyen de
+# retrouver son userId, que reclament presque toutes les routes metier.
+curl -s $API/me -H "Authorization: Bearer $TOKEN_A1"
+
+# 200 — les roles existants, avec leur identifiant. C'est la source des listes
+# deroulantes de role ; sans elle le client saisit un nom a la main, et la
+# moindre faute de frappe est refusee en 400 a la creation du compte.
+curl -s $API/admin/roles -H "Authorization: Bearer $TOKEN_A1"
+
+# 204 — un administrateur change le mot de passe de n'importe quel compte, sans
+# avoir a connaitre l'ancien.
+curl -i -X PUT $API/admin/users/151/password \
+  -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"nouveauMotDePasse":"nouveau-secret"}'
+
+# 204 — un adherent change le sien, et doit alors fournir l'ancien : un jeton
+# vole ne doit pas suffire a verrouiller le compte de son proprietaire.
+curl -i -X PUT $API/admin/users/151/password \
+  -H "Authorization: Bearer $TOKEN_A1" -H 'Content-Type: application/json' \
+  -d '{"motDePasseActuel":"a1123","nouveauMotDePasse":"nouveau-secret"}'
+
+# 409 — ancien mot de passe faux. 403 sur le compte d'un autre.
+# 400 — nouveau mot de passe absent ou de moins de 4 caracteres.
+
+# 204 — suppression d'un compte. Emporte son historique d'emprunts clos et ses
+# reservations soldees.
+curl -i -X DELETE $API/admin/users/<ID> -H "Authorization: Bearer $TOKEN_ADMIN"
+
+# 409 — refusee tant que le compte detient un livre ou porte une reservation
+# active, et lorsqu'un administrateur tente de se supprimer lui-meme.
+curl -i -X DELETE $API/admin/users/<ID_AVEC_EMPRUNT> -H "Authorization: Bearer $TOKEN_ADMIN"
 ```
 
 ### Non-regression des deux failles critiques
@@ -444,7 +518,7 @@ curl -i -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_A1" -H 'Content-Type: application/json' \
   -d '{"username":"escalade","name":"Escalade","password":"secret","role":[{"roleName":"Admin"}]}'
 
-# 200 — la creation reste evidemment possible sous jeton administrateur.
+# 201 — la creation reste evidemment possible sous jeton administrateur.
 curl -s -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
   -d '{"username":"qa-legitime","name":"QA","password":"secret","role":[{"roleName":"User"}]}'
@@ -453,7 +527,7 @@ curl -s -X POST $API/admin/users \
 # migration V3) et le controleur renvoie un conflit explicite.
 curl -i -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
-  -d '{"username":"admin","name":"Doublon","password":"autre"}'
+  -d '{"username":"admin","name":"Doublon","password":"autre-secret","role":[{"roleName":"User"}]}'
 
 # 200 — et le compte vise reste connectable, ce qui n'etait plus le cas avant.
 curl -s -X POST $API/authenticate -H 'Content-Type: application/json' \
@@ -470,38 +544,55 @@ curl -i -X PUT $API/admin/users/151 \
 # UNIQUE seule laisserait passer autant de comptes sans username que voulu.
 curl -i -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
-  -d '{"name":"QA","password":"secret"}'
+  -d '{"name":"QA","password":"secret","role":[{"roleName":"User"}]}'
+
+# 400 — CORRIGE : un mot de passe vide est refuse. passwordEncoder.encode("") ne
+# leve pas : la chaine vide etait chiffree et stockee comme un mot de passe
+# ordinaire, et le compte paraissait normal.
+curl -i -X POST $API/admin/users \
+  -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"username":"qa-vide","name":"QA","password":"","role":[{"roleName":"User"}]}'
+
+# 400 — CORRIGE : un compte sans role est refuse. Il s'authentifiait mais ne
+# portait aucune autorite : toutes les routes lui repondaient 403.
+curl -i -X POST $API/admin/users \
+  -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
+  -d '{"username":"qa-sans-role","name":"QA","password":"secret"}'
 ```
 
 ### Resolution des roles
 
 ```bash
-# 200 — CORRIGE : recopier un role avec son roleId, tel que renvoye par
+# 201 — CORRIGE : recopier un role avec son roleId, tel que renvoye par
 # GET /admin/users, fonctionne desormais. Le CascadeType.ALL sur Users.role a
 # ete retire : le role n'est plus presente a persist(), seule la ligne de
 # USER_ROLE est ecrite.
 curl -s -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
-  -d '{"username":"qa-role-id","name":"QA","password":"x","role":[{"roleId":1,"roleName":"Admin"}]}'
+  -d '{"username":"qa-role-id","name":"QA","password":"secret","role":[{"roleId":1,"roleName":"Admin"}]}'
 
-# 200 — un role decrit par son seul nom pointe sur la ligne existante, au lieu
+# 201 — un role decrit par son seul nom pointe sur la ligne existante, au lieu
 # d'en inserer une nouvelle a chaque appel. A verifier apres coup :
 #   SELECT role_id, role_name FROM role;   -- doit rester a 2 lignes
 curl -s -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
-  -d '{"username":"qa-role-nom","name":"QA","password":"x","role":[{"roleName":"Admin"}]}'
+  -d '{"username":"qa-role-nom","name":"QA","password":"secret","role":[{"roleName":"Admin"}]}'
 
 # 400 — un role inconnu est refuse, pas cree : cette route n'a pas a laisser le
 # client inventer ses propres habilitations.
 curl -i -X POST $API/admin/users \
   -H "Authorization: Bearer $TOKEN_ADMIN" -H 'Content-Type: application/json' \
-  -d '{"username":"qa-role-x","name":"QA","password":"x","role":[{"roleName":"Superviseur"}]}'
+  -d '{"username":"qa-role-x","name":"QA","password":"secret","role":[{"roleName":"Superviseur"}]}'
 ```
 
 ### Menage apres les commandes qui creent un compte
 
+L'API expose desormais une route de suppression : le detour par psql n'est plus
+necessaire.
+
 ```bash
-docker exec bibliotheque-db psql -U bibliotheque -d bibliotheque \
-  -c "DELETE FROM user_role WHERE user_id IN (SELECT user_id FROM users WHERE username LIKE 'qa-%');" \
-  -c "DELETE FROM users WHERE username LIKE 'qa-%';"
+for id in $(curl -s $API/admin/users -H "Authorization: Bearer $TOKEN_ADMIN" \
+    | python3 -c "import sys,json;print(' '.join(str(u['userId']) for u in json.load(sys.stdin) if u['username'].startswith('qa-')))"); do
+  curl -s -o /dev/null -X DELETE $API/admin/users/$id -H "Authorization: Bearer $TOKEN_ADMIN"
+done
 ```

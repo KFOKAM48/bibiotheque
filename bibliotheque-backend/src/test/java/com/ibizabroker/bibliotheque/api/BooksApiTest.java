@@ -1,6 +1,7 @@
 package com.ibizabroker.bibliotheque.api;
 
 import com.ibizabroker.bibliotheque.entity.Books;
+import com.ibizabroker.bibliotheque.fixtures.ReservationTestFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,12 +20,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Catalogue {@code /admin/books}.
  *
- * <p>L'enjeu principal de ce groupe est la matrice d'autorisation : la liste est
- * ouverte a tout compte authentifie, les quatre autres operations exigent le role
- * Admin via {@code @PreAuthorize}. Chaque operation est donc jouee trois fois —
- * sans jeton, avec un jeton d'adherent, avec un jeton d'administrateur — parce
- * qu'un 401 et un 403 ne se confondent pas et qu'un oubli de {@code @PreAuthorize}
- * ne se voit sur aucun autre test.
+ * <p>L'enjeu principal de ce groupe est la matrice d'autorisation : les deux
+ * routes de lecture sont ouvertes a tout compte authentifie, les trois routes
+ * d'ecriture exigent le role Admin via {@code @PreAuthorize}. Chaque operation
+ * est donc jouee trois fois — sans jeton, avec un jeton d'adherent, avec un jeton
+ * d'administrateur — parce qu'un 401 et un 403 ne se confondent pas et qu'un
+ * oubli de {@code @PreAuthorize} ne se voit sur aucun autre test.
  */
 @DisplayName("API /admin/books")
 class BooksApiTest extends ApiTestBase {
@@ -52,7 +53,7 @@ class BooksApiTest extends ApiTestBase {
         }
 
         @Test
-        @DisplayName("GET liste : 200 avec un simple adherent, seule route sans role Admin")
+        @DisplayName("GET liste : 200 avec un simple adherent")
         void listeOuverteAuxAdherents() throws Exception {
             mockMvc.perform(get(LISTE).header("Authorization", bearerAdherent()))
                     .andExpect(status().isOk())
@@ -60,13 +61,23 @@ class BooksApiTest extends ApiTestBase {
                     .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(5)));
         }
 
+        /**
+         * La consultation unitaire exigeait le role Admin alors que la liste, qui
+         * renvoie exactement les memes champs pour tous les livres, ne l'exigeait
+         * pas : un adherent lisait le livre complet par GET /admin/books et se
+         * heurtait a un 403 sur GET /admin/books/{id}. Les deux routes sont
+         * desormais alignees.
+         */
         @Test
-        @DisplayName("GET /{id} : 403 pour un adherent, 200 pour un admin")
-        void consultationReserveeALAdmin() throws Exception {
+        @DisplayName("GET /{id} : 200 pour un adherent comme pour un admin, 401 sans jeton")
+        void consultationOuverteAuxAdherents() throws Exception {
             Integer id = fixtures.getL1().getBookId();
 
+            mockMvc.perform(get(PAR_ID, id)).andExpect(status().isUnauthorized());
+
             mockMvc.perform(get(PAR_ID, id).header("Authorization", bearerAdherent()))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.bookId").value(id));
 
             mockMvc.perform(get(PAR_ID, id).header("Authorization", bearerAdmin()))
                     .andExpect(status().isOk());
@@ -106,13 +117,13 @@ class BooksApiTest extends ApiTestBase {
     class Crud {
 
         @Test
-        @DisplayName("POST : 200 et identifiant genere")
+        @DisplayName("POST : 201 et identifiant genere")
         void creation() throws Exception {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(livreJson("QA - Les Soleils des independances",
                                     "Ahmadou Kourouma", "Roman", 4)))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.bookId").isNumber())
                     .andExpect(jsonPath("$.bookName").value("QA - Les Soleils des independances"))
                     .andExpect(jsonPath("$.noOfCopies").value(4));
@@ -142,7 +153,7 @@ class BooksApiTest extends ApiTestBase {
             String corps = mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(livreJson("QA - Livre jetable", "QA", "Test", 1)))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andReturn().getResponse().getContentAsString();
             int id = json.readTree(corps).get("bookId").asInt();
 
@@ -183,8 +194,11 @@ class BooksApiTest extends ApiTestBase {
     /**
      * La suppression ne verifiait aucune dependance. Une reservation subsistante
      * violait {@code fk_reservation_book} et ressortait en 500 ; un emprunt, lui,
-     * ne genait rien — {@code borrow} ne porte aucune cle etrangere — et laissait
-     * un historique pointant vers un livre disparu.
+     * ne genait rien — {@code borrow} n'avait alors aucune cle etrangere — et
+     * laissait un historique pointant vers un livre disparu.
+     *
+     * <p>La regle est desormais explicite : ce qui est en cours bloque, ce qui est
+     * solde part avec le livre.
      */
     @Nested
     @DisplayName("Suppression d'un livre encore reference")
@@ -221,12 +235,13 @@ class BooksApiTest extends ApiTestBase {
         }
 
         /**
-         * Un emprunt clos ne bloque pas : aucune route ne permet d'effacer un
-         * emprunt, donc bloquer sur l'historique rendrait indelebile tout livre
-         * ayant un jour ete emprunte.
+         * Un emprunt clos ne bloque pas : bloquer sur l'historique rendrait
+         * indelebile tout livre ayant un jour ete emprunte. La ligne d'historique
+         * part avec le livre — depuis la migration V4 elle le reference par cle
+         * etrangere, la laisser en place rendrait la suppression impossible.
          */
         @Test
-        @DisplayName("Un emprunt deja rendu ne bloque pas la suppression")
+        @DisplayName("Un emprunt deja rendu ne bloque pas la suppression, et disparait avec le livre")
         void empruntRenduNeBloquePas() throws Exception {
             String jetonAdmin = bearerAdmin();
             Integer l3 = fixtures.getL3().getBookId();
@@ -241,6 +256,8 @@ class BooksApiTest extends ApiTestBase {
             mockMvc.perform(delete(PAR_ID, l3).header("Authorization", jetonAdmin))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.deleted").value(true));
+
+            assertThat(borrowRepository.findByBookId(l3)).isEmpty();
         }
 
         @Test
@@ -250,7 +267,7 @@ class BooksApiTest extends ApiTestBase {
             String corps = mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(livreJson("QA - Livre a liberer", "QA", "Test", 0)))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andReturn().getResponse().getContentAsString();
             int livreId = json.readTree(corps).get("bookId").asInt();
 
@@ -274,35 +291,69 @@ class BooksApiTest extends ApiTestBase {
     }
 
     @Nested
-    @DisplayName("Validation du corps : ce que l'API accepte aujourd'hui")
-    class AbsenceDeValidation {
+    @DisplayName("Validation du corps")
+    class Validation {
 
         /**
-         * {@code Books} ne porte aucune contrainte Bean Validation et le
-         * controleur n'utilise pas {@code @Valid} : un stock negatif entre en
-         * base. RG-01 lisant {@code noOfCopies > 0}, un livre a -1 exemplaire est
-         * considere comme indisponible, donc reservable — l'incoherence se
-         * propage jusqu'au module Reservation.
+         * RG-01 juge un livre reservable a {@code noOfCopies <= 0} : un stock
+         * negatif accepte en base rendait reservable un livre dont le catalogue
+         * affichait « -5 exemplaires », et l'incoherence se propageait jusqu'au
+         * module Reservation.
          */
         @Test
-        @DisplayName("DEFAUT : un nombre d'exemplaires negatif est accepte")
+        @DisplayName("400 sur un nombre d'exemplaires negatif")
         void exemplairesNegatifs() throws Exception {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(livreJson("QA - Stock negatif", "QA", "Test", -5)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.noOfCopies").value(-5));
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("noOfCopies")));
+
+            assertThat(booksRepository.findAll())
+                    .noneMatch(livre -> "QA - Stock negatif".equals(livre.getBookName()));
         }
 
         @Test
-        @DisplayName("DEFAUT : un livre sans titre ni auteur est accepte")
-        void champsVides() throws Exception {
+        @DisplayName("Zero exemplaire reste accepte : c'est un livre indisponible, pas une erreur")
+        void stockNulAccepte() throws Exception {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
+                            .content(livreJson("QA - Tous sortis", "QA", "Test", 0)))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.noOfCopies").value(0));
+        }
+
+        @Test
+        @DisplayName("400 sur un corps vide : titre, auteur et exemplaires sont obligatoires")
+        void champsVides() throws Exception {
+            String jetonAdmin = bearerAdmin();
+            long livresAvant = booksRepository.count();
+
+            mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
                             .content("{}"))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.bookId").isNumber())
-                    .andExpect(jsonPath("$.bookName").doesNotExist());
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("bookName")));
+
+            mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(livreJson("   ", "   ", "Test", 1)))
+                    .andExpect(status().isBadRequest());
+
+            assertThat(booksRepository.count()).isEqualTo(livresAvant);
+        }
+
+        @Test
+        @DisplayName("La modification est validee comme la creation")
+        void validationEnModification() throws Exception {
+            mockMvc.perform(put(PAR_ID, fixtures.getL1().getBookId())
+                            .header("Authorization", bearerAdmin())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(livreJson("QA - Titre", "QA", "Test", -1)))
+                    .andExpect(status().isBadRequest());
+
+            assertThat(booksRepository.findById(fixtures.getL1().getBookId()).orElseThrow()
+                    .getNoOfCopies()).isEqualTo(ReservationTestFixtures.L1_EXEMPLAIRES);
         }
 
         @Test

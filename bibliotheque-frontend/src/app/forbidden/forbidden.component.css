@@ -1,6 +1,8 @@
-/* Meme traitement que .home : valeurs fluides plutot que fixes. */
-.forbidden {
-    margin-top: clamp(2rem, 12vh, 12.5rem);
-    font-size: clamp(1.5rem, 4.5vw, 3.125rem);
-    line-height: 1.2;
+.forbid { max-width: 480px; }
+.forbid__icon {
+  width: 64px;
+  height: 64px;
+  background: var(--warning-soft);
+  color: var(--warning-text);
 }
+.forbid__title { font-size: var(--text-xl); }

@@ -1,0 +1,3 @@
+/* Le formulaire de création précède la liste : un écart net les sépare. */
+.resa-form { margin-bottom: var(--space-5); }
+.resa-alert { margin-bottom: var(--space-4); }

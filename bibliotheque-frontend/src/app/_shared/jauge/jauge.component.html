@@ -1,0 +1,34 @@
+<figure class="jauge" [ngClass]="'jauge--' + teinte">
+  <div class="jauge__cadran">
+    <!--
+      role="img" + aria-label : le cadran est une image porteuse de sens, pas un
+      decor. La description donne les nombres, pas seulement le pourcentage.
+    -->
+    <svg viewBox="0 0 120 120" role="img" [attr.aria-label]="description" focusable="false">
+      <!-- Piste : palier clair de la meme rampe que le remplissage. -->
+      <circle class="jauge__piste" cx="60" cy="60" [attr.r]="rayon" fill="none" stroke-width="11"/>
+
+      <!--
+        Remplissage. La rotation de -90 degres fait partir la course du haut du
+        cadran ; l'extremite arrondie est la « fin de donnee » du systeme.
+      -->
+      <circle class="jauge__part"
+              cx="60" cy="60" [attr.r]="rayon" fill="none" stroke-width="11"
+              stroke-linecap="round"
+              [attr.stroke-dasharray]="circonference"
+              [attr.stroke-dashoffset]="decalage"
+              transform="rotate(-90 60 60)"/>
+    </svg>
+
+    <!-- Chiffre au centre, en encre : la couleur ne porte jamais le sens seule. -->
+    <div class="jauge__centre" aria-hidden="true">
+      <span class="jauge__pct">{{ total ? pourcentageArrondi : '—' }}<small *ngIf="total">%</small></span>
+      <span class="jauge__ratio" *ngIf="total">{{ valeur }} / {{ total }}</span>
+    </div>
+  </div>
+
+  <figcaption class="jauge__legende">
+    <span class="jauge__libelle">{{ libelle }}</span>
+    <span class="jauge__detail" *ngIf="detail">{{ detail }}</span>
+  </figcaption>
+</figure>

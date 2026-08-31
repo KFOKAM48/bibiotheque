@@ -15,7 +15,14 @@ public class Borrow {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Integer borrowId;
+
+    // Les deux colonnes portent une cle etrangere depuis la migration V4. Elles
+    // restent des entiers plutot que des @ManyToOne : le JSON de l'API expose
+    // bookId et userId a plat, et les clients existants les lisent ainsi.
+    @Column(nullable = false)
     Integer bookId;
+
+    @Column(nullable = false)
     Integer userId;
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")

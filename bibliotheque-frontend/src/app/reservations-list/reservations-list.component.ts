@@ -24,6 +24,16 @@ import {
 })
 export class ReservationsListComponent {
 
+  /**
+   * Lignes du squelette de chargement.
+   *
+   * <p>Champ figé plutôt que tableau littéral dans le gabarit : une nouvelle
+   * référence à chaque cycle de détection ferait reconstruire les éléments du
+   * `*ngFor`, et l'animation du squelette repartirait de zéro à chaque passage.
+   */
+  readonly squelettes = [1, 2, 3, 4];
+
+
   @Input() reservations: Reservation[] = [];
   @Input() chargement = false;
   @Input() erreur: string | null = null;
@@ -38,40 +48,67 @@ export class ReservationsListComponent {
   readonly statuts = STATUTS;
   readonly libelles = LIBELLES_STATUT;
 
+  /** Réservation visée par la modale de confirmation, s'il y en a une. */
+  reservationAAnnuler: Reservation | null = null;
+
   /** RG-05 : l'action n'est proposee que sur EN_ATTENTE et DISPONIBLE. */
   estAnnulable(reservation: Reservation): boolean {
     return STATUTS_ANNULABLES.includes(reservation.statut);
   }
 
   /**
-   * Demande confirmation avant de remonter l'intention.
+   * Ouvre la confirmation. Elle vit ici, au plus près du geste : le conteneur
+   * ne reçoit que des demandes déjà confirmées.
    *
-   * <p>La confirmation vit ici, au plus pres du geste : le conteneur ne recoit
-   * que des demandes deja confirmees. window.confirm et non alert() — ce dernier
-   * est proscrit par la consigne, et n'aurait de toute facon rien confirme.
+   * <p>La boîte de dialogue de l'application remplace `window.confirm`, que la
+   * consigne proscrit : la version native ne se met pas en forme, ne peut pas
+   * distinguer visuellement une action destructive, et fige le navigateur.
    */
   demanderAnnulation(reservation: Reservation): void {
-    const message =
-      `Annuler la réservation de « ${reservation.livreNom} » ` +
-      `pour ${reservation.adherentNom} ?`;
-    if (window.confirm(message)) {
-      this.annuler.emit(reservation);
+    this.reservationAAnnuler = reservation;
+  }
+
+  fermerConfirmation(): void {
+    if (this.annulationEnCours === null) {
+      this.reservationAAnnuler = null;
     }
+  }
+
+  confirmerAnnulation(): void {
+    if (this.reservationAAnnuler) {
+      this.annuler.emit(this.reservationAAnnuler);
+      this.reservationAAnnuler = null;
+    }
+  }
+
+  /** Texte de la confirmation, construit hors du template pour rester lisible. */
+  get messageConfirmation(): string {
+    const reservation = this.reservationAAnnuler;
+    if (!reservation) {
+      return '';
+    }
+    return `La réservation de « ${reservation.livreNom} » pour ${reservation.adherentNom} `
+      + `passera au statut Annulée. Elle ne pourra plus changer d'état ensuite (RG-06).`;
   }
 
   surChangementDeFiltre(valeur: FiltreStatut): void {
     this.filtreChange.emit(valeur);
   }
 
-  /** Couleur du badge de statut. Neutre par defaut plutot qu'absente. */
+  /**
+   * Couleur du badge de statut.
+   *
+   * <p>Le libellé accompagne toujours la pastille : l'information ne repose
+   * jamais sur la seule couleur.
+   */
   classeBadge(statut: ReservationStatut): string {
     switch (statut) {
-      case 'EN_ATTENTE': return 'bg-warning text-dark';
-      case 'DISPONIBLE': return 'bg-success';
-      case 'ANNULEE': return 'bg-secondary';
-      case 'EXPIREE': return 'bg-dark border border-secondary';
-      case 'HONOREE': return 'bg-primary';
-      default: return 'bg-secondary';
+      case 'EN_ATTENTE': return 'ds-badge--warning';
+      case 'DISPONIBLE': return 'ds-badge--success';
+      case 'ANNULEE': return 'ds-badge--neutral';
+      case 'EXPIREE': return 'ds-badge--danger';
+      case 'HONOREE': return 'ds-badge--primary';
+      default: return 'ds-badge--neutral';
     }
   }
 

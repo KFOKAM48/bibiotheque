@@ -1,0 +1,64 @@
+:host { display: block; }
+
+.jauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  text-align: center;
+}
+
+.jauge__cadran {
+  position: relative;
+  width: 132px;
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.jauge__cadran svg { display: block; width: 100%; height: 100%; }
+
+/* Piste et remplissage sur la même rampe : un palier clair, un palier foncé. */
+.jauge__piste { stroke: var(--jauge-piste); }
+.jauge__part {
+  stroke: var(--jauge-part);
+  /* La course s'anime à l'arrivée des données, sans clignoter. */
+  transition: stroke-dashoffset 600ms var(--ease);
+}
+
+.jauge--violet { --jauge-piste: var(--violet-100); --jauge-part: #5B4BE7; }
+.jauge--ambre  { --jauge-piste: #FDE68A;           --jauge-part: #C2740A; }
+.jauge--vert   { --jauge-piste: #A7F3D0;           --jauge-part: #059669; }
+.jauge--rouge  { --jauge-piste: #FECACA;           --jauge-part: #DC2626; }
+
+/* Le centre est du texte en encre, superposé au cadran. */
+.jauge__centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.jauge__pct {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.jauge__pct small { font-size: 0.875rem; font-weight: 600; color: var(--text-2); }
+.jauge__ratio {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.jauge__legende { display: flex; flex-direction: column; gap: 2px; }
+.jauge__libelle { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
+.jauge__detail  { font-size: var(--text-xs); color: var(--text-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .jauge__part { transition: none; }
+}

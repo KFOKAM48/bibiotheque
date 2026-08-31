@@ -1,7 +1,73 @@
-/* Typographie fluide : 80px en dur debordait sur les petits ecrans, et la
-   marge de 200px y laissait la page vide au premier coup d'oeil. */
-.home {
-    margin-top: clamp(2rem, 12vh, 12.5rem);
-    font-size: clamp(2rem, 6vw, 5rem);
-    line-height: 1.15;
+/* Le bloc en dégradé — accueil du visiteur comme en-tête du tableau de bord —
+   vit dans le design system (`.ds-hero`, section 5 de styles.css) : il sert
+   deux pages, il n'a rien à faire dans le style d'un composant.
+
+   Ne reste ici que ce qui appartient réellement à cet écran. */
+
+/* Le retard reste signalé par un mot, pas seulement par la couleur. */
+.stat-alert { color: var(--warning-text); font-weight: 600; }
+
+.dash-section { margin-top: var(--space-5); }
+
+/* Le chevron du système pointe vers le bas ; pivoté, il indique « ouvrir ». */
+.icon-right { transform: rotate(-90deg); }
+
+/* --- Légende de la répartition ------------------------------------------- */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
 }
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.legend__count {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Raccourcis adhérent -------------------------------------------------- */
+.dash-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+@media (max-width: 479.98px) {
+  .dash-links .btn { width: 100%; }
+}
+
+/* --------------------------------------------------------------------------
+   Deux panneaux côte à côte sous la rangée d'indicateurs.
+   Les jauges occupent moins de place que la répartition : 2fr / 3fr plutôt
+   qu'un partage égal, sinon les cadrans flottent dans le vide.
+   -------------------------------------------------------------------------- */
+.dash-cols {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 992px) {
+  .dash-cols { grid-template-columns: 2fr 3fr; align-items: start; }
+  .dash-cols--adherent { grid-template-columns: 3fr 2fr; }
+}
+
+/* --- Légende de la répartition ------------------------------------------- */
+.legend__puce {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+}
+.legend__nom { font-size: var(--text-sm); color: var(--text); }
+/* Un statut à zéro reste listé — il existe — mais se met en retrait. */
+.legend__item--vide .legend__nom,
+.legend__item--vide .legend__count { color: var(--text-3); font-weight: 500; }
+.legend__item--vide .legend__puce { opacity: 0.35; }

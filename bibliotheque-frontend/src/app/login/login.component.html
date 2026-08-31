@@ -1,16 +1,74 @@
-<div class="container">
-<div class="col-12 col-md-8 col-lg-6 mx-auto">
-<form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
-    <div class="mb-3">
-      <label class="form-label" style="margin-top: 100px;">Username</label>
-      <input type="text" name="username" ngModel class="form-control" id="loginUsername" placeholder="Enter your username">
-      <div id="emailHelp" class="form-text">Username provided by the library admin.</div>
+<div class="login-wrap">
+  <div class="login-card ds-card ds-enter">
+
+    <div class="login-head">
+      <span class="login-mark" aria-hidden="true">
+        <app-icon name="library" [size]="24"></app-icon>
+      </span>
+      <h1 class="login-title">Connexion</h1>
+      <p class="login-sub ds-muted">Accédez à la gestion de la bibliothèque.</p>
     </div>
-    <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input type="password" name="password" ngModel class="form-control" id="loginPassword" placeholder="Enter your password">
-    </div>
-    <input type="submit" value="Login" class="btn btn-primary"/>
-  </form>
-</div>
+
+    <!-- novalidate : la validation est celle d'Angular, pas les bulles natives
+         du navigateur, qui ne se mettent pas en forme et ne sont pas traduites. -->
+    <form #loginForm="ngForm" (ngSubmit)="login(loginForm)" autocomplete="on" novalidate>
+
+      <div class="ds-field">
+        <label class="ds-label" for="loginUsername">
+          Identifiant<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <input type="text"
+               id="loginUsername"
+               name="username"
+               class="form-control"
+               [class.ds-invalid]="username.invalid && (username.touched || soumis)"
+               [(ngModel)]="identifiants.username"
+               #username="ngModel"
+               required
+               autocomplete="username"
+               placeholder="Votre identifiant"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="username.invalid && (username.touched || soumis)">
+
+        <app-field-error *ngIf="username.invalid && (username.touched || soumis)">
+          L'identifiant est obligatoire.
+        </app-field-error>
+        <p *ngIf="username.valid || (!username.touched && !soumis)" class="ds-hint">
+          Identifiant fourni par l'administrateur. Il est sensible à la casse.
+        </p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="loginPassword">
+          Mot de passe<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <app-password-input inputId="loginPassword"
+                            name="password"
+                            [(ngModel)]="identifiants.password"
+                            #password="ngModel"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Votre mot de passe"
+                            [disabled]="envoiEnCours"
+                            [invalid]="!!password.invalid && (!!password.touched || soumis)">
+        </app-password-input>
+
+        <app-field-error *ngIf="password.invalid && (password.touched || soumis)">
+          Le mot de passe est obligatoire.
+        </app-field-error>
+      </div>
+
+      <!-- Refus du serveur : au-dessus du bouton, dans le champ de vision. -->
+      <div *ngIf="erreur" class="ds-alert ds-alert--danger login-error" role="alert">
+        <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+        <span class="ds-alert__body">{{ erreur }}</span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg login-submit" [disabled]="envoiEnCours">
+        <span *ngIf="envoiEnCours" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        <app-icon *ngIf="!envoiEnCours" name="login" [size]="18"></app-icon>
+        {{ envoiEnCours ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
+  </div>
 </div>

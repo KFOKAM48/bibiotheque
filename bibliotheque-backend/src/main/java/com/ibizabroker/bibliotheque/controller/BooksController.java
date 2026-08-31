@@ -1,78 +1,87 @@
 package com.ibizabroker.bibliotheque.controller;
 
-import com.ibizabroker.bibliotheque.dao.BooksRepository;
-import com.ibizabroker.bibliotheque.dao.BorrowRepository;
-import com.ibizabroker.bibliotheque.dao.ReservationRepository;
+import com.ibizabroker.bibliotheque.dto.BookRequest;
 import com.ibizabroker.bibliotheque.entity.Books;
-import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
-import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import com.ibizabroker.bibliotheque.service.BookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/admin")
-@Tag(name = "Livres", description = "Catalogue des livres. Role Admin exige, sauf pour la liste.")
+@Tag(name = "Livres", description = "Catalogue des livres. Consultation ouverte a tout utilisateur "
+        + "authentifie ; ecriture reservee au role Admin.")
 public class BooksController {
 
-    @Autowired
-    private BooksRepository booksRepository;
+    private final BookService bookService;
 
-    @Autowired
-    private ReservationRepository reservationRepository;
-
-    @Autowired
-    private BorrowRepository borrowRepository;
+    public BooksController(BookService bookService) {
+        this.bookService = bookService;
+    }
 
     @GetMapping("/books")
     @Operation(summary = "Lister les livres",
             description = """
                     Renvoie tout le catalogue, avec pour chaque titre son nombre d'exemplaires
-                    disponibles (`noOfCopies`). Seule route du groupe qui n'exige pas le role Admin :
-                    un jeton valide suffit.""")
+                    disponibles (`noOfCopies`). Un jeton valide suffit : c'est de cette liste que
+                    partent l'emprunt et la reservation.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Catalogue complet"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide")
     })
-    public List<Books> getAllBooks(){
-        return booksRepository.findAll();
+    public List<Books> getAllBooks() {
+        return bookService.listerLeCatalogue();
     }
 
-    @PreAuthorize("hasRole('Admin')")
+    // Consultation ouverte a tout utilisateur authentifie, comme la liste.
+    // Le role Admin etait exige ici et nulle part ailleurs en lecture : un
+    // adherent obtenait le livre complet par GET /admin/books mais un 403 sur
+    // GET /admin/books/{id}, qui ne revele pourtant pas un champ de plus.
     @GetMapping("/books/{id}")
     @Operation(summary = "Consulter un livre",
-            description = "Renvoie un livre par son identifiant.")
+            description = "Renvoie un livre par son identifiant. Un jeton valide suffit.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Livre trouve"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
-            @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
             @ApiResponse(responseCode = "404", description = "Aucun livre avec cet identifiant")
     })
     public ResponseEntity<Books> getBookById(@PathVariable Integer id) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
-        return ResponseEntity.ok(book);
+        return ResponseEntity.ok(bookService.consulter(id));
     }
 
     @PreAuthorize("hasRole('Admin')")
     @PostMapping("/books")
     @Operation(summary = "Ajouter un livre",
-            description = "Cree un livre. Le corps attend bookName, bookAuthor, bookGenre et noOfCopies ; l'identifiant est genere.")
+            description = """
+                    Cree un livre. Le corps attend bookName, bookAuthor et noOfCopies ; bookGenre est
+                    facultatif et l'identifiant est genere.
+
+                    Le nombre d'exemplaires ne peut pas etre negatif : RG-01 lit ce champ pour juger
+                    un livre reservable, un stock negatif y passerait pour une indisponibilite.""")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Livre cree, renvoye avec son identifiant"),
+            @ApiResponse(responseCode = "201", description = "Livre cree, renvoye avec son identifiant"),
+            @ApiResponse(responseCode = "400", description = "Titre ou auteur vide, exemplaires absents ou negatifs"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin")
     })
-    public Books createBook(@RequestBody Books book) {
-        return booksRepository.save(book);
+    public ResponseEntity<Books> createBook(@Valid @RequestBody BookRequest demande) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(bookService.creer(demande));
     }
 
     @PreAuthorize("hasRole('Admin')")
@@ -81,30 +90,25 @@ public class BooksController {
             description = "Remplace le titre, l'auteur, le genre et le nombre d'exemplaires du livre designe.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Livre mis a jour"),
+            @ApiResponse(responseCode = "400", description = "Titre ou auteur vide, exemplaires absents ou negatifs"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
             @ApiResponse(responseCode = "404", description = "Aucun livre avec cet identifiant")
     })
-    public ResponseEntity<Books> updateBook(@PathVariable Integer id, @RequestBody Books bookDetails) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
-
-        book.setBookName(bookDetails.getBookName());
-        book.setBookAuthor(bookDetails.getBookAuthor());
-        book.setBookGenre(bookDetails.getBookGenre());
-        book.setNoOfCopies(bookDetails.getNoOfCopies());
-
-        Books updatedBook = booksRepository.save(book);
-        return ResponseEntity.ok(updatedBook);
+    public ResponseEntity<Books> updateBook(@PathVariable Integer id,
+                                            @Valid @RequestBody BookRequest demande) {
+        return ResponseEntity.ok(bookService.modifier(id, demande));
     }
 
     @PreAuthorize("hasRole('Admin')")
     @DeleteMapping("/books/{id}")
     @Operation(summary = "Supprimer un livre",
             description = """
-                    Supprime un livre du catalogue. Repond 200 avec `{"deleted": true}`, et non 204.
+                    Supprime un livre du catalogue, avec son historique d'emprunts clos et de
+                    reservations soldees. Repond 200 avec `{"deleted": true}`, et non 204.
 
-                    Un livre encore reference par une reservation ou un emprunt n'est pas
-                    supprimable : la requete repond 409 et nomme ce qui bloque.""")
+                    Un livre encore reserve — statut EN_ATTENTE ou DISPONIBLE — ou detenu par un
+                    adherent n'est pas supprimable : la requete repond 409 et nomme ce qui bloque.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Livre supprime : {\"deleted\": true}"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
@@ -113,52 +117,7 @@ public class BooksController {
             @ApiResponse(responseCode = "409", description = "Livre encore reserve ou emprunte")
     })
     public ResponseEntity<Map<String, Boolean>> deleteBook(@PathVariable Integer id) {
-        Books book = booksRepository.findById(id).orElseThrow(() -> new NotFoundException("Book with id "+ id +" does not exist."));
-
-        refuserSiEncoreReference(book);
-
-        booksRepository.delete(book);
-        Map<String, Boolean> response = new HashMap<>();
-        response.put("deleted", Boolean.TRUE);
-        return ResponseEntity.ok(response);
-    }
-
-    /**
-     * Refuse la suppression d'un livre encore reserve, ou encore detenu par un
-     * adherent.
-     *
-     * <p>Une reservation subsistante violait la cle etrangere
-     * {@code fk_reservation_book} : la requete ressortait en 500, avec une trace,
-     * et le client ne pouvait pas distinguer une panne d'un refus legitime. Toute
-     * reservation bloque, quel que soit son statut : la contrainte porte sur la
-     * ligne, pas sur son etat metier.
-     *
-     * <p>Les emprunts, eux, se lisent differemment. La table {@code borrow} ne
-     * porte aucune cle etrangere, donc rien n'echouait — mais supprimer un livre
-     * qu'un adherent detient encore fait disparaitre du catalogue un exemplaire
-     * bel et bien sorti. Seuls les emprunts <b>en cours</b> bloquent donc, ceux
-     * dont la date de retour n'est pas posee.
-     *
-     * <p>Un emprunt clos, lui, laisse passer la suppression : aucune route ne
-     * permet d'effacer un emprunt, et bloquer sur l'historique rendrait
-     * definitivement indelebile tout livre ayant un jour ete emprunte. Les lignes
-     * d'historique restent alors orphelines — sans consequence fonctionnelle
-     * aujourd'hui, mais c'est bien l'absence de cle etrangere sur {@code borrow}
-     * qu'il faudrait corriger pour traiter le sujet au fond.
-     */
-    private void refuserSiEncoreReference(Books book) {
-        long reservations = reservationRepository.findByLivreBookId(book.getBookId()).size();
-        if (reservations > 0) {
-            throw new BusinessRuleException("Le livre \"" + book.getBookName() + "\" porte encore "
-                    + reservations + " reservation(s) : annulez-les ou supprimez-les avant de le retirer du catalogue.");
-        }
-
-        long empruntsEnCours = borrowRepository.findByBookId(book.getBookId()).stream()
-                .filter(emprunt -> emprunt.getReturnDate() == null)
-                .count();
-        if (empruntsEnCours > 0) {
-            throw new BusinessRuleException("Le livre \"" + book.getBookName() + "\" fait l'objet de "
-                    + empruntsEnCours + " emprunt(s) en cours : attendez leur retour avant de le retirer du catalogue.");
-        }
+        bookService.supprimer(id);
+        return ResponseEntity.ok(Map.of("deleted", Boolean.TRUE));
     }
 }

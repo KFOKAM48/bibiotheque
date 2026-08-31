@@ -1,14 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>BibliothequeFrontend</title>
+  <!--
+    Titre de repli, affiche avant qu'Angular ne prenne la main. Chaque route
+    pose ensuite le sien via `title` (app-routing.module.ts) et TitreDeLaPage :
+    l'onglet dit « Catalogue · Bibliothèque » plutot que le meme libelle partout.
+  -->
+  <title>Bibliothèque</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gestion de bibliothèque : catalogue, adhérents, emprunts et réservations.">
+  <meta name="theme-color" content="#6D5EF5">
+  <meta name="color-scheme" content="light">
+
+  <!--
+    Deux formats : le SVG, net a toutes les tailles, pour les navigateurs
+    modernes ; l'ICO multi-resolutions en repli. Le `sizes="any"` evite que
+    Chrome ne prefere l'ICO au SVG.
+  -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" sizes="any">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat&display=swap" rel="stylesheet">
+  <link rel="apple-touch-icon" href="favicon.svg">
+
+  <!--
+    Inter, la famille unique de l'interface. preconnect avant le lien : la
+    resolution DNS et la poignee TLS partent des l'analyse du <head>, sans
+    attendre la decouverte de la feuille de styles.
+
+    display=swap affiche immediatement le texte dans la police de secours puis
+    l'echange : le contenu n'est jamais invisible, meme si Google Fonts est
+    injoignable — ce qui arrive derriere un pare-feu d'entreprise ou hors ligne.
+    La pile de secours declaree dans styles.css prend alors le relais.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
-<body style="background-color: #1a1a1b; color: white;">
+<body>
   <app-root></app-root>
 </body>
 </html>

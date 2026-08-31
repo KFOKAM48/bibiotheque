@@ -13,7 +13,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.startsWith;
+import static org.hamcrest.Matchers.hasItems;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -21,13 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Gestion des comptes {@code /admin/users}.
+ * Gestion des comptes et des roles : {@code /admin/users}, {@code /admin/roles}
+ * et {@code /me}.
  *
- * <p>C'est le groupe le plus exposé du projet : {@code POST /admin/users} a son
- * {@code @PreAuthorize} commente, et {@code Users.username} n'a aucune contrainte
- * d'unicite. Les tests de la classe {@link Defauts} ne decrivent pas un
- * comportement souhaitable — ils constatent l'etat actuel et le figent, pour que
- * la correction soit un echec de test franc et localise.
+ * <p>C'etait le groupe le plus expose du projet — {@code POST /admin/users}
+ * avait son {@code @PreAuthorize} commente, {@code username} n'avait aucune
+ * contrainte d'unicite, et toutes les reponses publiaient l'empreinte BCrypt des
+ * mots de passe. Les trois defauts sont corriges ; les tests qui les constataient
+ * decrivent desormais le garde-fou, et echouent si l'un d'eux saute.
  */
 @DisplayName("API /admin/users")
 class AdminUsersApiTest extends ApiTestBase {
@@ -35,17 +37,19 @@ class AdminUsersApiTest extends ApiTestBase {
     private static final String LISTE = "/admin/users";
     private static final String PAR_ID = "/admin/users/{id}";
 
+    /**
+     * Corps de creation ou de modification de compte.
+     *
+     * <p>{@code roleName} nul vaut « le role User », et non « aucun role » : au
+     * moins un role est desormais exige, un compte sans habilitation ne pouvant
+     * rien faire d'autre que se connecter.
+     */
     private String compteJson(String username, String nom, String motDePasse, String roleName) throws Exception {
         Map<String, Object> corps = new java.util.LinkedHashMap<>();
         corps.put("username", username);
         corps.put("name", nom);
         corps.put("password", motDePasse);
-        if (roleName != null) {
-            // Sans roleId, Hibernate insere un nouveau Role ; avec un roleId
-            // existant il leve PersistentObjectException (Users.role est en
-            // CascadeType.ALL). Voir le test roleIdExistantCasseLaCreation.
-            corps.put("role", List.of(Map.of("roleName", roleName)));
-        }
+        corps.put("role", List.of(Map.of("roleName", roleName == null ? "User" : roleName)));
         return json.writeValueAsString(corps);
     }
 
@@ -113,6 +117,28 @@ class AdminUsersApiTest extends ApiTestBase {
             assertThat(usersRepository.findById(id).orElseThrow().getPassword())
                     .isEqualTo(empreinteAvant);
         }
+
+        @Test
+        @DisplayName("Aucune reponse n'expose l'empreinte du mot de passe")
+        void aucuneEmpreinteDansLesReponses() throws Exception {
+            String jetonAdmin = bearerAdmin();
+            Integer id = fixtures.getA1().getUserId();
+
+            mockMvc.perform(get(LISTE).header("Authorization", jetonAdmin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].password").doesNotExist())
+                    .andExpect(jsonPath("$[0].username").isString());
+
+            mockMvc.perform(get(PAR_ID, id).header("Authorization", jetonAdmin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.password").doesNotExist());
+
+            mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(compteJson("qa-sans-empreinte", "QA", "secret", "User")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.password").doesNotExist());
+        }
     }
 
     @Nested
@@ -133,7 +159,7 @@ class AdminUsersApiTest extends ApiTestBase {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(compteJson("qa-nouveau", "QA - Nouveau", "secret-en-clair", "User")))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.userId").isNumber());
 
             Users cree = usersRepository.findByUsername("qa-nouveau").orElseThrow();
@@ -147,7 +173,7 @@ class AdminUsersApiTest extends ApiTestBase {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(compteJson("qa-connectable", "QA", "motdepasse-qa", "User")))
-                    .andExpect(status().isOk());
+                    .andExpect(status().isCreated());
 
             mockMvc.perform(post("/authenticate").contentType(MediaType.APPLICATION_JSON)
                             .content(identifiants("qa-connectable", "motdepasse-qa")))
@@ -176,7 +202,7 @@ class AdminUsersApiTest extends ApiTestBase {
 
             mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
                             .contentType(MediaType.APPLICATION_JSON).content(corps))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.role[0].roleId").value(roleIdExistant));
         }
 
@@ -196,7 +222,7 @@ class AdminUsersApiTest extends ApiTestBase {
             mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(compteJson("qa-role-par-nom", "QA", "secret", ROLE_ADMIN)))
-                    .andExpect(status().isOk())
+                    .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.role[0].roleId").value(roleAdminId));
 
             assertThat(roleRepository.count())
@@ -263,7 +289,7 @@ class AdminUsersApiTest extends ApiTestBase {
             mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(compteJson("qa-legitime", "QA - Legitime", "secret", "User")))
-                    .andExpect(status().isOk());
+                    .andExpect(status().isCreated());
         }
 
         /**
@@ -363,28 +389,259 @@ class AdminUsersApiTest extends ApiTestBase {
     }
 
     @Nested
-    @DisplayName("Defauts constates")
-    class Defauts {
+    @DisplayName("Validation du corps")
+    class Validation {
 
+        /**
+         * {@code passwordEncoder.encode("")} ne leve pas : une chaine vide etait
+         * chiffree et stockee comme un mot de passe ordinaire. Le compte
+         * paraissait normal et son empreinte etait celle du vide.
+         */
         @Test
-        @DisplayName("DEFAUT : la liste des comptes expose toutes les empreintes de mots de passe")
-        void listeExposeLesEmpreintes() throws Exception {
-            mockMvc.perform(get(LISTE).header("Authorization", bearerAdmin()))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[0].password").value(startsWith("$2a$")));
+        @DisplayName("400 quand le mot de passe est vide ou absent")
+        void motDePasseObligatoire() throws Exception {
+            String jetonAdmin = bearerAdmin();
+
+            mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(compteJson("qa-sans-mot-de-passe", "QA", "", "User")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("password")));
+
+            mockMvc.perform(post(LISTE).header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "username", "qa-sans-champ",
+                                    "name", "QA",
+                                    "role", List.of(Map.of("roleName", "User"))))))
+                    .andExpect(status().isBadRequest());
+
+            assertThat(usersRepository.findByUsername("qa-sans-mot-de-passe")).isEmpty();
+            assertThat(usersRepository.findByUsername("qa-sans-champ")).isEmpty();
+        }
+
+        /**
+         * Un compte sans role s'authentifie mais ne porte aucune autorite : toutes
+         * les routes lui repondent 403. Le refuser a la creation evite de livrer
+         * un compte inutilisable qui parait pourtant valide.
+         */
+        @Test
+        @DisplayName("400 quand aucun role n'est fourni")
+        void roleObligatoire() throws Exception {
+            mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "username", "qa-sans-role",
+                                    "name", "QA",
+                                    "password", "secret"))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("role")));
+
+            assertThat(usersRepository.findByUsername("qa-sans-role")).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("PUT /{id}/password")
+    class ChangementDeMotDePasse {
+
+        private String motDePasseJson(String actuel, String nouveau) throws Exception {
+            Map<String, Object> corps = new java.util.LinkedHashMap<>();
+            corps.put("motDePasseActuel", actuel);
+            corps.put("nouveauMotDePasse", nouveau);
+            return json.writeValueAsString(corps);
         }
 
         @Test
-        @DisplayName("DEFAUT : un compte sans mot de passe est accepte a la creation")
-        void motDePasseAbsent() throws Exception {
-            // passwordEncoder.encode(null) leverait ; c'est bien une chaine vide,
-            // acceptee sans broncher, qui est chiffree et stockee.
-            mockMvc.perform(post(LISTE).header("Authorization", bearerAdmin())
+        @DisplayName("Un administrateur change le mot de passe d'un tiers sans connaitre l'ancien")
+        void adminChangeSansAncien() throws Exception {
+            Integer idA1 = fixtures.getA1().getUserId();
+
+            mockMvc.perform(put(PAR_ID + "/password", idA1).header("Authorization", bearerAdmin())
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(compteJson("qa-sans-mot-de-passe", "QA", "", "User")))
+                            .content(motDePasseJson(null, "nouveau-mot-de-passe")))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(post("/authenticate").contentType(MediaType.APPLICATION_JSON)
+                            .content(identifiants(ReservationTestFixtures.A1_USERNAME, "nouveau-mot-de-passe")))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("Un adherent change le sien en fournissant l'ancien")
+        void adherentChangeLeSien() throws Exception {
+            Integer idA1 = fixtures.getA1().getUserId();
+
+            mockMvc.perform(put(PAR_ID + "/password", idA1).header("Authorization", bearerAdherent())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(motDePasseJson(ReservationTestFixtures.A1_USERNAME, "mon-nouveau-secret")))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(post("/authenticate").contentType(MediaType.APPLICATION_JSON)
+                            .content(identifiants(ReservationTestFixtures.A1_USERNAME, "mon-nouveau-secret")))
+                    .andExpect(status().isOk());
+        }
+
+        /**
+         * Un jeton vole, ou un poste laisse ouvert, ne doit pas suffire a
+         * verrouiller le compte de son proprietaire.
+         */
+        @Test
+        @DisplayName("409 quand l'adherent se trompe de mot de passe actuel")
+        void ancienMotDePasseVerifie() throws Exception {
+            Integer idA1 = fixtures.getA1().getUserId();
+
+            mockMvc.perform(put(PAR_ID + "/password", idA1).header("Authorization", bearerAdherent())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(motDePasseJson("ce-n-est-pas-le-bon", "peu-importe")))
+                    .andExpect(status().isConflict());
+
+            mockMvc.perform(post("/authenticate").contentType(MediaType.APPLICATION_JSON)
+                            .content(identifiants(ReservationTestFixtures.A1_USERNAME,
+                                    ReservationTestFixtures.A1_USERNAME)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("403 quand un adherent vise le compte d'un autre")
+        void compteDAutruiRefuse() throws Exception {
+            mockMvc.perform(put(PAR_ID + "/password", fixtures.getA2().getUserId())
+                            .header("Authorization", bearerAdherent())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(motDePasseJson(ReservationTestFixtures.A2_USERNAME, "vole")))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("400 quand le nouveau mot de passe est trop court")
+        void nouveauMotDePasseTropCourt() throws Exception {
+            mockMvc.perform(put(PAR_ID + "/password", fixtures.getA1().getUserId())
+                            .header("Authorization", bearerAdmin())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(motDePasseJson(null, "ab")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString("nouveauMotDePasse")));
+        }
+    }
+
+    @Nested
+    @DisplayName("DELETE /{id}")
+    class Suppression {
+
+        @Test
+        @DisplayName("204, puis 404 a la relecture")
+        void suppressionNominale() throws Exception {
+            String jetonAdmin = bearerAdmin();
+            Integer id = fixtures.getA2().getUserId();
+
+            mockMvc.perform(delete(PAR_ID, id).header("Authorization", jetonAdmin))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get(PAR_ID, id).header("Authorization", jetonAdmin))
+                    .andExpect(status().isNotFound());
+            assertThat(usersRepository.findById(id)).isEmpty();
+        }
+
+        /**
+         * A3 detient quatre livres : le supprimer ferait disparaitre du systeme
+         * quatre exemplaires bel et bien sortis.
+         */
+        @Test
+        @DisplayName("409 quand le compte detient encore un livre")
+        void empruntEnCoursBloque() throws Exception {
+            Integer idA3 = fixtures.getA3().getUserId();
+
+            mockMvc.perform(delete(PAR_ID, idA3).header("Authorization", bearerAdmin()))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value(containsString(ReservationTestFixtures.A3_USERNAME)));
+
+            assertThat(usersRepository.findById(idA3)).isPresent();
+        }
+
+        @Test
+        @DisplayName("409 quand le compte porte une reservation active")
+        void reservationActiveBloque() throws Exception {
+            String jetonAdmin = bearerAdmin();
+            Integer idA1 = fixtures.getA1().getUserId();
+
+            mockMvc.perform(post("/api/reservations").header("Authorization", jetonAdmin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(demandeDeReservation(fixtures.getL2().getBookId(), idA1)))
+                    .andExpect(status().isCreated());
+
+            mockMvc.perform(delete(PAR_ID, idA1).header("Authorization", jetonAdmin))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.message").value(containsString("reservation")));
+        }
+
+        /**
+         * Se supprimer soi-meme ferait perdre la main sur l'application, et
+         * peut-etre le dernier compte administrateur avec.
+         */
+        @Test
+        @DisplayName("409 quand l'administrateur se supprime lui-meme")
+        void autoSuppressionRefusee() throws Exception {
+            String jetonAdmin = bearerAdmin();
+            Integer idAdmin = usersRepository.findByUsername(ADMIN_USERNAME).orElseThrow().getUserId();
+
+            mockMvc.perform(delete(PAR_ID, idAdmin).header("Authorization", jetonAdmin))
+                    .andExpect(status().isConflict());
+
+            assertThat(usersRepository.findByUsername(ADMIN_USERNAME)).isPresent();
+        }
+
+        @Test
+        @DisplayName("403 pour un adherent, 404 sur un identifiant inconnu")
+        void habilitationEtIdentifiantInconnu() throws Exception {
+            mockMvc.perform(delete(PAR_ID, fixtures.getA2().getUserId())
+                            .header("Authorization", bearerAdherent()))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(delete(PAR_ID, 999_999).header("Authorization", bearerAdmin()))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /admin/roles et GET /me")
+    class RolesEtProfil {
+
+        @Test
+        @DisplayName("La liste des roles nomme Admin et User avec leurs identifiants")
+        void listeDesRoles() throws Exception {
+            String jetonAdmin = bearerAdmin();
+
+            mockMvc.perform(get("/admin/roles").header("Authorization", jetonAdmin))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$[*].roleName", hasItems("Admin", "User")))
+                    .andExpect(jsonPath("$[0].roleId").isNumber());
+        }
+
+        @Test
+        @DisplayName("Un adherent peut lire la liste des roles, mais pas sans jeton")
+        void listeDesRolesOuverteAuxAdherents() throws Exception {
+            mockMvc.perform(get("/admin/roles").header("Authorization", bearerAdherent()))
                     .andExpect(status().isOk());
 
-            assertThat(usersRepository.findByUsername("qa-sans-mot-de-passe")).isPresent();
+            mockMvc.perform(get("/admin/roles")).andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("GET /me renvoie le compte du porteur du jeton, sans son empreinte")
+        void profilDeLAppelant() throws Exception {
+            mockMvc.perform(get("/me").header("Authorization", bearerAdherent()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.userId").value(fixtures.getA1().getUserId()))
+                    .andExpect(jsonPath("$.username").value(ReservationTestFixtures.A1_USERNAME))
+                    .andExpect(jsonPath("$.role[0].roleName").value("User"))
+                    .andExpect(jsonPath("$.password").doesNotExist());
+        }
+
+        @Test
+        @DisplayName("GET /me repond 401 sans jeton")
+        void profilSansJeton() throws Exception {
+            mockMvc.perform(get("/me")).andExpect(status().isUnauthorized());
         }
     }
 }

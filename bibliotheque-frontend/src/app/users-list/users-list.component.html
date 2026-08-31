@@ -1,31 +1,145 @@
-<h2>User List</h2>
-<div class="table-responsive">
-    <table class="table table-success table-striped">
-        <thead>
-            <tr>
-                <th> User ID </th>
-                <th> Name </th>
-                <th> Username </th>
-                <th> Role </th>
-                <th> View History </th>
-                <th> Edit User </th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr *ngFor="let user of users">
-                <td> {{ user.userId }} </td>
-                <td> {{ user.name }} </td>
-                <td> {{ user.username }} </td>
-                <td> {{ user.role[0].roleName }} </td>
-                <td>        
-                    <div *ngIf="user.role[0].roleName === 'User'">
-                        <button (click) = "userDetails(user.userId)" class="btn btn-success"> View </button>
-                    </div>
-                </td>
-                <td>
-                    <button (click) = "updateUser(user.userId)" class="btn btn-info"> Edit </button> 
-                </td>
-            </tr>
-        </tbody>
-    </table>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="users" [size]="20"></app-icon></span>
+      <h1>Adhérents</h1>
+    </div>
+    <p class="ds-page-head__sub">
+      Comptes de la bibliothèque, administrateurs compris.
+    </p>
+  </div>
+  <div class="ds-page-head__actions">
+    <button type="button" class="btn btn-primary" (click)="ajouter()">
+      <app-icon name="plus" [size]="18"></app-icon>
+      Ajouter un compte
+    </button>
+  </div>
 </div>
+
+<div class="ds-toolbar" *ngIf="!chargement && !erreur && users.length > 0">
+  <div class="ds-toolbar__search">
+    <label class="ds-label" for="rechercheUser">Rechercher</label>
+    <div class="ds-input-wrap ds-input-wrap--search">
+      <span class="ds-input-icon"><app-icon name="search" [size]="16"></app-icon></span>
+      <input type="search"
+             id="rechercheUser"
+             class="form-control"
+             placeholder="Nom ou identifiant…"
+             [(ngModel)]="recherche"
+             name="recherche">
+    </div>
+  </div>
+
+  <div class="ds-toolbar__filter">
+    <label class="ds-label" for="filtreRole">Rôle</label>
+    <select id="filtreRole" class="form-select" [(ngModel)]="filtreRole" name="filtreRole">
+      <option value="TOUS">Tous les rôles</option>
+      <option value="Admin">Administrateurs</option>
+      <option value="User">Adhérents</option>
+    </select>
+  </div>
+
+  <button *ngIf="filtreActif" type="button" class="btn btn-ghost" (click)="reinitialiserFiltres()">
+    <app-icon name="close" [size]="16"></app-icon>
+    Effacer
+  </button>
+</div>
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement" class="ds-table-wrap" role="status" aria-label="Chargement des comptes">
+  <div class="skeleton-row" *ngFor="let i of squelettes">
+    <span class="ds-skeleton" style="width:36px;height:36px;border-radius:50%;flex:none"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:3"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+  </div>
+</div>
+
+<!-- 2. ERREUR -->
+<div *ngIf="!chargement && erreur" class="ds-card">
+  <app-error-state title="Liste des comptes indisponible"
+                   [message]="erreur"
+                   (retry)="charger()">
+  </app-error-state>
+</div>
+
+<!-- 3. AUCUN COMPTE -->
+<div *ngIf="!chargement && !erreur && users.length === 0" class="ds-card">
+  <app-empty-state icon="users"
+                   title="Aucun compte enregistré"
+                   text="Créez le premier compte pour permettre à un adhérent d'emprunter et de réserver.">
+    <button type="button" class="btn btn-primary" (click)="ajouter()">
+      <app-icon name="plus" [size]="18"></app-icon>
+      Ajouter un compte
+    </button>
+  </app-empty-state>
+</div>
+
+<!-- 3 bis. FILTRE SANS RÉSULTAT -->
+<div *ngIf="!chargement && !erreur && users.length > 0 && comptesFiltres.length === 0" class="ds-card">
+  <app-empty-state icon="search"
+                   title="Aucun compte ne correspond"
+                   text="Aucun compte ne répond à cette recherche. Modifiez le nom saisi ou changez de rôle.">
+    <button type="button" class="btn btn-secondary" (click)="reinitialiserFiltres()">
+      <app-icon name="refresh" [size]="16"></app-icon>
+      Effacer les filtres
+    </button>
+  </app-empty-state>
+</div>
+
+<!-- 4. DONNÉES -->
+<div *ngIf="!chargement && !erreur && comptesFiltres.length > 0" class="ds-table-wrap ds-enter">
+  <div class="ds-table-scroll">
+    <table class="ds-table ds-table--cards">
+      <caption class="visually-hidden">Liste des comptes</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nom</th>
+          <th scope="col">Identifiant</th>
+          <th scope="col">Rôle</th>
+          <th scope="col" class="ds-table__actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of comptesFiltres; trackBy: suivreParId">
+          <td data-label="Nom">
+            <span class="user-cell">
+              <span class="user-avatar" aria-hidden="true">{{ initiales(user) }}</span>
+              <span>
+                <span class="ds-cell-title">{{ user.name }}</span>
+                <span class="ds-cell-sub">Réf. {{ user.userId }}</span>
+              </span>
+            </span>
+          </td>
+          <td data-label="Identifiant"><code class="user-login">{{ user.username }}</code></td>
+          <td data-label="Rôle">
+            <span class="ds-badge"
+                  [ngClass]="estAdherent(user) ? 'ds-badge--info' : 'ds-badge--primary'">
+              {{ role(user) }}
+            </span>
+          </td>
+          <td data-label="" class="ds-table__actions">
+            <span class="ds-actions">
+              <button *ngIf="estAdherent(user)"
+                      type="button" class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Voir les emprunts de ' + user.name"
+                      title="Historique des emprunts"
+                      (click)="consulter(user.userId)">
+                <app-icon name="clock" [size]="16"></app-icon>
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm btn-icon"
+                      [attr.aria-label]="'Modifier ' + user.name"
+                      title="Modifier"
+                      (click)="modifier(user.userId)">
+                <app-icon name="edit" [size]="16"></app-icon>
+              </button>
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p *ngIf="!chargement && !erreur && comptesFiltres.length > 0" class="ds-hint list-count">
+  {{ comptesFiltres.length }} compte(s) affiché(s)<span *ngIf="filtreActif"> sur {{ users.length }}</span>.
+</p>

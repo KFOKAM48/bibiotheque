@@ -1,0 +1,113 @@
+<form #bookForm="ngForm" (ngSubmit)="surSoumission(bookForm)" autocomplete="off" novalidate>
+  <div class="ds-card">
+    <div class="ds-card__body">
+
+      <div class="ds-field">
+        <label class="ds-label" for="bookName">
+          Titre<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <input type="text"
+               id="bookName"
+               name="bookName"
+               class="form-control"
+               [class.ds-invalid]="bookName.invalid && (bookName.touched || soumis)"
+               [(ngModel)]="book.bookName"
+               #bookName="ngModel"
+               required
+               maxlength="255"
+               placeholder="Le Petit Prince"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="bookName.invalid && (bookName.touched || soumis)">
+        <app-field-error *ngIf="bookName.errors?.['required'] && (bookName.touched || soumis)">
+          Le titre est obligatoire.
+        </app-field-error>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="bookAuthor">
+          Auteur<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <input type="text"
+               id="bookAuthor"
+               name="bookAuthor"
+               class="form-control"
+               [class.ds-invalid]="bookAuthor.invalid && (bookAuthor.touched || soumis)"
+               [(ngModel)]="book.bookAuthor"
+               #bookAuthor="ngModel"
+               required
+               maxlength="255"
+               placeholder="Antoine de Saint-Exupéry"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="bookAuthor.invalid && (bookAuthor.touched || soumis)">
+        <app-field-error *ngIf="bookAuthor.errors?.['required'] && (bookAuthor.touched || soumis)">
+          L'auteur est obligatoire.
+        </app-field-error>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="bookGenre">Genre</label>
+        <input type="text"
+               id="bookGenre"
+               name="bookGenre"
+               class="form-control"
+               [(ngModel)]="book.bookGenre"
+               maxlength="255"
+               placeholder="Conte, roman, essai…"
+               [disabled]="envoiEnCours">
+        <p class="ds-hint">Facultatif.</p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="noOfCopies">
+          Nombre d'exemplaires<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <!--
+          type="number" avec min="0" : le champ etait un type="text" sans
+          contrainte. Un stock negatif rend le livre reservable au sens de
+          RG-01, alors que le catalogue affiche « -5 exemplaires ».
+        -->
+        <input type="number"
+               id="noOfCopies"
+               name="noOfCopies"
+               class="form-control"
+               [class.ds-invalid]="noOfCopies.invalid && (noOfCopies.touched || soumis)"
+               [(ngModel)]="book.noOfCopies"
+               #noOfCopies="ngModel"
+               required
+               min="0"
+               step="1"
+               inputmode="numeric"
+               placeholder="0"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="noOfCopies.invalid && (noOfCopies.touched || soumis)">
+
+        <app-field-error *ngIf="noOfCopies.errors?.['required'] && (noOfCopies.touched || soumis)">
+          Le nombre d'exemplaires est obligatoire.
+        </app-field-error>
+        <app-field-error *ngIf="noOfCopies.errors?.['min'] && (noOfCopies.touched || soumis)">
+          Le nombre d'exemplaires ne peut pas être négatif.
+        </app-field-error>
+        <p *ngIf="noOfCopies.valid || (!noOfCopies.touched && !soumis)" class="ds-hint">
+          Zéro est accepté : le livre est alors indisponible, donc réservable.
+        </p>
+      </div>
+
+      <!-- Refus du serveur : message métier affiché tel quel. -->
+      <div *ngIf="erreur" class="ds-alert ds-alert--danger" role="alert">
+        <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+        <span class="ds-alert__body">{{ erreur }}</span>
+      </div>
+    </div>
+
+    <div class="ds-card__foot form-foot">
+      <button type="button" class="btn btn-secondary" [disabled]="envoiEnCours" (click)="annuler.emit()">
+        Annuler
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="envoiEnCours">
+        <span *ngIf="envoiEnCours" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        <app-icon *ngIf="!envoiEnCours" name="check" [size]="18"></app-icon>
+        {{ envoiEnCours ? 'Enregistrement…' : libelleSoumission }}
+      </button>
+    </div>
+  </div>
+</form>

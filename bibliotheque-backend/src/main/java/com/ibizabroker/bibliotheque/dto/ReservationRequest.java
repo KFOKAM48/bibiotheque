@@ -1,4 +1,4 @@
-package com.ibizabroker.bibliotheque.entity;
+package com.ibizabroker.bibliotheque.dto;
 
 import lombok.Data;
 

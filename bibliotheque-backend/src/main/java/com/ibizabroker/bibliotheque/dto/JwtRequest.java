@@ -1,4 +1,4 @@
-package com.ibizabroker.bibliotheque.entity;
+package com.ibizabroker.bibliotheque.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

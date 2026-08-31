@@ -1,0 +1,17 @@
+/* Deux colonnes dès qu'il y a la place, empilées sinon. */
+.resa-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+  .resa-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.resa-loading { padding: var(--space-3) 0 0; }
+.resa-error { margin-top: var(--space-4); }
+.resa-foot { display: flex; justify-content: flex-end; }
+
+@media (max-width: 479.98px) {
+  .resa-foot .btn { width: 100%; }
+}

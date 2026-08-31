@@ -1,24 +1,51 @@
-<div class="container">
-<div class="col-12 col-md-8 col-lg-6 mx-auto">
-    <h3 class="text-center"> Edit User </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
-        </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
-        </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
-        </div>
-
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="edit" [size]="20"></app-icon></span>
+      <h1>Modifier un compte</h1>
+    </div>
+    <p class="ds-page-head__sub" *ngIf="!chargement && !erreurChargement">{{ user.name }}</p>
+  </div>
+  <div class="ds-page-head__actions">
+    <button type="button" class="btn btn-ghost btn-sm" (click)="retour()">
+      <app-icon name="arrow-left" [size]="16"></app-icon>
+      Retour aux adhérents
+    </button>
+  </div>
 </div>
+
+<div class="form-page">
+
+  <!-- 1. CHARGEMENT -->
+  <div *ngIf="chargement" class="ds-card" role="status" aria-label="Chargement du compte">
+    <div class="ds-card__body ds-stack">
+      <span class="ds-skeleton ds-skeleton--text" style="width:30%"></span>
+      <span class="ds-skeleton" style="height:42px"></span>
+      <span class="ds-skeleton ds-skeleton--text" style="width:30%"></span>
+      <span class="ds-skeleton" style="height:42px"></span>
+      <span class="ds-skeleton ds-skeleton--text" style="width:30%"></span>
+      <span class="ds-skeleton" style="height:42px"></span>
+    </div>
+  </div>
+
+  <!-- 2. ERREUR -->
+  <div *ngIf="!chargement && erreurChargement" class="ds-card">
+    <app-error-state title="Compte introuvable"
+                     [message]="erreurChargement"
+                     (retry)="charger()">
+    </app-error-state>
+  </div>
+
+  <!-- 3. FORMULAIRE -->
+  <app-user-form *ngIf="!chargement && !erreurChargement"
+                 class="ds-enter"
+                 [user]="user"
+                 [roles]="roles"
+                 mode="modification"
+                 [envoiEnCours]="envoiEnCours"
+                 [erreur]="erreur"
+                 libelleSoumission="Enregistrer les modifications"
+                 (soumettre)="enregistrer($event)"
+                 (annuler)="retour()">
+  </app-user-form>
 </div>

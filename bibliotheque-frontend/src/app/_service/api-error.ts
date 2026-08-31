@@ -43,7 +43,7 @@ export function messageErreur(err: HttpErrorResponse): string {
   // precis que le libelle generique attache au code.
   const message = messageDuCorps(err.error);
   if (message) {
-    return message;
+    return LIBELLES_TECHNIQUES[message] ?? message;
   }
 
   if (err.status === 401) {
@@ -57,6 +57,20 @@ export function messageErreur(err: HttpErrorResponse): string {
   // information exploitable, autant la donner.
   return `Erreur inattendue (HTTP ${err.status}).`;
 }
+
+/**
+ * Les rares messages du backend qui sont des codes, pas des phrases.
+ *
+ * <p>`POST /authenticate` repond `INVALID_CREDENTIALS` : c'est un libelle de
+ * contrat, volontairement identique pour un mot de passe faux et pour un compte
+ * inexistant — les distinguer dirait a un attaquant quels identifiants
+ * existent. Il est traduit ici, et nulle part ailleurs, pour que la regle du
+ * projet — afficher le message du serveur tel quel — reste vraie partout
+ * ailleurs.
+ */
+const LIBELLES_TECHNIQUES: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
+};
 
 /** Le backend n'a pas repondu du tout : eteint, injoignable, ou proxy en echec. */
 export const SERVEUR_INACCESSIBLE =

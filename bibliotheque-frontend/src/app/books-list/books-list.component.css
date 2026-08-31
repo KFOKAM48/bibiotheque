@@ -1,0 +1,13 @@
+/* Squelette d'une ligne de tableau : mêmes hauteur et gouttières que les
+   vraies lignes, pour que rien ne saute quand les données arrivent. */
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.skeleton-row:last-child { border-bottom: 0; }
+
+.list-count { margin-top: var(--space-3); }
+

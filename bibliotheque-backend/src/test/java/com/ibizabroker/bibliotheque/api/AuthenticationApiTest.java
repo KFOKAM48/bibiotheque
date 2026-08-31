@@ -66,21 +66,22 @@ class AuthenticationApiTest extends ApiTestBase {
         }
 
         /**
-         * Defaut constate, fige ici pour qu'il ne passe pas inapercu : la reponse
-         * embarque l'entite {@code Users} telle quelle, donc l'empreinte BCrypt du
-         * mot de passe. Le jour ou un DTO la retire, ce test echoue et signale
-         * qu'il faut le mettre a jour — c'est le but.
+         * Non-regression d'un defaut corrige : la reponse
+         * publiait l'entite {@code Users} telle quelle, empreinte BCrypt du mot de
+         * passe comprise : chaque connexion renvoyait au navigateur de quoi
+         * attaquer le mot de passe hors ligne, sans limite de tentatives et sans
+         * laisser de trace cote serveur. La reponse passe desormais par un DTO.
          */
         @Test
-        @DisplayName("DEFAUT : la reponse expose l'empreinte du mot de passe")
-        void reponseExposeLeHash() throws Exception {
+        @DisplayName("La reponse n'expose pas l'empreinte du mot de passe")
+        void reponseSansEmpreinte() throws Exception {
             mockMvc.perform(post(ROUTE)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(identifiants(a1(), a1())))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.user.password").exists())
-                    .andExpect(jsonPath("$.user.password").value(
-                            org.hamcrest.Matchers.startsWith("$2a$")));
+                    .andExpect(jsonPath("$.user.password").doesNotExist())
+                    .andExpect(jsonPath("$.user.username").value(a1()))
+                    .andExpect(jsonPath("$.user.role[0].roleName").value("User"));
         }
     }
 
@@ -143,23 +144,37 @@ class AuthenticationApiTest extends ApiTestBase {
         }
 
         /**
-         * L'implementation enveloppe {@code BadCredentialsException} dans un
+         * L'implementation enveloppait {@code BadCredentialsException} dans un
          * {@code new Exception("INVALID_CREDENTIALS")}. Le filtre de securite
-         * deroule la chaine de causes, retrouve l'exception d'authentification et
-         * rend la main a l'entry point : le client recoit un 401 generique, et le
-         * libelle INVALID_CREDENTIALS annonce par la documentation OpenAPI
-         * n'apparait jamais dans le corps.
+         * deroulait la chaine de causes, retrouvait l'exception d'authentification
+         * et rendait la main a l'entry point : le client recevait un 401 sans
+         * corps, et le libelle INVALID_CREDENTIALS annonce par la documentation
+         * OpenAPI n'apparaissait jamais. Le service leve maintenant une
+         * BadCredentialsException que le gestionnaire global traduit lui-meme.
          */
         @Test
-        @DisplayName("ECART DOC : le corps du 401 ne contient pas INVALID_CREDENTIALS")
-        void libelleAbsentDuCorps() throws Exception {
-            String corps = mockMvc.perform(post(ROUTE)
+        @DisplayName("Le corps du 401 porte le libelle INVALID_CREDENTIALS")
+        void libellePresentDansLeCorps() throws Exception {
+            mockMvc.perform(post(ROUTE)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(identifiants(a1(), "mauvais")))
                     .andExpect(status().isUnauthorized())
-                    .andReturn().getResponse().getContentAsString();
+                    .andExpect(jsonPath("$.status").value("401"))
+                    .andExpect(jsonPath("$.message").value("INVALID_CREDENTIALS"));
+        }
 
-            assertThat(corps).doesNotContain("INVALID_CREDENTIALS");
+        /**
+         * Le meme libelle sert pour un compte inexistant : distinguer les deux
+         * dirait a un attaquant quels identifiants existent.
+         */
+        @Test
+        @DisplayName("Un compte inexistant rend le meme libelle qu'un mot de passe faux")
+        void libelleIndiscernable() throws Exception {
+            mockMvc.perform(post(ROUTE)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(identifiants("qa-compte-jamais-cree", "peu-importe")))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.message").value("INVALID_CREDENTIALS"));
         }
     }
 

@@ -63,6 +63,11 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-bibliotheque}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-bibliotheque}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-developpement-uniquement-remplacer-cette-cle-par-au-moins-64-octets-aleatoires}
+      # Origines autorisees a appeler l'API depuis un navigateur. L'interface
+      # passe par nginx et se trouve donc en meme origine ; cette liste sert aux
+      # appels directs vers le port publie du backend (ng serve, outils, Swagger
+      # d'une autre origine).
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:${FRONTEND_PORT:-4200},http://localhost}
       # Cree au premier demarrage les roles, le compte admin et quelques livres.
       APP_SEED_ENABLED: "true"
       APP_SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}

@@ -36,6 +36,15 @@
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
+		<!-- Bean Validation (jakarta.validation + Hibernate Validator).
+		     Sans ce starter, @Valid sur un @RequestBody est ignore en silence :
+		     les annotations @NotBlank / @Min posees sur les DTO ne declenchent
+		     rien et le corps entre en base tel quel. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
 		<!-- Documentation OpenAPI + interface Swagger UI sur /swagger-ui.html -->
 		<dependency>
 			<groupId>org.springdoc</groupId>

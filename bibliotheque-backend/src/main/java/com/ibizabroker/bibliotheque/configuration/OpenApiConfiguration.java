@@ -44,9 +44,16 @@ public class OpenApiConfiguration {
                                 | `A2` | `a2123` | User |
                                 | `A3` | `a3123` | User |
 
-                                Les routes `/admin/**` exigent le role `Admin`, a deux exceptions pres
-                                signalees sur les operations concernees. `/authenticate` et `/borrow/**`
-                                sont ouvertes, sans jeton.""")
+                                **Habilitations.** `POST /authenticate` est la seule route ouverte :
+                                toutes les autres exigent un jeton. Les routes `/admin/**` reclament en
+                                plus le role `Admin`, sauf la consultation du catalogue
+                                (`GET /admin/books`, `GET /admin/books/{id}`), la liste des roles
+                                (`GET /admin/roles`) et le changement de son propre mot de passe.
+
+                                Sur `/borrow/**` et `/api/reservations/**`, un adherent n'agit et ne
+                                consulte que ses propres enregistrements ; un administrateur agit sur
+                                ceux de tout le monde. `GET /me` renvoie le compte du porteur du
+                                jeton.""")
                         .version("v1")
                         .contact(new Contact().name("Bibliotheque"))
                         .license(new License().name("Usage pedagogique")))

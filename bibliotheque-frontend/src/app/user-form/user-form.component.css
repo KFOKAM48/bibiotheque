@@ -1,0 +1,12 @@
+/* Pied de formulaire : actions alignées à droite, empilées sur mobile pour
+   rester confortables au doigt. */
+.form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 479.98px) {
+  .form-foot { flex-direction: column-reverse; }
+  .form-foot .btn { width: 100%; }
+}

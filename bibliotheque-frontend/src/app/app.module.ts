@@ -28,6 +28,19 @@ import { ReservationsComponent } from './reservations/reservations.component';
 import { ReservationsListComponent } from './reservations-list/reservations-list.component';
 import { CreateReservationComponent } from './create-reservation/create-reservation.component';
 
+// Briques partagees du design system : declarees une fois, utilisees partout.
+import { IconComponent } from './_shared/icon/icon.component';
+import { PasswordInputComponent } from './_shared/password-input/password-input.component';
+import { ConfirmDialogComponent } from './_shared/confirm-dialog/confirm-dialog.component';
+import { ToastContainerComponent } from './_shared/toast/toast-container.component';
+import { EmptyStateComponent } from './_shared/empty-state/empty-state.component';
+import { ErrorStateComponent } from './_shared/error-state/error-state.component';
+import { FieldErrorComponent } from './_shared/field-error/field-error.component';
+import { DateFrPipe } from './_shared/date-fr.pipe';
+import { JaugeComponent } from './_shared/jauge/jauge.component';
+import { BookFormComponent } from './book-form/book-form.component';
+import { UserFormComponent } from './user-form/user-form.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -49,6 +62,18 @@ import { CreateReservationComponent } from './create-reservation/create-reservat
     ReservationsComponent,
     ReservationsListComponent,
     CreateReservationComponent,
+
+    IconComponent,
+    PasswordInputComponent,
+    ConfirmDialogComponent,
+    ToastContainerComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    FieldErrorComponent,
+    DateFrPipe,
+    JaugeComponent,
+    BookFormComponent,
+    UserFormComponent,
   ],
   imports: [
     BrowserModule,

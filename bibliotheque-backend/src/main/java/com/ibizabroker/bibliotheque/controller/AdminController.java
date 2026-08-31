@@ -1,196 +1,174 @@
 package com.ibizabroker.bibliotheque.controller;
 
-import com.ibizabroker.bibliotheque.dao.RoleRepository;
-import com.ibizabroker.bibliotheque.dao.UsersRepository;
-import com.ibizabroker.bibliotheque.entity.Role;
-import com.ibizabroker.bibliotheque.entity.Users;
-import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
-import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import com.ibizabroker.bibliotheque.configuration.AppelantCourant;
+import com.ibizabroker.bibliotheque.dto.PasswordChangeRequest;
+import com.ibizabroker.bibliotheque.dto.RoleResponse;
+import com.ibizabroker.bibliotheque.dto.UserCreateRequest;
+import com.ibizabroker.bibliotheque.dto.UserResponse;
+import com.ibizabroker.bibliotheque.dto.UserUpdateRequest;
+import com.ibizabroker.bibliotheque.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 @RestController
 @RequestMapping("/admin")
-@Tag(name = "Utilisateurs", description = "Gestion des comptes. Jeton obligatoire, role Admin sauf mention contraire.")
+@Tag(name = "Utilisateurs", description = "Gestion des comptes et des roles. Jeton obligatoire, "
+        + "role Admin sauf mention contraire.")
 public class AdminController {
 
-    @Autowired
-    private UsersRepository usersRepository;
+    private final UserService userService;
 
-    @Autowired
-    private RoleRepository roleRepository;
+    private final AppelantCourant appelant;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    public AdminController(UserService userService, AppelantCourant appelant) {
+        this.userService = userService;
+        this.appelant = appelant;
+    }
 
     @PostMapping("/users")
     @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Creer un utilisateur",
             description = """
-                    Enregistre un utilisateur ; le mot de passe est chiffre en BCrypt avant insertion.
-                    Le corps attend username, name, password et role (liste de { roleId, roleName }).
+                    Enregistre un utilisateur ; le mot de passe est chiffre en BCrypt avant insertion
+                    et n'apparait dans aucune reponse.
+
+                    Le corps attend username, name, password et role (liste de { roleId, roleName }),
+                    tous obligatoires. Les roles cites doivent deja exister : voir GET /admin/roles.
 
                     L'identifiant de connexion est unique : le reutiliser repond 409.""")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Utilisateur cree, renvoye avec son mot de passe chiffre"),
-            @ApiResponse(responseCode = "400", description = "Champ username absent ou vide"),
+            @ApiResponse(responseCode = "201", description = "Utilisateur cree"),
+            @ApiResponse(responseCode = "400", description = "Champ obligatoire absent, vide, ou role inconnu"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
             @ApiResponse(responseCode = "409", description = "Identifiant de connexion deja pris")
     })
-    public Users addUserByAdmin(@RequestBody Users user) {
-        exigerUnIdentifiant(user.getUsername());
-        refuserSiIdentifiantPris(user.getUsername(), null);
-        user.setRole(resoudreLesRoles(user.getRole()));
-
-        String password = user.getPassword();
-        String encryptPassword = passwordEncoder.encode(password);
-        user.setPassword(encryptPassword);
-        usersRepository.save(user);
-        return user;
+    public ResponseEntity<UserResponse> addUserByAdmin(@Valid @RequestBody UserCreateRequest demande) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.creer(demande));
     }
 
     @GetMapping("/users")
     @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Lister les utilisateurs",
-            description = "Renvoie tous les comptes avec leurs roles.")
+            description = "Renvoie tous les comptes avec leurs roles, sans les mots de passe.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste des utilisateurs"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin")
     })
-    public List<Users> getAllUsers() {
-        return usersRepository.findAll();
+    public List<UserResponse> getAllUsers() {
+        return userService.listerLesComptes();
     }
 
-    @PreAuthorize("hasRole('Admin')")
     @GetMapping("/users/{id}")
+    @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Consulter un utilisateur",
-            description = "Renvoie un compte par son identifiant.")
+            description = "Renvoie un compte par son identifiant. Un adherent consulte le sien par GET /me.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Utilisateur trouve"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
             @ApiResponse(responseCode = "404", description = "Aucun utilisateur avec cet identifiant")
     })
-    public ResponseEntity<Users> getUserById(@PathVariable Integer id) {
-        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
-        return ResponseEntity.ok(user);
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Integer id) {
+        return ResponseEntity.ok(userService.consulter(id));
     }
 
-    @PreAuthorize("hasRole('Admin')")
     @PutMapping("/users/{id}")
+    @PreAuthorize("hasRole('Admin')")
     @Operation(summary = "Modifier un utilisateur",
             description = """
                     Met a jour le nom, l'identifiant de connexion et les roles.
-                    Le mot de passe n'est pas modifiable par cette route : il est conserve tel quel.""")
+                    Le mot de passe a sa propre route : PUT /admin/users/{id}/password.""")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Utilisateur mis a jour"),
-            @ApiResponse(responseCode = "400", description = "Champ username absent ou vide"),
+            @ApiResponse(responseCode = "400", description = "Champ obligatoire absent, vide, ou role inconnu"),
             @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
             @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
             @ApiResponse(responseCode = "404", description = "Aucun utilisateur avec cet identifiant"),
             @ApiResponse(responseCode = "409", description = "Identifiant de connexion deja pris par un autre compte")
     })
-    public ResponseEntity<Users> updateUser(@PathVariable Integer id, @RequestBody Users userDetails) {
-        Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
-
-        exigerUnIdentifiant(userDetails.getUsername());
-        refuserSiIdentifiantPris(userDetails.getUsername(), id);
-
-        user.setName(userDetails.getName());
-        user.setRole(resoudreLesRoles(userDetails.getRole()));
-        user.setUsername(userDetails.getUsername());
-
-        Users updatedUser = usersRepository.save(user);
-        return ResponseEntity.ok(updatedUser);
+    public ResponseEntity<UserResponse> updateUser(@PathVariable Integer id,
+                                                   @Valid @RequestBody UserUpdateRequest demande) {
+        return ResponseEntity.ok(userService.modifier(id, demande));
     }
 
-    /**
-     * Remplace les roles recus dans le corps de la requete par les lignes
-     * correspondantes de la table {@code role}.
-     *
-     * <p>Sans cette resolution, un role decrit par son seul {@code roleName}
-     * creait une nouvelle ligne a chaque appel : la base finissait avec plusieurs
-     * « Admin » distincts, et deux comptes nommement administrateurs pouvaient
-     * porter des identifiants de role differents.
-     *
-     * <p>Le {@code roleId} prime quand il est fourni, sinon le nom sert de cle.
-     * Un role inconnu est refuse plutot que cree : ouvrir la creation de roles a
-     * cette route reviendrait a laisser le client inventer ses propres
-     * habilitations.
-     */
-    private Set<Role> resoudreLesRoles(Set<Role> rolesDemandes) {
-        if (rolesDemandes == null) {
-            return null;
-        }
+    @PutMapping("/users/{id}/password")
+    @Operation(summary = "Changer un mot de passe",
+            description = """
+                    Remplace le mot de passe d'un compte.
 
-        Set<Role> resolus = new LinkedHashSet<>();
-        for (Role demande : rolesDemandes) {
-            resolus.add(resoudreLeRole(demande));
-        }
-        return resolus;
+                    Un adherent ne peut changer que le sien, et doit alors fournir son mot de passe
+                    actuel dans `motDePasseActuel`. Un administrateur agit sur n'importe quel compte
+                    et n'a pas a le fournir.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Mot de passe remplace"),
+            @ApiResponse(responseCode = "400", description = "Nouveau mot de passe absent ou trop court"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Mot de passe d'un autre compte"),
+            @ApiResponse(responseCode = "404", description = "Aucun utilisateur avec cet identifiant"),
+            @ApiResponse(responseCode = "409", description = "Mot de passe actuel incorrect")
+    })
+    public ResponseEntity<Void> changePassword(@PathVariable Integer id,
+                                               @Valid @RequestBody PasswordChangeRequest demande) {
+        appelant.exigerDAgirPour(id);
+        userService.changerLeMotDePasse(id, demande, !appelant.estAdmin());
+        return ResponseEntity.noContent().build();
     }
 
-    private Role resoudreLeRole(Role demande) {
-        if (demande.getRoleId() != null) {
-            return roleRepository.findById(demande.getRoleId())
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Le role d'identifiant " + demande.getRoleId() + " n'existe pas."));
-        }
-        if (demande.getRoleName() != null && !demande.getRoleName().isBlank()) {
-            return roleRepository.findByRoleName(demande.getRoleName())
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Le role \"" + demande.getRoleName() + "\" n'existe pas."));
-        }
-        throw new IllegalArgumentException("Chaque role doit porter un roleId ou un roleName.");
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('Admin')")
+    @Operation(summary = "Supprimer un utilisateur",
+            description = """
+                    Supprime un compte, ainsi que son historique d'emprunts clos et de reservations
+                    soldees.
+
+                    Refuse en 409 tant que le compte detient un livre ou porte une reservation
+                    active, et lorsqu'un administrateur tente de se supprimer lui-meme.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Utilisateur supprime"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide"),
+            @ApiResponse(responseCode = "403", description = "Authentifie mais sans le role Admin"),
+            @ApiResponse(responseCode = "404", description = "Aucun utilisateur avec cet identifiant"),
+            @ApiResponse(responseCode = "409", description = "Emprunt en cours, reservation active, ou auto-suppression")
+    })
+    public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
+        userService.supprimer(id, appelant.identite().getUserId());
+        return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Un compte sans identifiant de connexion n'est pas exploitable : il ne peut
-     * pas s'authentifier, et plusieurs comptes a {@code null} echapperaient a la
-     * contrainte d'unicite, PostgreSQL ne considerant pas deux NULL comme egaux.
-     */
-    private void exigerUnIdentifiant(String username) {
-        if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Le champ username est obligatoire.");
-        }
-    }
+    @GetMapping("/roles")
+    @Operation(summary = "Lister les roles",
+            description = """
+                    Renvoie les habilitations existantes, avec leur identifiant.
 
-    /**
-     * Refuse un identifiant de connexion deja porte par un autre compte.
-     *
-     * <p>La contrainte d'unicite en base (migration V3) est le garde-fou qui fait
-     * foi ; ce controle existe pour repondre un 409 explicite plutot que de
-     * laisser remonter une violation de contrainte en 500.
-     *
-     * <p>Sans cette regle, {@code findByUsername} — qui renvoie un
-     * {@link java.util.Optional} — casse des qu'un identifiant apparait deux
-     * fois. L'erreur ressort alors en 401 a la connexion, indiscernable d'un mot
-     * de passe faux : le compte homonyme devient inconnectable sans que rien ne
-     * le signale.
-     *
-     * @param idAExclure identifiant du compte en cours de modification, ou
-     *                   {@code null} lors d'une creation. Renommer un compte en
-     *                   son propre identifiant reste permis.
-     */
-    private void refuserSiIdentifiantPris(String username, Integer idAExclure) {
-        usersRepository.findByUsername(username)
-                .filter(existant -> !existant.getUserId().equals(idAExclure))
-                .ifPresent(existant -> {
-                    throw new BusinessRuleException(
-                            "L'identifiant de connexion \"" + username + "\" est deja utilise.");
-                });
+                    C'est la source des listes deroulantes de role : sans elle, un client ne peut que
+                    saisir un nom a la main, et la moindre faute de frappe est refusee en 400 a la
+                    creation du compte.
+
+                    Ouverte a tout utilisateur authentifie : la liste ne revele rien de plus que les
+                    noms de roles, deja visibles dans la reponse de connexion.""")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Liste des roles"),
+            @ApiResponse(responseCode = "401", description = "Jeton absent, expire ou invalide")
+    })
+    public List<RoleResponse> getAllRoles() {
+        return userService.listerLesRoles();
     }
 }

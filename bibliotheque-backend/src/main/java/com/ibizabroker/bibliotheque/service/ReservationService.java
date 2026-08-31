@@ -5,14 +5,14 @@ import com.ibizabroker.bibliotheque.dao.ReservationRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Reservation;
-import com.ibizabroker.bibliotheque.entity.ReservationRequest;
-import com.ibizabroker.bibliotheque.entity.ReservationResponse;
+import com.ibizabroker.bibliotheque.dto.ReservationRequest;
+import com.ibizabroker.bibliotheque.dto.ReservationResponse;
 import com.ibizabroker.bibliotheque.entity.ReservationStatut;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.Calendar;
@@ -34,14 +34,19 @@ public class ReservationService {
     /** RG-04 : durée de validité d'une réservation, en jours. */
     private static final int DUREE_VALIDITE_JOURS = 7;
 
-    @Autowired
-    private ReservationRepository reservationRepository;
+    private final ReservationRepository reservationRepository;
 
-    @Autowired
-    private BooksRepository booksRepository;
+    private final BooksRepository booksRepository;
 
-    @Autowired
-    private UsersRepository usersRepository;
+    private final UsersRepository usersRepository;
+
+    public ReservationService(ReservationRepository reservationRepository,
+                              BooksRepository booksRepository,
+                              UsersRepository usersRepository) {
+        this.reservationRepository = reservationRepository;
+        this.booksRepository = booksRepository;
+        this.usersRepository = usersRepository;
+    }
 
     /**
      * Créer une réservation.
@@ -51,6 +56,7 @@ public class ReservationService {
      * - RG-03 : 3 réservations actives simultanées maximum par adhérent
      * - RG-04 : dateExpiration = dateReservation + 7 jours
      */
+    @Transactional
     public ReservationResponse createReservation(ReservationRequest request) {
         if (request == null || request.getLivreId() == null) {
             throw new IllegalArgumentException("Le champ livreId est obligatoire.");
@@ -118,6 +124,7 @@ public class ReservationService {
     /**
      * Lister les réservations, filtrables par statut et/ou par adhérent.
      */
+    @Transactional(readOnly = true)
     public List<ReservationResponse> listReservations(ReservationStatut statut, Integer adherentId) {
         List<Reservation> reservations;
 
@@ -139,6 +146,7 @@ public class ReservationService {
     /**
      * Consulter une réservation par son id.
      */
+    @Transactional(readOnly = true)
     public ReservationResponse getReservationById(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec l'id " + id + " introuvable."));
@@ -150,6 +158,7 @@ public class ReservationService {
      * - RG-05 : on ne peut annuler que si le statut est EN_ATTENTE ou DISPONIBLE
      * - RG-06 : une réservation ANNULEE, EXPIREE ou HONOREE ne peut plus changer d'état
      */
+    @Transactional
     public ReservationResponse annulerReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec l'id " + id + " introuvable."));
@@ -175,6 +184,7 @@ public class ReservationService {
     /**
      * Supprimer une réservation.
      */
+    @Transactional
     public void deleteReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec l'id " + id + " introuvable."));
@@ -193,6 +203,7 @@ public class ReservationService {
      * <p>Appelé périodiquement par {@code ReservationExpirationScheduler}, et à la
      * volée pour l'adhérent concerné au moment de créer une réservation.
      */
+    @Transactional
     public int expirerLesReservationsEchues() {
         return expirer(reservationRepository
                 .findByStatutInAndDateExpirationBefore(STATUTS_ACTIFS, new Date()));
@@ -229,6 +240,7 @@ public class ReservationService {
      * @return la réservation servie, ou {@link Optional#empty()} si personne
      *         n'attend ce livre.
      */
+    @Transactional
     public Optional<ReservationResponse> signalerRetour(Integer livreId) {
         if (livreId == null) {
             return Optional.empty();
@@ -244,6 +256,59 @@ public class ReservationService {
                 .map(premiere -> {
                     premiere.setStatut(ReservationStatut.DISPONIBLE);
                     return toResponse(reservationRepository.save(premiere));
+                });
+    }
+
+    /**
+     * RG-07 : nombre d'exemplaires de ce livre deja promis a quelqu'un d'autre
+     * que {@code adherentId}.
+     *
+     * <p>Une reservation DISPONIBLE dit qu'un exemplaire attend son reservataire.
+     * Sans ce decompte, le premier venu emprunte l'exemplaire rendu et le
+     * reservataire, prevenu que son livre est disponible, le trouve deja parti :
+     * la file d'attente n'apporte alors strictement rien.
+     *
+     * <p>Le calcul exclut les reservations de l'interesse lui-meme, dont c'est
+     * precisement le tour.
+     */
+    @Transactional(readOnly = true)
+    public long compterExemplairesPromisAAutrui(Integer livreId, Integer adherentId) {
+        if (livreId == null) {
+            return 0;
+        }
+
+        return reservationRepository
+                .findByLivreBookIdAndStatut(livreId, ReservationStatut.DISPONIBLE).stream()
+                .filter(reservation -> adherentId == null
+                        || !adherentId.equals(reservation.getAdherent().getUserId()))
+                .count();
+    }
+
+    /**
+     * Solde la reservation qu'un emprunt vient de satisfaire : elle passe en
+     * HONOREE.
+     *
+     * <p>Ce statut existait dans l'enumeration et etait propose par les filtres
+     * de l'API, mais aucun code ne l'ecrivait : une reservation servie restait
+     * active indefiniment et continuait d'occuper une des trois places du quota
+     * RG-03, alors meme que l'adherent tenait le livre entre les mains.
+     *
+     * @return la reservation honoree, ou {@link Optional#empty()} si l'adherent
+     *         n'en avait aucune sur ce livre.
+     */
+    @Transactional
+    public Optional<ReservationResponse> honorerLaReservation(Integer livreId, Integer adherentId) {
+        if (livreId == null || adherentId == null) {
+            return Optional.empty();
+        }
+
+        return reservationRepository
+                .findByAdherentUserIdAndLivreBookIdAndStatutIn(adherentId, livreId, STATUTS_ACTIFS)
+                .stream()
+                .findFirst()
+                .map(reservation -> {
+                    reservation.setStatut(ReservationStatut.HONOREE);
+                    return toResponse(reservationRepository.save(reservation));
                 });
     }
 

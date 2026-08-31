@@ -1,3 +1,18 @@
-<div class="container">
-    <p class="forbidden text-center">You do not have access to this page.</p>
+<div class="ds-page--centered">
+  <div class="ds-state forbid">
+    <span class="ds-state__icon forbid__icon">
+      <app-icon name="shield" [size]="30"></app-icon>
+    </span>
+    <div>
+      <h1 class="forbid__title">Accès refusé</h1>
+      <p class="ds-state__text">
+        Votre compte ne dispose pas des droits nécessaires pour ouvrir cette page.
+        Si vous pensez qu'il s'agit d'une erreur, contactez un administrateur de la bibliothèque.
+      </p>
+    </div>
+    <a routerLink="/" class="btn btn-primary">
+      <app-icon name="arrow-left" [size]="18"></app-icon>
+      Revenir au tableau de bord
+    </a>
+  </div>
 </div>
