@@ -1,6 +1,7 @@
 import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { Reservation } from '../_model/reservation';
 import { ReservationService } from '../_service/reservation.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-reservation-list',
@@ -19,10 +20,35 @@ export class ReservationListComponent implements OnInit {
 
   statuts: string[] = ['EN_ATTENTE', 'DISPONIBLE', 'ANNULEE', 'EXPIREE', 'HONOREE'];
 
+  // Affichage seul : les valeurs envoyées à l'API restent celles de statuts[].
+  private readonly libelles: { [key: string]: string } = {
+    'EN_ATTENTE': 'En attente',
+    'DISPONIBLE': 'Disponible',
+    'ANNULEE': 'Annulée',
+    'EXPIREE': 'Expirée',
+    'HONOREE': 'Honorée'
+  };
+
+  private readonly classes: { [key: string]: string } = {
+    'EN_ATTENTE': 'statut--attente',
+    'DISPONIBLE': 'statut--disponible',
+    'ANNULEE': 'statut--annulee',
+    'EXPIREE': 'statut--expiree',
+    'HONOREE': 'statut--honoree'
+  };
+
   constructor(private reservationService: ReservationService) { }
 
   ngOnInit(): void {
     this.loadReservations();
+  }
+
+  statutLibelle(statut: string): string {
+    return this.libelles[statut] || statut;
+  }
+
+  statutClasse(statut: string): string {
+    return this.classes[statut] || 'statut--annulee';
   }
 
   loadReservations(): void {
@@ -35,7 +61,7 @@ export class ReservationListComponent implements OnInit {
         this.loading = false;
       },
       (err) => {
-        this.error = 'Impossible de charger les réservations. Vérifiez que le serveur est accessible.';
+        this.error = messageErreur(err, 'Impossible de charger les réservations.');
         this.loading = false;
       }
     );

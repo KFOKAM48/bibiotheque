@@ -4,6 +4,7 @@ import { Borrow } from '../_model/borrow';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UserAuthService } from '../_service/user-auth.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-borrow-book',
@@ -13,6 +14,10 @@ import { UserAuthService } from '../_service/user-auth.service';
 export class BorrowBookComponent implements OnInit {
 
   books: Books[];
+  loadError = '';
+  actionError = '';
+  successMessage = '';
+  empruntEnCours: number | null = null;
 
   constructor(
     private booksService: BooksService,
@@ -27,20 +32,33 @@ export class BorrowBookComponent implements OnInit {
   }
 
   private getBooks() {
+    this.loadError = '';
     this.booksService.getBooksList().subscribe(data =>{
       this.books = data;
+    },
+    error => {
+      this.loadError = messageErreur(error, 'Impossible de charger les livres disponibles.');
     });
   }
 
   borrow: Borrow = new Borrow();
 
   borrowBook(bookId: number) {
+    this.actionError = '';
+    this.successMessage = '';
+    this.empruntEnCours = bookId;
+
     this.borrow.bookId = bookId;
     this.borrow.userId = this.userId;
-    console.log(this.borrow);
+
     this.borrowService.borrowBook(this.borrow).subscribe(data => {
-      console.log(data);
+      this.empruntEnCours = null;
+      this.successMessage = 'Emprunt enregistré. Le livre est à rendre sous sept jours.';
+      this.getBooks();
     },
-    error => console.log(error));
+    error => {
+      this.empruntEnCours = null;
+      this.actionError = messageErreur(error, "L'emprunt n'a pas pu être enregistré.");
+    });
   }
 }

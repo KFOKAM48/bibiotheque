@@ -5,6 +5,7 @@ import { ReservationRequest } from '../_model/reservation';
 import { BooksService } from '../_service/books.service';
 import { UsersService } from '../_service/users.service';
 import { ReservationService } from '../_service/reservation.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-reservation-form',
@@ -81,15 +82,7 @@ export class ReservationFormComponent implements OnInit {
       },
       (err) => {
         this.loading = false;
-        if (err.status === 409) {
-          this.errorMessage = err.error?.message || 'Une réservation existe déjà pour ce livre.';
-        } else if (err.status === 400) {
-          this.errorMessage = err.error?.message || 'Champs manquants ou invalides.';
-        } else if (err.status === 404) {
-          this.errorMessage = err.error?.message || 'Livre ou adhérent introuvable.';
-        } else {
-          this.errorMessage = 'Une erreur est survenue. Veuillez réessayer.';
-        }
+        this.errorMessage = messageErreur(err, "La réservation n'a pas pu être créée. Réessayez.");
       }
     );
   }

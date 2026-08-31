@@ -1,64 +1,22 @@
-.reservation-container {
-  padding: 15px;
-  color: #ffffff;
+.reservation-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: var(--s-8) 0 var(--s-4);
 }
 
-.filter-container {
-  max-width: 300px;
+.reservation-toolbar .section-title {
+  margin: 0;
 }
 
-.filter-container .form-select {
-  background-color: #3a3a3a;
-  color: #ffffff;
-  border: 1px solid #555;
+.reservation-filter {
+  min-width: 240px;
 }
 
-.filter-container .form-select:focus {
-  background-color: #4a4a4a;
-  color: #ffffff;
-  border-color: #86b7fe;
-}
-
-.filter-container .form-label {
-  color: #ffffff;
-}
-
-.table-responsive {
-  overflow-x: auto;
-}
-
-.table {
-  font-size: 0.9rem;
-}
-
-@media (max-width: 768px) {
-  .filter-container {
-    max-width: 100%;
-  }
-
-  .table {
-    font-size: 0.8rem;
-  }
-
-  .table th,
-  .table td {
-    padding: 0.5rem;
-    white-space: nowrap;
-  }
-
-  h2 {
-    font-size: 1.5rem;
-  }
-}
-
-@media (max-width: 576px) {
-  .reservation-container {
-    padding: 10px;
-  }
-
-  .table th,
-  .table td {
-    padding: 0.4rem;
-    font-size: 0.75rem;
+@media (max-width: 767.98px) {
+  .reservation-filter {
+    width: 100%;
   }
 }

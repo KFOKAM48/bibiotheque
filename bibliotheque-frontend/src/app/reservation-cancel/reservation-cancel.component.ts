@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { Reservation } from '../_model/reservation';
 import { ReservationService } from '../_service/reservation.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-reservation-cancel',
@@ -15,18 +16,25 @@ export class ReservationCancelComponent {
   loading: boolean = false;
   errorMessage: string = '';
 
+  // Remplace le confirm() natif du navigateur par une boîte de dialogue de l'application.
+  confirmOuverte: boolean = false;
+
   constructor(private reservationService: ReservationService) { }
 
   canCancel(): boolean {
     return this.reservation?.statut === 'EN_ATTENTE' || this.reservation?.statut === 'DISPONIBLE';
   }
 
-  annuler(): void {
-    const confirmation = confirm('Êtes-vous sûr de vouloir annuler cette réservation ?');
-    if (!confirmation) {
-      return;
-    }
+  demanderAnnulation(): void {
+    this.confirmOuverte = true;
+  }
 
+  fermerConfirmation(): void {
+    this.confirmOuverte = false;
+  }
+
+  annuler(): void {
+    this.confirmOuverte = false;
     this.loading = true;
     this.errorMessage = '';
 
@@ -37,13 +45,7 @@ export class ReservationCancelComponent {
       },
       (err) => {
         this.loading = false;
-        if (err.status === 409) {
-          this.errorMessage = err.error?.message || 'Impossible d\'annuler cette réservation.';
-        } else if (err.status === 404) {
-          this.errorMessage = 'Réservation introuvable.';
-        } else {
-          this.errorMessage = 'Une erreur est survenue lors de l\'annulation.';
-        }
+        this.errorMessage = messageErreur(err, "L'annulation n'a pas abouti. Réessayez.");
       }
     );
   }

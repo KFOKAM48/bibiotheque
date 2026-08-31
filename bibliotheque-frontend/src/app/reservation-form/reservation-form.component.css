@@ -1,44 +1,21 @@
-.reservation-form-container {
-  padding: 20px;
-  background-color: #2d2d2d;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  color: #ffffff;
+.reservation-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--s-4);
 }
 
-.form-label {
-  font-weight: 500;
-  color: #ffffff;
+.reservation-form__actions {
+  display: flex;
 }
 
-.form-select {
-  background-color: #3a3a3a;
-  color: #ffffff;
-  border: 1px solid #555;
-}
-
-.form-select:focus {
-  background-color: #4a4a4a;
-  color: #ffffff;
-  border-color: #86b7fe;
-}
-
-@media (max-width: 768px) {
-  .reservation-form-container {
-    padding: 15px;
+@media (max-width: 991.98px) {
+  .reservation-form {
+    grid-template-columns: 1fr;
   }
 
-  h3 {
-    font-size: 1.3rem;
-  }
-}
-
-@media (max-width: 576px) {
-  .reservation-form-container {
-    padding: 10px;
-  }
-
-  .btn {
+  .reservation-form__actions .btn {
     width: 100%;
+    justify-content: center;
   }
 }

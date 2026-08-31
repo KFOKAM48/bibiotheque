@@ -1,16 +1,1 @@
-.btn-warning {
-  min-width: 80px;
-}
-
-.text-danger {
-  font-size: 0.8rem;
-  margin-top: 5px;
-}
-
-@media (max-width: 576px) {
-  .btn-warning {
-    min-width: 70px;
-    font-size: 0.75rem;
-    padding: 0.25rem 0.5rem;
-  }
-}
+/* Boutons et boite de dialogue definis dans styles.css. */

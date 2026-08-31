@@ -1,42 +1,54 @@
-<div class="reservation-container">
-  <h2>Gestion des Réservations</h2>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Réservations</h1>
+    <p class="page-subtitle">Créez une réservation et suivez son statut jusqu'à son expiration.</p>
+  </div>
+</div>
 
-  <!-- Formulaire de création -->
-  <app-reservation-form (reservationCreee)="loadReservations()"></app-reservation-form>
+<!-- Formulaire de création -->
+<app-reservation-form (reservationCreee)="loadReservations()"></app-reservation-form>
 
-  <hr class="my-4">
-
-  <!-- Filtre par statut -->
-  <div class="filter-container mb-3">
-    <label for="statutFilter" class="form-label">Filtrer par statut :</label>
+<div class="reservation-toolbar">
+  <h2 class="section-title">Réservations enregistrées</h2>
+  <div class="reservation-filter">
+    <label for="statutFilter" class="form-label">Filtrer par statut</label>
     <select id="statutFilter" class="form-select" [(ngModel)]="statutFilter" (change)="onFilterChange()">
-      <option value="">Tous</option>
-      <option *ngFor="let statut of statuts" [value]="statut">{{ statut }}</option>
+      <option value="">Tous les statuts</option>
+      <option *ngFor="let statut of statuts" [value]="statut">{{ statutLibelle(statut) }}</option>
     </select>
   </div>
+</div>
 
-  <!-- État de chargement -->
-  <div *ngIf="loading" class="text-center">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Chargement...</span>
-    </div>
-    <p class="mt-2">Chargement des réservations...</p>
-  </div>
+<!-- État de chargement -->
+<div class="skeleton" *ngIf="loading">
+  <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i><i style="width:84%"></i>
+</div>
 
-  <!-- Message d'erreur -->
-  <div *ngIf="error" class="alert alert-danger" style="color: #ffffff; background-color: #dc3545; border-color: #dc3545;">
+<!-- Message d'erreur -->
+<div *ngIf="error" class="notice notice--error">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Chargement impossible</strong>
     {{ error }}
-    <button class="btn btn-sm btn-outline-light ms-2" (click)="loadReservations()">Réessayer</button>
-  </div>
+  </span>
+  <button class="btn btn-danger btn-sm" (click)="loadReservations()">Réessayer</button>
+</div>
 
-  <!-- Liste vide -->
-  <div *ngIf="!loading && !error && filteredReservations.length === 0" class="alert alert-info" style="color: #ffffff; background-color: #0dcaf0; border-color: #0dcaf0;">
-    Aucune réservation trouvée.
-  </div>
+<!-- Liste vide -->
+<div *ngIf="!loading && !error && filteredReservations.length === 0" class="empty-state">
+  <p class="empty-state__title">Aucune réservation</p>
+  <p class="empty-state__text" *ngIf="statutFilter">
+    Aucune réservation ne correspond à ce statut. Choisissez « Tous les statuts » pour afficher l'ensemble.
+  </p>
+  <p class="empty-state__text" *ngIf="!statutFilter">
+    Créez la première réservation depuis le formulaire ci-dessus.
+  </p>
+</div>
 
-  <!-- Tableau des réservations -->
-  <div *ngIf="!loading && !error && filteredReservations.length > 0" class="table-responsive">
-    <table class="table table-success table-striped">
+<!-- Tableau des réservations -->
+<div *ngIf="!loading && !error && filteredReservations.length > 0" class="table-panel">
+  <div class="table-scroll">
+    <table class="data-table">
       <thead>
         <tr>
           <th>Livre</th>
@@ -51,9 +63,13 @@
         <tr *ngFor="let reservation of filteredReservations">
           <td>{{ reservation.livre?.bookName }}</td>
           <td>{{ reservation.adherent?.name }}</td>
-          <td>{{ reservation.statut }}</td>
-          <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
-          <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <span class="statut" [ngClass]="statutClasse(reservation.statut)">
+              {{ statutLibelle(reservation.statut) }}
+            </span>
+          </td>
+          <td class="num">{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="num">{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
           <td>
             <app-reservation-cancel
               [reservation]="reservation"

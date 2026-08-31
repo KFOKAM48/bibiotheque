@@ -1,30 +1,33 @@
-<div class="reservation-form-container">
-  <h3>Créer une Réservation</h3>
+<div class="form-panel">
+  <h2 class="section-title">Créer une réservation</h2>
 
   <!-- Message de succès -->
-  <div *ngIf="successMessage" class="alert alert-success" style="color: #ffffff; background-color: #198754; border-color: #198754;">
-    {{ successMessage }}
+  <div *ngIf="successMessage" class="notice notice--success">
+    <span class="notice__icon" aria-hidden="true">&#10003;</span>
+    <span class="notice__body">{{ successMessage }}</span>
   </div>
 
   <!-- Message d'erreur -->
-  <div *ngIf="errorMessage" class="alert alert-danger" style="color: #ffffff; background-color: #dc3545; border-color: #dc3545;">
-    {{ errorMessage }}
+  <div *ngIf="errorMessage" class="notice notice--error">
+    <span class="notice__icon" aria-hidden="true">!</span>
+    <span class="notice__body">{{ errorMessage }}</span>
   </div>
 
-  <form (ngSubmit)="onSubmit()">
+  <form (ngSubmit)="onSubmit()" class="reservation-form">
+
     <!-- Sélection du livre -->
-    <div class="mb-3">
+    <div>
       <label for="livre" class="form-label">Livre</label>
       <select id="livre" class="form-select" [(ngModel)]="reservation.livreId" name="livreId">
         <option value="" disabled>Sélectionner un livre</option>
         <option *ngFor="let book of books" [ngValue]="book.bookId">
-          {{ book.bookName }} - {{ book.bookAuthor }}
+          {{ book.bookName }} — {{ book.bookAuthor }}
         </option>
       </select>
     </div>
 
     <!-- Sélection de l'adhérent -->
-    <div class="mb-3">
+    <div>
       <label for="adherent" class="form-label">Adhérent</label>
       <select id="adherent" class="form-select" [(ngModel)]="reservation.adherentId" name="adherentId">
         <option value="" disabled>Sélectionner un adhérent</option>
@@ -35,9 +38,11 @@
     </div>
 
     <!-- Bouton de soumission -->
-    <button type="submit" class="btn btn-success" [disabled]="!isFormValid() || loading">
-      <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
-      {{ loading ? 'Création en cours...' : 'Créer la réservation' }}
-    </button>
+    <div class="reservation-form__actions">
+      <button type="submit" class="btn btn-primary" [disabled]="!isFormValid() || loading">
+        <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+        {{ loading ? 'Création en cours…' : 'Créer la réservation' }}
+      </button>
+    </div>
   </form>
 </div>
