@@ -1,3 +1,75 @@
-<div class="container">
-    <p class="home">Welcome to Online Library System</p>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Bibliothèque</h1>
+    <p class="page-subtitle">
+      Consultez le catalogue, gérez les adhérents et suivez les emprunts et les réservations.
+    </p>
+  </div>
+</div>
+
+<div *ngIf="!isLoggedIn()" class="notice notice--info">
+  <span class="notice__icon" aria-hidden="true">i</span>
+  <span class="notice__body">
+    <strong class="notice__title">Connectez-vous pour accéder à la gestion</strong>
+    Vos identifiants vous sont fournis par l'administrateur de la bibliothèque.
+  </span>
+</div>
+
+<div class="card-grid">
+
+  <a class="link-card" routerLink="/books" *ngIf="userService.roleMatch(['Admin'])">
+    <span class="link-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5a1 1 0 0 1 1-1h5a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5a1 1 0 0 1-1-1z"/>
+        <path d="M20 5a1 1 0 0 0-1-1h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z"/>
+      </svg>
+    </span>
+    <h2 class="link-card__title">Catalogue</h2>
+    <p class="link-card__text">Consulter, modifier ou retirer les livres et leurs exemplaires.</p>
+  </a>
+
+  <a class="link-card" routerLink="/users" *ngIf="userService.roleMatch(['Admin'])">
+    <span class="link-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="8" r="3.2"/>
+        <path d="M3.5 20a5.5 5.5 0 0 1 11 0"/>
+        <path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 20a5.4 5.4 0 0 0-2-4.2"/>
+      </svg>
+    </span>
+    <h2 class="link-card__title">Adhérents</h2>
+    <p class="link-card__text">Inscrire un adhérent et consulter son historique d'emprunts.</p>
+  </a>
+
+  <a class="link-card" routerLink="/borrow-book" *ngIf="userService.roleMatch(['User'])">
+    <span class="link-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4v9M8.5 9.5 12 13l3.5-3.5"/>
+        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+    </span>
+    <h2 class="link-card__title">Emprunter</h2>
+    <p class="link-card__text">Parcourir les livres disponibles et enregistrer un emprunt.</p>
+  </a>
+
+  <a class="link-card" routerLink="/return-book" *ngIf="userService.roleMatch(['User'])">
+    <span class="link-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 13V4M8.5 7.5 12 4l3.5 3.5"/>
+        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+    </span>
+    <h2 class="link-card__title">Retourner</h2>
+    <p class="link-card__text">Rendre un livre emprunté et vérifier les échéances.</p>
+  </a>
+
+  <a class="link-card" routerLink="/reservations">
+    <span class="link-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-3.6L5.5 20V5a1 1 0 0 1 1-1z"/>
+      </svg>
+    </span>
+    <h2 class="link-card__title">Réservations</h2>
+    <p class="link-card__text">Créer une réservation et suivre son statut jusqu'à l'expiration.</p>
+  </a>
+
 </div>
