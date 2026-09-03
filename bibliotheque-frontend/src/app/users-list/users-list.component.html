@@ -1,29 +1,65 @@
-<h2>User List</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiUsers"></ri-icon> {{ translate.t('users.title') }}
+    </h2>
+    <p class="page-subtitle">{{ translate.t('users.subtitle') }}</p>
+  </div>
+
+  <!-- Erreur de chargement (ex. serveur injoignable) -->
+  <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <div>{{ loadError }}</div>
+      <button class="btn btn-outline-modern btn-sm" (click)="getUsers()">
+        <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+      </button>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
         <tr>
-            <th> User ID </th>
-            <th> Name </th>
-            <th> Username </th>
-            <th> Role </th>
-            <th> View History </th>
-            <th> Edit User </th>
+          <th>{{ translate.t('users.id') }}</th>
+          <th>{{ translate.t('users.name') }}</th>
+          <th>{{ translate.t('users.username') }}</th>
+          <th>{{ translate.t('users.role') }}</th>
+          <th>{{ translate.t('users.actions') }}</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let user of users">
-            <td> {{ user.userId }} </td>
-            <td> {{ user.name }} </td>
-            <td> {{ user.username }} </td>
-            <td> {{ user.role[0].roleName }} </td>
-            <td>        
-                <div *ngIf="user.role[0].roleName === 'User'">
-                    <button (click) = "userDetails(user.userId)" class="btn btn-success"> View </button>
-                </div>
-            </td>
-            <td>
-                <button (click) = "updateUser(user.userId)" class="btn btn-info"> Edit </button> 
-            </td>
+          <td>
+            <span class="text-muted">#{{ user.userId }}</span>
+          </td>
+          <td>
+            <strong>{{ user.name }}</strong>
+          </td>
+          <td>{{ user.username }}</td>
+          <td>
+            <span class="badge-modern" [ngClass]="{
+              'badge-admin': user.role[0].roleName === 'Admin',
+              'badge-user': user.role[0].roleName === 'User'
+            }">
+              {{ user.role[0].roleName === 'Admin' ? translate.t('users.admin') : translate.t('users.user') }}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <button *ngIf="user.role[0].roleName === 'User'"
+                      (click)="userDetails(user.userId)"
+                      class="btn btn-outline-modern btn-icon" [title]="translate.t('users.history')">
+                <ri-icon name="FiClock"></ri-icon>
+              </button>
+              <button (click)="updateUser(user.userId)"
+                      class="btn btn-outline-modern btn-icon" [title]="translate.t('users.edit')">
+                <ri-icon name="FiEdit"></ri-icon>
+              </button>
+            </div>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

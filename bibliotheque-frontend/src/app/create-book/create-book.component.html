@@ -1,27 +1,53 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add Book </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-card-header">
+      <ri-icon name="FiPlusCircle"></ri-icon>
+      <h3>{{ translate.t('book.create.title') }}</h3>
+    </div>
+    <div class="form-card-body">
+      <!-- Message d'erreur clair (ex. serveur injoignable) -->
+      <div *ngIf="errorMessage" class="alert-modern alert-modern-danger mb-4">
+        <ri-icon name="FiAlertTriangle"></ri-icon> {{ errorMessage }}
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Book Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookName" [(ngModel)] = "book.bookName" name="bookName">
+      <form (ngSubmit)="onSubmit()" autocomplete="off" class="form-modern">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('book.name') }}</label>
+          <input type="text" class="form-control-modern" id="bookName"
+                 [(ngModel)]="book.bookName" name="bookName"
+                 [placeholder]="translate.t('book.name.placeholder')">
         </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Author </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookAuthor" [(ngModel)] = "book.bookAuthor" name="bookAuthor">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('book.author') }}</label>
+          <input type="text" class="form-control-modern" id="bookAuthor"
+                 [(ngModel)]="book.bookAuthor" name="bookAuthor"
+                 [placeholder]="translate.t('book.author.placeholder')">
         </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Genre </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="bookGenre" [(ngModel)] = "book.bookGenre" name="bookGenre">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('book.genre') }}</label>
+          <input type="text" class="form-control-modern" id="bookGenre"
+                 [(ngModel)]="book.bookGenre" name="bookGenre"
+                 [placeholder]="translate.t('book.genre.placeholder')">
         </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Number of Copies </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="noOfCopies" [(ngModel)] = "book.noOfCopies" name="noOfCopies">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('book.copies.label') }}</label>
+          <input type="number" class="form-control-modern" id="noOfCopies"
+                 [(ngModel)]="book.noOfCopies" name="noOfCopies"
+                 [placeholder]="translate.t('book.copies.placeholder')">
         </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary-modern" type="submit">
+            <ri-icon name="FiCheck"></ri-icon> {{ translate.t('book.save') }}
+          </button>
+          <a routerLink="/books" class="btn btn-outline-modern">
+            <ri-icon name="FiArrowLeft"></ri-icon> {{ translate.t('book.back') }}
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>

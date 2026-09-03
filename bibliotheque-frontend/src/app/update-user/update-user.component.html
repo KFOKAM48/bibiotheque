@@ -1,22 +1,57 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Edit User </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-card-header">
+      <ri-icon name="FiSettings"></ri-icon>
+      <h3>{{ translate.t('user.edit.title') }}</h3>
+    </div>
+    <div class="form-card-body">
+      <!-- Erreur de chargement (ex. serveur injoignable) -->
+      <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+        <ri-icon name="FiAlertTriangle"></ri-icon>
+        <div class="d-flex align-items-center justify-content-between w-100">
+          <div>{{ loadError }}</div>
+          <button class="btn btn-outline-modern btn-sm" (click)="getUser()">
+            <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+          </button>
+        </div>
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
+      <!-- Erreur d'enregistrement -->
+      <div *ngIf="saveError" class="alert-modern alert-modern-danger mb-4">
+        <ri-icon name="FiAlertTriangle"></ri-icon> {{ saveError }}
+      </div>
+
+      <form (ngSubmit)="onSubmit()" autocomplete="off" class="form-modern">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('user.name') }}</label>
+          <input type="text" class="form-control-modern" id="name"
+                 [(ngModel)]="user.name" name="name"
+                 [placeholder]="translate.t('user.name.placeholder')">
         </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('user.username') }}</label>
+          <input type="text" class="form-control-modern" id="username"
+                 [(ngModel)]="user.username" name="username"
+                 [placeholder]="translate.t('user.username.placeholder')">
         </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
+        <div class="form-group-modern">
+          <label class="form-label">{{ translate.t('user.role') }}</label>
+          <input type="text" class="form-control-modern" id="role"
+                 [(ngModel)]="user.role[0].roleName" name="role"
+                 placeholder="Admin / User">
         </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+        <div class="d-flex gap-2 mt-4">
+          <button class="btn btn-primary-modern" type="submit">
+            <ri-icon name="FiCheck"></ri-icon> {{ translate.t('book.save') }}
+          </button>
+          <a routerLink="/users" class="btn btn-outline-modern">
+            <ri-icon name="FiArrowLeft"></ri-icon> {{ translate.t('book.back') }}
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>

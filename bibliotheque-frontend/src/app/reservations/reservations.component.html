@@ -1,0 +1,33 @@
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiCalendar"></ri-icon> {{ translate.t('reservations.title') }}
+    </h2>
+    <p class="page-subtitle">{{ translate.t('reservations.subtitle') }}</p>
+  </div>
+
+  <!-- Formulaire de création -->
+  <app-reservation-create
+    [books]="books"
+    [users]="users"
+    [error]="formError"
+    (create)="onCreateReservation($event)">
+  </app-reservation-create>
+
+  <!-- Message d'erreur d'annulation -->
+  <div *ngIf="cancelError" class="alert-modern alert-modern-danger mt-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div>
+      <strong>{{ translate.t('reservations.cancel.error') }}</strong> {{ cancelError }}
+    </div>
+  </div>
+
+  <!-- Liste des réservations -->
+  <app-reservation-list
+    [reservations]="reservations"
+    [loading]="loading"
+    [error]="listError"
+    (cancel)="onCancelReservation($event)"
+    (retry)="loadData()">
+  </app-reservation-list>
+</div>

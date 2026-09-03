@@ -1,25 +1,61 @@
-<h2>List of available books in the library</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiBookmarkPlus"></ri-icon> {{ translate.t('borrow.title') }}
+    </h2>
+    <p class="page-subtitle">{{ translate.t('borrow.subtitle') }}</p>
+  </div>
+
+  <!-- Erreur de chargement (ex. serveur injoignable) -->
+  <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <div>{{ loadError }}</div>
+      <button class="btn btn-outline-modern btn-sm" (click)="getBooks()">
+        <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Erreur d'emprunt -->
+  <div *ngIf="borrowError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon> {{ borrowError }}
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+          <th>{{ translate.t('books.id') }}</th>
+          <th>{{ translate.t('books.name') }}</th>
+          <th>{{ translate.t('books.author') }}</th>
+          <th>{{ translate.t('books.genre') }}</th>
+          <th>{{ translate.t('books.copies') }}</th>
+          <th>{{ translate.t('borrow.action') }}</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
-            </td>
+          <td>
+            <span class="text-muted">#{{ book.bookId }}</span>
+          </td>
+          <td>
+            <strong>{{ book.bookName }}</strong>
+          </td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>
+            <span class="badge-modern badge-available">{{ book.bookGenre }}</span>
+          </td>
+          <td>
+            <span class="fw-semibold">{{ book.noOfCopies }}</span>
+          </td>
+          <td>
+            <button (click)="borrowBook(book.bookId)" class="btn btn-success-modern" [disabled]="book.noOfCopies < 1">
+              <ri-icon name="FiBookmarkPlus"></ri-icon> {{ translate.t('borrow.btn') }}
+            </button>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

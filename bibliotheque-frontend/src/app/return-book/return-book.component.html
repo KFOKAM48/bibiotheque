@@ -1,25 +1,67 @@
-<h2>List of books to be returned</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiBookmarkCheck"></ri-icon> {{ translate.t('return.title') }}
+    </h2>
+    <p class="page-subtitle">{{ translate.t('return.subtitle') }}</p>
+  </div>
+
+  <!-- Erreur de chargement (ex. serveur injoignable) -->
+  <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <div>{{ loadError }}</div>
+      <button class="btn btn-outline-modern btn-sm" (click)="loadAll()">
+        <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Erreur de retour -->
+  <div *ngIf="returnError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon> {{ returnError }}
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-            <th> Overdue Date </th>
-            <th> Action </th>
+          <th>{{ translate.t('return.id') }}</th>
+          <th>{{ translate.t('return.bookId') }}</th>
+          <th>{{ translate.t('return.issueDate') }}</th>
+          <th>{{ translate.t('return.returnDate') }}</th>
+          <th>{{ translate.t('return.dueDate') }}</th>
+          <th>{{ translate.t('borrow.action') }}</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let b of borrow">
-            <td> {{ b.bookId }} </td>
-            <td> {{ b.issueDate }} </td>
-            <td> {{ b.returnDate }} </td>
-            <td> {{ b.dueDate }} </td>
-            <td>
-                <div *ngIf="b.returnDate === null">
-                    <button (click) = "returnBook(b.borrowId)" class="btn btn-success"> Return </button>
-                </div>
-            </td>
+          <td>
+            <span class="text-muted">#{{ b.borrowId }}</span>
+          </td>
+          <td>
+            <strong>{{ b.bookId }}</strong>
+          </td>
+          <td>{{ b.issueDate }}</td>
+          <td>
+            <span *ngIf="b.returnDate !== null">{{ b.returnDate }}</span>
+            <span *ngIf="b.returnDate === null" class="badge-modern badge-pending">
+              <ri-icon name="FiClock"></ri-icon> {{ translate.t('return.notReturned') }}
+            </span>
+          </td>
+          <td>{{ b.dueDate }}</td>
+          <td>
+            <button *ngIf="b.returnDate === null"
+                    (click)="returnBook(b.borrowId)"
+                    class="btn btn-success-modern">
+              <ri-icon name="FiArrowLeft"></ri-icon> {{ translate.t('return.btn') }}
+            </button>
+            <span *ngIf="b.returnDate !== null" class="badge-modern badge-available">
+              <ri-icon name="FiCheckCircle"></ri-icon> {{ translate.t('return.done') }}
+            </span>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

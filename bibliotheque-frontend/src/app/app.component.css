@@ -1,0 +1,17 @@
+.main-content {
+  margin-left: 220px;
+  margin-top: 52px;
+  min-height: calc(100vh - 52px);
+  transition: margin-left var(--transition-normal);
+}
+
+.main-content.sidebar-collapsed {
+  margin-left: 60px;
+}
+
+@media (max-width: 768px) {
+  .main-content,
+  .main-content.sidebar-collapsed {
+    margin-left: 0;
+  }
+}

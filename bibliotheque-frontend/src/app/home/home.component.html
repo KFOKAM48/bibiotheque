@@ -1,3 +1,32 @@
-<div class="container">
-    <p class="home">Welcome to Online Library System</p>
+<div class="hero">
+  <div class="hero-icon">
+    <ri-icon name="FiBookOpen"></ri-icon>
+  </div>
+  <h1 class="hero-title">{{ translate.t('home.title') }}</h1>
+  <p class="hero-subtitle">
+    {{ translate.t('home.subtitle') }}
+  </p>
+  <div class="hero-actions">
+    <a routerLink="/login" class="btn btn-primary-modern btn-lg">
+      <ri-icon name="FiLogIn"></ri-icon> {{ translate.t('home.login') }}
+    </a>
+  </div>
+</div>
+
+<div class="features-grid">
+  <div class="feature-card">
+    <ri-icon name="FiList"></ri-icon>
+    <h5>{{ translate.t('home.catalogue') }}</h5>
+    <p>{{ translate.t('home.catalogue.desc') }}</p>
+  </div>
+  <div class="feature-card">
+    <ri-icon name="FiRefreshCw"></ri-icon>
+    <h5>{{ translate.t('home.borrow') }}</h5>
+    <p>{{ translate.t('home.borrow.desc') }}</p>
+  </div>
+  <div class="feature-card">
+    <ri-icon name="FiCalendarCheck"></ri-icon>
+    <h5>{{ translate.t('home.reservations') }}</h5>
+    <p>{{ translate.t('home.reservations.desc') }}</p>
+  </div>
 </div>

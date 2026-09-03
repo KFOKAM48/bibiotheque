@@ -3,6 +3,8 @@ import { NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
 import { UserAuthService } from '../_service/user-auth.service';
 import { UsersService } from '../_service/users.service';
+import { TranslationService } from '../_service/translation.service';
+import { ErrorMessageService } from '../_service/error-message.service';
 
 @Component({
   selector: 'app-login',
@@ -11,9 +13,13 @@ import { UsersService } from '../_service/users.service';
 })
 export class LoginComponent implements OnInit {
 
+  errorMessage: string | null = null;
+
   constructor(private userService: UsersService,
     private userAuthSerivce: UserAuthService,
-    private router: Router
+    private router: Router,
+    private errorMessages: ErrorMessageService,
+    public translate: TranslationService
   ) { }
 
   ngOnInit() {
@@ -33,16 +39,34 @@ export class LoginComponent implements OnInit {
         const role = roles && roles[0] ? roles[0].roleName : null;
         if(role === 'Admin') {
           this.router.navigate(['/books']);
-        } else if (role === 'User') {
-          this.router.navigate(['/borrow-book']) //update later
+        } else if (role === 'User' || role === 'Adherent') {
+          this.router.navigate(['/borrow-book']);
         } else {
           console.error('Compte sans rôle valide :', response.user);
         }
       },
-      (error)=>{
-        console.log(error);
+      (error: any)=>{
+        this.errorMessage = this.toLoginMessage(error);
       }
     );
+  }
+
+  /**
+   * Transforme une erreur de connexion en message lisible :
+   * serveur injoignable, mauvais identifiants, compte désactivé…
+   */
+  private toLoginMessage(error: any): string {
+    const raw =
+      (error && error.error && typeof error.error === 'object' && error.error.message) ||
+      (error && typeof error.error === 'string' ? error.error : null);
+
+    if (raw === 'INVALID_CREDENTIALS') {
+      return this.translate.t('errors.loginBadCredentials');
+    }
+    if (raw === 'USER_DISABLED') {
+      return this.translate.t('errors.loginDisabled');
+    }
+    return this.errorMessages.fromHttp(error, this.translate.t('errors.login'));
   }
 
 }

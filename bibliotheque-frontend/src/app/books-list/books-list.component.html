@@ -1,27 +1,69 @@
-<h2>Book List</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiBook"></ri-icon> {{ translate.t('books.title') }}
+    </h2>
+    <p class="page-subtitle">{{ translate.t('books.subtitle') }}</p>
+  </div>
+
+  <!-- Erreur de chargement (ex. serveur injoignable) -->
+  <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <div>{{ loadError }}</div>
+      <button class="btn btn-outline-modern btn-sm" (click)="getBooks()">
+        <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Erreur d'action (ex. suppression refusée) -->
+  <div *ngIf="actionError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon> {{ actionError }}
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+          <th>{{ translate.t('books.id') }}</th>
+          <th>{{ translate.t('books.name') }}</th>
+          <th>{{ translate.t('books.author') }}</th>
+          <th>{{ translate.t('books.genre') }}</th>
+          <th>{{ translate.t('books.copies') }}</th>
+          <th>{{ translate.t('books.actions') }}</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
-            </td>
+          <td>
+            <span class="text-muted">#{{ book.bookId }}</span>
+          </td>
+          <td>
+            <strong>{{ book.bookName }}</strong>
+          </td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>
+            <span class="badge-modern badge-available">{{ book.bookGenre }}</span>
+          </td>
+          <td>
+            <span class="fw-semibold">{{ book.noOfCopies }}</span>
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <button (click)="bookDetails(book.bookId)" class="btn btn-outline-modern btn-icon" [title]="translate.t('books.details')">
+                <ri-icon name="FiEye"></ri-icon>
+              </button>
+              <button (click)="updateBook(book.bookId)" class="btn btn-outline-modern btn-icon" [title]="translate.t('books.edit')">
+                <ri-icon name="FiEdit"></ri-icon>
+              </button>
+              <button (click)="deleteBook(book.bookId)" class="btn btn-danger-modern btn-icon" [title]="translate.t('books.delete')">
+                <ri-icon name="FiTrash2"></ri-icon>
+              </button>
+            </div>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>
