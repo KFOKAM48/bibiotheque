@@ -14,6 +14,9 @@
 Application full-stack de gestion de bibliothèque : **Spring Boot** (API REST) +
 **React 19 + Vite** (interface) + **PostgreSQL** (persistance).
 
+> État courant face aux quatre sujets : [`EVALUATION-CONFORMITE.md`](EVALUATION-CONFORMITE.md).
+> Interface React : **http://localhost:3000**.
+
 * Deux profils : **Admin** (CRUD livres et utilisateurs) et **User** (emprunter / rendre).
 * Authentification par **JWT**.
 * Mots de passe chiffrés avec **BCrypt**.
@@ -67,19 +70,18 @@ c'est d'abord savoir diagnostiquer pourquoi il refuse de démarrer.
 ### Ce qui est déjà là
 
 * Un backend Spring Boot complet : entités, repositories, contrôleurs, sécurité JWT.
-* Un frontend Angular complet : 15 composants, routage, guard, intercepteur HTTP.
+* Un frontend React 19 complet : pages, routage protégé et client HTTP JWT.
 * Un **seed idempotent** (`DataSeeder`) au premier démarrage : 5 comptes `A1..A5` (A1 = Admin+User, A2-A5 = User, mdp `a1..a5`), 6 livres `B1..B6` (2 exemplaires chacun), et **emprunts préchargés : A3+A4 détient L2-L5** (0 copies restantes, indisponibles).
 
 ### Ce qui manque ou coince — c'est votre travail
 
 | Constat | Détail |
 |---|---|
-| **Le backend ne compile pas sur un JDK 17+** | `pom.xml` cible Spring Boot 2.4.5 et Java 1.8. La version de Lombok qu'il embarque ne connaît pas le compilateur des JDK récents. Sur JDK 21, le build s'arrête sur `java.lang.NoSuchFieldError: Class com.sun.tools.javac.tree.JCTree$JCImport does not have member field 'com.sun.tools.javac.tree.JCTree qualid'`. |
-| **Le frontend est en Angular 14** | `npx ng version` affiche `Node: 22.x (Unsupported)`. Le build passe malgré tout, mais vous êtes hors du support officiel. |
-| **Aucun fichier Docker** | Pas de `Dockerfile`, pas de `docker-compose.yml`. La consigne « lancer avec `docker compose up` » suppose que vous les écriviez. |
-| **La base doit exister à la main** | `application.properties` pointe sur `jdbc:mysql://localhost:3306/bibliotheque` avec `root` / `mysql`. Le schéma `bibliotheque` n'est créé par personne. |
-| **Aucun compte de départ** | `POST /admin/users` est protégé : impossible de créer le premier administrateur via l'API. Voir la [section 5](#5-créer-le-premier-compte). |
-| **L'URL de l'API est en dur** | `http://localhost:8080` est écrit dans les trois services Angular, pas dans `environment.ts`. |
+| **Backend historique** | Spring Boot 2.4.5 est conservé pour l'exercice ; le build passe sous Java 17/21. |
+| **Frontend courant** | React 19 + TypeScript + Vite, servi sur le port 3000. |
+| **Docker** | Compose démarre PostgreSQL, le backend et React. |
+| **Données initiales** | `DataSeeder` crée A1..A5, B1..B6 et les emprunts de scénario. |
+| **Sécurité Réservation** | `User` agit pour lui-même ; `Admin` agit comme bibliothécaire. |
 
 > Ne « corrigez » rien avant qu'on en parle en séance : ces points sont les
 > exercices, pas des bugs à masquer.
@@ -90,70 +92,29 @@ c'est d'abord savoir diagnostiquer pourquoi il refuse de démarrer.
 
 ```
 bibliothèque/
-├── bibliotheque-backend/           API REST Spring Boot — port 8080
-│   ├── pom.xml                     dépendances Maven + version de Java
-│   ├── mvnw, mvnw.cmd              wrapper Maven (pas besoin d'installer Maven)
+├── bibliotheque-backend/       API Spring Boot — port 8080
 │   └── src/
-│       ├── main/java/com/ibizabroker/bibliotheque/
-│       │   ├── BibliothequeApplication.java   point d'entrée (main)
-│       │   ├── entity/             les objets métier == les tables
-│       │   │   ├── Books.java          un livre (+ borrowBook / returnBook)
-│       │   │   ├── Users.java          un utilisateur, lié à des Role
-│       │   │   ├── Role.java           "Admin" ou "User"
-│       │   │   ├── Borrow.java         un emprunt (dates emprunt / retour)
-│       │   │   ├── JwtRequest.java     corps du POST /authenticate
-│       │   │   ├── JwtResponse.java    réponse : utilisateur + token
-│       │   │   └── JsonDataSerializer.java  formate les dates en dd-MM-yyyy
-│       │   ├── dao/                accès base — Spring Data JPA
-│       │   │   ├── BooksRepository.java
-│       │   │   ├── UsersRepository.java     findByUsername
-│       │   │   └── BorrowRepository.java    findByUserId, findByBookId
-│       │   ├── controller/         les points d'entrée HTTP
-│       │   │   ├── BooksController.java     /admin/books
-│       │   │   ├── AdminController.java     /admin/users
-│       │   │   ├── BorrowController.java    /borrow
-│       │   │   └── JwtController.java       /authenticate
-│       │   ├── service/
-│       │   │   └── JwtService.java     vérifie le couple login / mot de passe
-│       │   ├── configuration/
-│       │   │   ├── WebSecurityConfiguration.java     qui a le droit d'aller où
-│       │   │   ├── JwtRequestFilter.java             lit le header Authorization
-│       │   │   ├── JwtAuthenticationEntryPoint.java  renvoie 401
-│       │   │   └── CorsConfiguration.java            autorise le front
-│       │   ├── util/JwtUtil.java       fabrique et valide les tokens
-│       │   └── exceptions/NotFoundException.java     -> HTTP 404
-│       ├── main/resources/application.properties     port, URL base, identifiants
-│       └── test/java/...           un seul test : le contexte démarre-t-il ?
-│
-├── bibliotheque-frontend/          interface Angular — port 4200
-│   ├── package.json                dépendances npm + scripts
-│   ├── angular.json                configuration de build
+│       ├── main/.../
+│       │   ├── entity/         entités JPA
+│       │   ├── dao/            repositories Spring Data
+│       │   ├── service/        métier + contrôles d'accès
+│       │   ├── controller/     endpoints REST
+│       │   └── configuration/  JWT, Spring Security, CORS, seed
+│       └── test/               tests métier et sécurité avec H2
+├── react-frontend/             React 19 + Vite — port 3000
 │   └── src/
-│       ├── index.html              la seule vraie page HTML
-│       ├── main.ts                 démarre AppModule
-│       └── app/
-│           ├── app.module.ts       déclare composants, services, intercepteur
-│           ├── app-routing.module.ts   URL -> composant, + rôles autorisés
-│           ├── _model/             les types TypeScript (books, users, borrow)
-│           ├── _service/           les appels HTTP vers le backend
-│           │   ├── books.service.ts      CRUD livres
-│           │   ├── users.service.ts      CRUD utilisateurs + login
-│           │   ├── borrow.service.ts     emprunts
-│           │   └── user-auth.service.ts  token + rôles dans localStorage
-│           ├── _auth/
-│           │   ├── auth.guard.ts         bloque une route selon le rôle
-│           │   └── auth.interceptor.ts   ajoute "Bearer <token>" partout
-│           └── <15 composants>/    un dossier par écran (html / css / ts / spec)
-│
-├── screenshots/                    captures utilisées plus bas
-├── SEANCE-1.md                     déroulé de la séance
-└── EPREUVE-SEANCE-1.md             l'épreuve à rendre
+│       ├── pages/              conteneurs d'écran
+│       ├── components/         liste, formulaire et composants UI
+│       ├── services/           appels API centralisés
+│       └── models/             types TypeScript
+├── tests/                      scénarios Playwright
+├── docker-compose.yml
+└── EVALUATION-CONFORMITE.md
 ```
 
 **La règle à retenir** : côté backend, un dossier = une responsabilité
 (`controller` reçoit, `service` décide, `dao` persiste, `entity` représente).
-Côté frontend, un dossier = un écran, et tout ce qui parle au réseau vit dans
-`_service`.
+Côté frontend, les pages orchestrent les composants et tout appel réseau vit dans `services/`.
 
 ---
 
@@ -173,13 +134,13 @@ docker compose up --build -d
 
 - `db`      : **PostgreSQL 15** (conteneur `bibliotheque-db`, port `5432`).
 - `backend` : Spring Boot (conteneur `bibliotheque-backend`, port `8080`).
-- `frontend`: Angular compilé servi par nginx (conteneur `bibliotheque-frontend`, port `4200`).
+- `react` : React compilé servi par nginx (conteneur `bibliotheque-react`, port `3000`).
 
 Vérifier le démarrage :
 
 ```bash
 docker compose ps                       # 3 conteneurs "Up"
-docker compose logs backend | grep seed # A1..A5 / B1..B6 / A1 emprunte B1
+docker compose logs backend | grep seed # A1..A5 / B1..B6 / emprunts A3+A4
 ```
 
 Changer de conteneur/down proprement :
@@ -223,12 +184,12 @@ L'API écoute sur **http://localhost:8080**.
 ### 4.3 Le frontend
 
 ```bash
-cd bibliotheque-frontend
+cd react-frontend
 npm install
-npm start                       # équivaut à : ng serve
+npm run dev
 ```
 
-L'interface est sur **http://localhost:4200**. Elle appelle le backend sur le
+L'interface est sur **http://localhost:3000**. Elle appelle le backend sur le
 port 8080 : les deux doivent tourner en même temps.
 
 ---
@@ -279,19 +240,19 @@ tableau passivement.
 
 | # | Où | Fichier | Ce qui se passe |
 |---|---|---|---|
-| 1 | Navigateur | [`create-book.component.html`](bibliotheque-frontend/src/app/create-book/create-book.component.html) | Vous remplissez le formulaire. `[(ngModel)]` recopie chaque champ dans l'objet `book` au fil de la frappe. |
-| 2 | Navigateur | [`create-book.component.ts`](bibliotheque-frontend/src/app/create-book/create-book.component.ts) | Le clic déclenche `onSubmit()` → `saveBook()` → `booksService.createBook(this.book)`. |
-| 3 | Navigateur | [`books.service.ts`](bibliotheque-frontend/src/app/_service/books.service.ts) | Traduit l'appel en `POST http://localhost:8080/admin/books`, objet sérialisé en JSON. |
-| 4 | Navigateur | [`auth.interceptor.ts`](bibliotheque-frontend/src/app/_auth/auth.interceptor.ts) | **Toute** requête sortante passe ici : il ajoute l'en-tête `Authorization: Bearer <token>`. C'est lui aussi qui redirige vers `/login` sur un 401 et vers `/forbidden` sur un 403. |
+| 1 | Navigateur | [`Books.tsx`](react-frontend/src/pages/Books.tsx) | Le formulaire React construit l'objet livre et déclenche sa création. |
+| 2 | Frontend | [`booksService.ts`](react-frontend/src/services/booksService.ts) | Traduit l'action en `POST /admin/books`. |
+| 3 | Frontend | [`apiClient.ts`](react-frontend/src/services/apiClient.ts) | Ajoute `Authorization: Bearer <token>` à la requête. |
+| 4 | Réseau | DevTools | Le corps JSON et le code HTTP sont visibles dans l'onglet Réseau. |
 | 5 | Réseau | — | La requête quitte le navigateur. Ouvrez l'onglet *Réseau* des DevTools : vous devez voir le POST, son corps et son en-tête. |
-| 6 | Backend | [`CorsConfiguration.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/CorsConfiguration.java) | Le port 4200 n'est pas le port 8080 : sans cette autorisation CORS, le navigateur refuserait la réponse. |
+| 6 | Backend | [`CorsConfiguration.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/CorsConfiguration.java) | Autorise l'échange entre React sur 3000 et l'API sur 8080. |
 | 7 | Backend | [`JwtRequestFilter.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/JwtRequestFilter.java) | Extrait le token du header, en tire le `username`, recharge l'utilisateur et le pose dans le `SecurityContext`. Filtre exécuté **avant** tout contrôleur. |
 | 8 | Backend | [`WebSecurityConfiguration.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/configuration/WebSecurityConfiguration.java) | Décide si la requête a le droit de continuer. Sans authentification valide → 401 émis par `JwtAuthenticationEntryPoint`. |
 | 9 | Backend | [`ReservationController.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/controller/ReservationController.java) | `@PostMapping("/api/reservations")` reçoit le JSON. `ReservationService` applique les RG-01→RG-06. `GlobalExceptionHandler` renvoie les messages d'erreur. |
 | 10 | Backend | [`BooksRepository.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/dao/BooksRepository.java) | `save(book)`. L'interface est vide : Spring Data en génère l'implémentation au démarrage. |
 | 11 | Backend | [`Books.java`](bibliotheque-backend/src/main/java/com/ibizabroker/bibliotheque/entity/Books.java) | `@Entity` / `@Table(name = "Books")` : c'est cette classe qui dit à Hibernate quelle table et quelles colonnes viser. |
-| 12 | Base | MySQL | Hibernate émet l'`INSERT`. `spring.jpa.show-sql=true` l'affiche dans la console : lisez-le, c'est la preuve que le trajet est complet. |
-| 13 | Retour | — | L'objet sauvegardé (avec son `bookId`) repart en JSON, le `subscribe()` de l'étape 2 se déclenche et route vers `/books`. |
+| 12 | Base | PostgreSQL | Hibernate émet l'`INSERT`; `spring.jpa.show-sql=true` permet de l'observer. |
+| 13 | Retour | React | L'objet sauvegardé repart en JSON puis la liste est rafraîchie sans recharger la page. |
 
 Le même trajet vaut pour la lecture, la modification et la suppression : seuls
 le verbe HTTP et la méthode du repository changent.

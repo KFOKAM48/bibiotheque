@@ -1,7 +1,9 @@
 # SESSION_REPRISE.md — Session 4 : Migration React + Tests E2E
 
+> Archive des sessions d'août 2026. Pour l'état courant, voir `EVALUATION-CONFORMITE.md`.
+
 **Projet :** `bibliotheque` — Gestion de Bibliothèque
-**Stack :** Spring Boot 2.4.5 + Angular 14 + **React 19** + PostgreSQL 15 + Docker
+**Stack de cette archive :** Spring Boot 2.4.5 + Angular 14 + React 19 + PostgreSQL 15 + Docker
 **Branche :** `feature/reservation-arold-takam`
 **Dernière session :** 29 août 2026
 

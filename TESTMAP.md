@@ -1,7 +1,7 @@
 # 🧪 TESTMAP — Plan de test complet (Backend + Frontend)
 
 > **Objectif** : valider l'application de bout en bout (Swagger/curl → UI).
-> **Port backend** : `8080` — **Port frontend** : `4200`
+> **Port backend** : `8080` — **Port frontend React** : `3000`
 > **Prérequis** : Docker (PostgreSQL) + JDK 17 + Node 20
 
 ---
@@ -178,7 +178,7 @@ curl -s -w "\nHTTP %{http_code}\n" http://localhost:8080/api/reservations/999 \
 
 ## 6. Réservations UI ⭐ (38 pts)
 
-Ouvrir http://localhost:4200 → Login A1/a1 → Réservations
+Ouvrir http://localhost:3000 → Login A1/a1 → Réservations
 
 ### 6.1 — Liste
 - [ ] Colonnes : Livre, Adhérent, Statut, Réservé le, Expire le, Action
@@ -244,7 +244,7 @@ Si un exemplaire de B2 revient → la réservation EN_ATTENTE la plus ancienne p
 | 404: inconnu | ✅ message OK |
 | DELETE | ✅ 204 |
 | Swagger | ✅ 5 endpoints |
-| Angular tests | ✅ 26/26 |
+| Tests Angular historiques | ✅ 26/26 lors de la migration |
 | Maven tests | ✅ BUILD SUCCESS |
 
 ---

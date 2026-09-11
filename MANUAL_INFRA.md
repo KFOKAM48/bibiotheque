@@ -28,7 +28,7 @@ docker compose ps  # → 3 conteneurs UP
 |---------|-----------|-----|------|
 | db | bibliotheque-db | 5432 | PostgreSQL 15 |
 | backend | bibliotheque-backend | :8080 | API + Swagger |
-| frontend | bibliotheque-frontend | :4200 | Angular UI |
+| frontend | react-frontend | :3000 | React UI |
 
 ### Arrêter
 ```bash
@@ -66,7 +66,7 @@ docker compose down -v     # stop + supprime la base (seed se recrée)
 
 ## 3. Tester l'UI
 
-1. Ouvrir **http://localhost:4200**
+1. Ouvrir **http://localhost:3000**
 2. Login avec :
    - `A1/a1` (Admin+User)
    - `A2/a2`, `A3/a3`, `A4/a4`, `A5/a5` (User)
@@ -104,7 +104,7 @@ docker exec -it bibliotheque-db psql -U bibliotheque -d bibliotheque -c 'SELECT 
 cd bibiotheque/bibliotheque-backend && ./mvnw test
 
 # Frontend
-cd bibiotheque/bibliotheque-frontend && npx ng test --watch=false --browsers=ChromeHeadless
+cd bibiotheque/react-frontend && npm run build && npm run lint
 ```
 
 ---

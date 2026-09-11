@@ -1,4 +1,7 @@
-# EVIDENCE-TESTS — http://localhost:8080 — 28/08/2026 11:47
+# EVIDENCE-TESTS — archive d'exécution du 28/08/2026
+
+> Cette page est une trace historique et contient volontairement les `MISMATCH`
+> observés ce jour-là. Pour l'état courant, voir `EVALUATION-CONFORMITE.md` et la CI.
 
 Comptes seed : A1 (Admin+User, mdp a1), A2..A5 (User, mdp a2..a5). Livres B1..B6 (B1: 1 exemplaire — A1 l'a emprunté). Codes observés par curl réel.
 
