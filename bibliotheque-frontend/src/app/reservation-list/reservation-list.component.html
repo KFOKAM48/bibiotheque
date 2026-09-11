@@ -1,0 +1,47 @@
+<div class="d-flex align-items-center" style="margin-bottom: 15px; gap: 10px">
+  <label>Filtrer par statut</label>
+  <select
+    class="form-control"
+    style="width: auto"
+    [ngModel]="statutFilter"
+    (ngModelChange)="onFilterSelect($event)"
+  >
+    <option value="">Tous</option>
+    <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+  </select>
+</div>
+
+<div class="alert alert-danger" *ngIf="cancelError">{{ cancelError }}</div>
+
+<table class="table table-success table-striped" *ngIf="!isEmpty">
+  <thead>
+    <tr>
+      <th>Livre</th>
+      <th>Adhérent</th>
+      <th>Statut</th>
+      <th>Date de réservation</th>
+      <th>Date d'expiration</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let r of reservations">
+      <td>{{ r.livreNom }}</td>
+      <td>{{ r.adherentUsername }}</td>
+      <td>{{ r.statut }}</td>
+      <td>{{ r.dateReservation | date: "dd/MM/yyyy HH:mm" }}</td>
+      <td>{{ r.dateExpiration | date: "dd/MM/yyyy HH:mm" }}</td>
+      <td>
+        <button
+          *ngIf="canCancel(r)"
+          class="btn btn-danger"
+          (click)="onCancelClick(r)"
+        >
+          Annuler
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<p *ngIf="isEmpty">Aucune réservation.</p>
