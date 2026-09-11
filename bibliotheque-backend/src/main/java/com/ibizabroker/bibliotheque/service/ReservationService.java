@@ -55,9 +55,12 @@ public class ReservationService {
         Users adherent = usersRepository.findById(request.getAdherentId())
                 .orElseThrow(() -> new NotFoundException("Utilisateur avec l'id " + request.getAdherentId() + " introuvable."));
 
-        // RG-01 : On ne peut réserver qu'un livre indisponible
-        if (livre.getNoOfCopies() > 0) {
-            throw new ConflictException("Ce livre est disponible (" + livre.getNoOfCopies() + " exemplaire(s) en stock). Vous pouvez l'emprunter directement sans le réserver.");
+        // RG-01 : On ne peut réserver qu'un livre indisponible.
+        // noOfCopies est un Integer nullable : un livre saisi sans nombre d'exemplaires
+        // vaut null en base et doit être traité comme un stock à zéro, pas faire planter.
+        int stock = livre.getNoOfCopies() == null ? 0 : livre.getNoOfCopies();
+        if (stock > 0) {
+            throw new ConflictException("Ce livre est disponible (" + stock + " exemplaire(s) en stock). Vous pouvez l'emprunter directement sans le réserver.");
         }
 
         // RG-02 : Un adhérent ne peut avoir qu'une seule réservation active sur un même livre

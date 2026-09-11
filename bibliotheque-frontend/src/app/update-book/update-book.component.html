@@ -30,7 +30,7 @@
 
     <div>
       <label class="form-label" for="noOfCopies">Nombre d'exemplaires</label>
-      <input type="text" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies">
+      <input type="number" min="0" step="1" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies" required>
     </div>
 
     <div class="form-actions">

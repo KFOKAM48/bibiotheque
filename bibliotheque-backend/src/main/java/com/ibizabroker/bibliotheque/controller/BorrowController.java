@@ -33,7 +33,9 @@ public class BorrowController {
         Users user = usersRepository.findById(borrow.getUserId()).get();
         Books book = booksRepository.findById(borrow.getBookId()).get();
 
-        if (book.getNoOfCopies() < 1) {
+        // noOfCopies est nullable : un livre saisi sans nombre d'exemplaires vaut null
+        // en base, ce qui équivaut à un stock vide.
+        if (book.getNoOfCopies() == null || book.getNoOfCopies() < 1) {
             return "The book \"" + book.getBookName() + "\" is out of stock!";
         }
 

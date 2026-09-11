@@ -30,7 +30,7 @@
 
     <div>
       <label class="form-label" for="noOfCopies">Nombre d'exemplaires</label>
-      <input type="text" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies" placeholder="3">
+      <input type="number" min="0" step="1" class="form-control" id="noOfCopies" [(ngModel)]="book.noOfCopies" name="noOfCopies" required placeholder="3">
       <div class="form-text">Nombre de copies disponibles à l'emprunt.</div>
     </div>
 

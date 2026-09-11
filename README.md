@@ -16,7 +16,9 @@ Application full-stack de gestion de bibliothèque : **Spring Boot** (API REST) 
 **Angular** (interface) + **PostgreSQL** (persistance), le tout orchestré par
 **Docker Compose**.
 
-* Deux profils : **Admin** (CRUD livres et utilisateurs) et **User** (emprunter / rendre).
+* Deux profils : **Admin** (CRUD livres et utilisateurs, plus la circulation au
+  guichet : il enregistre emprunts et retours au nom d'un adhérent) et **User**
+  (emprunter / rendre pour lui-même).
 * Authentification par **JWT**.
 * Mots de passe chiffrés avec **BCrypt**.
 * Redirection vers une page *forbidden* si le rôle n'a pas accès à l'URL.

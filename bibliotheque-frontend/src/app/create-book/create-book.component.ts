@@ -22,6 +22,11 @@ export class CreateBookComponent implements OnInit {
   }
 
   saveBook() {
+    // Champ laissé vide : on référence le livre avec un stock nul plutôt qu'inconnu.
+    if (this.book.noOfCopies === null || this.book.noOfCopies === undefined) {
+      this.book.noOfCopies = 0;
+    }
+
     this.loading = true;
     this.errorMessage = '';
 
