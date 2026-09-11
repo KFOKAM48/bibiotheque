@@ -18,6 +18,21 @@ export class RegistrationComponent implements OnInit {
   constructor(private usersService: UsersService,
     private router: Router) { }
 
+
+  // Le rôle est stocké dans un tableau côté API ; on expose ici la seule valeur
+  // que le formulaire manipule, sans jamais déréférencer un tableau vide.
+  get roleName(): string {
+    return this.user.role && this.user.role.length ? this.user.role[0].roleName : '';
+  }
+
+  set roleName(valeur: string) {
+    if (!this.user.role || !this.user.role.length) {
+      this.user.role = [{ roleName: valeur }];
+    } else {
+      this.user.role[0].roleName = valeur;
+    }
+  }
+
   ngOnInit(): void {
   }
 

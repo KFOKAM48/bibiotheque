@@ -20,6 +20,21 @@ export class UpdateUserComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router) { }
 
+
+  // Le rôle est stocké dans un tableau côté API ; on expose ici la seule valeur
+  // que le formulaire manipule, sans jamais déréférencer un tableau vide.
+  get roleName(): string {
+    return this.user.role && this.user.role.length ? this.user.role[0].roleName : '';
+  }
+
+  set roleName(valeur: string) {
+    if (!this.user.role || !this.user.role.length) {
+      this.user.role = [{ roleName: valeur }];
+    } else {
+      this.user.role[0].roleName = valeur;
+    }
+  }
+
   ngOnInit(): void {
     this.userId = this.route.snapshot.params['userId'];
     this.usersService.getUserById(this.userId).subscribe(data => {
