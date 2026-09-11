@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -40,9 +41,46 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
-                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/books/").permitAll()
+                .authorizeRequests()
+
+                // ============================================
+                // ENDPOINTS PUBLICS (permitAll)
+                // ============================================
+                .antMatchers(
+                        "/authenticate",
+                        "/borrow/**",
+                        "/admin/books/",
+                        // Swagger
+                        "/swagger-ui.html",
+                        "/swagger-ui/**",
+                        "/v2/api-docs",
+                        "/webjars/**",
+                        "/swagger-resources/**",
+                        "/configuration/ui",
+                        "/configuration/security"
+                ).permitAll()
                 .antMatchers(HttpHeaders.ALLOW).permitAll()
+
+                // ============================================
+                // RS-02 : DELETE réservé aux BIBLIOTHECAIRE
+                // ============================================
+                .antMatchers(HttpMethod.DELETE, "/api/reservations/**")
+                .hasAnyAuthority("BIBLIOTHECAIRE", "ROLE_BIBLIOTHECAIRE")
+
+                // ============================================
+                // ADMIN : accessible aux BIBLIOTHECAIRE et ADMIN
+                // ============================================
+                .antMatchers("/admin/**")
+                .hasAnyAuthority(
+                        "BIBLIOTHECAIRE", "ROLE_BIBLIOTHECAIRE",
+                        "ADMIN", "ROLE_ADMIN"
+                )
+
+                // ============================================
+                // TOUS LES AUTRES ENDPOINTS : AUTHENTIFIÉS
+                // ============================================
                 .anyRequest().authenticated()
+
                 .and()
                 .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
                 .and()

@@ -1,0 +1,63 @@
+<!-- src/app/reservation-list/reservation-list.component.html -->
+
+<div class="table-responsive">
+  <table class="table table-striped table-hover">
+    <thead class="table-dark">
+    <tr>
+      <th>Titre du livre</th>
+      <th>Adhérent</th>
+      <th>Statut</th>
+      <th>Date de réservation</th>
+      <th>Date d'expiration</th>
+      <th>Action</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr *ngFor="let reservation of reservations">
+      <!-- Titre -->
+      <td>{{ reservation.livreTitre }}</td>
+
+      <!-- Adhérent -->
+      <td>{{ reservation.adherentNom }}</td>
+
+      <!-- Statut avec badge -->
+      <td>
+          <span class="badge"
+                [ngClass]="{
+                  'bg-warning text-dark': reservation.statut === 'EN_ATTENTE',
+                  'bg-info': reservation.statut === 'DISPONIBLE',
+                  'bg-danger': reservation.statut === 'ANNULEE',
+                  'bg-secondary': reservation.statut === 'EXPIREE',
+                  'bg-success': reservation.statut === 'HONOREE'
+                }">
+            {{ reservation.statut }}
+          </span>
+      </td>
+
+      <!-- Date de réservation -->
+      <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+
+      <!-- Date d'expiration -->
+      <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+
+      <!-- Action : Annuler -->
+      <td>
+        <button
+          *ngIf="peutAnnuler(reservation.statut)"
+          class="btn btn-danger btn-sm"
+          (click)="annulerReservation(reservation.id, reservation.livreTitre)"
+          [disabled]="annulationEnCours === reservation.id">
+            <span *ngIf="annulationEnCours === reservation.id"
+                  class="spinner-border spinner-border-sm me-1"
+                  role="status">
+            </span>
+          Annuler
+        </button>
+        <span *ngIf="!peutAnnuler(reservation.statut)" class="text-muted">
+            —
+          </span>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
