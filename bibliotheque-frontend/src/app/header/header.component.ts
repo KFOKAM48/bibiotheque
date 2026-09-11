@@ -42,7 +42,9 @@ export class HeaderComponent {
     { chemin: '/',             libelle: 'Tableau de bord', icone: 'dashboard', roles: ['Admin', 'User'], exact: true },
     { chemin: '/books',        libelle: 'Livres',          icone: 'library',   roles: ['Admin'] },
     { chemin: '/users',        libelle: 'Adhérents',       icone: 'users',     roles: ['Admin'] },
-    { chemin: '/reservations', libelle: 'Réservations',    icone: 'bookmark',  roles: ['Admin'] },
+    // Les deux roles y accedent, mais pas au meme contenu : le bibliothecaire
+    // voit toutes les reservations, l'adherent uniquement les siennes (RS-05).
+    { chemin: '/reservations', libelle: 'Réservations',    icone: 'bookmark',  roles: ['Admin', 'User'] },
     { chemin: '/borrow-book',  libelle: 'Emprunter',       icone: 'book',      roles: ['User'] },
     { chemin: '/return-book',  libelle: 'Mes emprunts',    icone: 'exchange',  roles: ['User'] },
   ];

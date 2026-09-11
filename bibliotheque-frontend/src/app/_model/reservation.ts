@@ -55,8 +55,16 @@ export interface Reservation {
   statut: ReservationStatut;
 }
 
-/** Corps du POST : le serveur impose lui-meme statut et dates. */
+/**
+ * Corps du POST : le serveur impose lui-meme statut et dates.
+ *
+ * `adherentId` est facultatif, et c'est le point important de la seance 4
+ * (RS-04). Un adherent ne l'envoie pas : le backend lit son identite dans le
+ * jeton. Seul un bibliothecaire le renseigne, pour reserver au nom de quelqu'un
+ * d'autre. Un adherent qui y mettrait l'identifiant d'un tiers recevrait 403 —
+ * ce champ n'est donc jamais ce qui decide de l'identite, cote serveur.
+ */
 export interface ReservationRequest {
   livreId: number;
-  adherentId: number;
+  adherentId?: number;
 }

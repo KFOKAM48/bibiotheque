@@ -40,10 +40,14 @@ import { UserFormComponent } from '../user-form/user-form.component';
  * une expression de template devient fausse — comme
  * `user.role[0].roleName` sur un tableau vide.
  */
-export function monterLeComposant<T>(composant: Type<T>) {
+export function monterLeComposant<T>(composant: Type<T>, ...enfants: Type<unknown>[]) {
   return TestBed.configureTestingModule({
     declarations: [
       composant,
+      // Composants enfants propres a l'ecran teste. Un conteneur comme
+      // `ReservationsComponent` ne se monte pas sans eux : ses balises
+      // resteraient inconnues du module de test.
+      ...enfants,
       IconComponent,
       PasswordInputComponent,
       ConfirmDialogComponent,

@@ -31,9 +31,13 @@ const routes: Routes = [
   {path: 'forbidden', component: ForbiddenComponent, title: 'Accès refusé'},
   {path: 'borrow-book', component: BorrowBookComponent, title: 'Emprunter un livre', canActivate:[AuthGuard], data:{roles:['User']}},
   {path: 'return-book', component: ReturnBookComponent, title: 'Mes emprunts', canActivate:[AuthGuard], data:{roles:['User']}},
-  // Role Admin exige : la liste deroulante des adherents s'alimente sur
-  // GET /admin/users, qui repond 403 a un simple adherent.
-  {path: 'reservations', component: ReservationsComponent, title: 'Réservations', canActivate:[AuthGuard], data:{roles:['Admin']}}
+  // Ouvert aux deux roles, mais pas au meme ecran. Le bibliothecaire (Admin)
+  // voit toutes les reservations et choisit l'adherent dans une liste
+  // deroulante alimentee par GET /admin/users ; l'adherent (User) ne voit que
+  // les siennes et ne choisit personne — le serveur deduit son identite du
+  // jeton (RS-04). C'est ce second cas qui interdit de charger /admin/users
+  // sans distinction : cette route repond 403 a un simple adherent.
+  {path: 'reservations', component: ReservationsComponent, title: 'Réservations', canActivate:[AuthGuard], data:{roles:['Admin', 'User']}}
 ];
 
 @NgModule({

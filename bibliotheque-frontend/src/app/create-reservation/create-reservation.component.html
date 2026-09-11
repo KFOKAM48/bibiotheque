@@ -30,9 +30,18 @@
           <p class="ds-hint">
             Seul un livre sans exemplaire disponible peut être réservé (RG-01).
           </p>
+          <p class="ds-hint" *ngIf="!estBibliothecaire">
+            La réservation est posée à votre nom : votre identité est lue dans
+            votre jeton de connexion, pas saisie dans ce formulaire.
+          </p>
         </div>
 
-        <div class="ds-field">
+        <!--
+          Choix de l'adhérent : réservé au bibliothécaire. Un adhérent ne voit
+          pas ce champ, parce qu'il n'a rien à y décider — le serveur lit son
+          identité dans le jeton (RS-04).
+        -->
+        <div class="ds-field" *ngIf="estBibliothecaire">
           <label for="adherentId" class="ds-label">
             Adhérent<span class="ds-label__required" aria-hidden="true">*</span>
           </label>
@@ -56,7 +65,7 @@
 
       <div *ngIf="referentielsEnChargement" class="ds-loading-row resa-loading" role="status">
         <span class="ds-spinner ds-spinner--sm" aria-hidden="true"></span>
-        <span>Chargement des livres et des adhérents…</span>
+        <span>{{ estBibliothecaire ? 'Chargement des livres et des adhérents…' : 'Chargement des livres…' }}</span>
       </div>
 
       <!--

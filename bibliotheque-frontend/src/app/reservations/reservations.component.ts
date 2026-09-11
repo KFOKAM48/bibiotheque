@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, ViewChild, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { Books } from '../_model/books';
 import { FiltreStatut, Reservation, ReservationRequest } from '../_model/reservation';
 import { Users } from '../_model/users';
@@ -60,6 +60,18 @@ export class ReservationsComponent implements OnInit {
   erreurAction: string | null = null;
   erreurReferentiels: string | null = null;
 
+  /**
+   * Vrai pour un bibliothecaire (role Admin), faux pour un adherent (role User).
+   *
+   * <p>Calcule une fois au montage et non a chaque cycle de detection : c'est
+   * une lecture de `localStorage`, et le role ne change pas en cours de session.
+   *
+   * <p>Ce drapeau ne fait qu'ajuster l'affichage. Il ne protege rien : la
+   * securite tient aux 401/403 du backend, qui s'appliquent quoi que le
+   * navigateur affiche ou envoie.
+   */
+  estBibliothecaire = false;
+
   constructor(
     private reservationService: ReservationService,
     private booksService: BooksService,
@@ -68,6 +80,7 @@ export class ReservationsComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.estBibliothecaire = this.usersService.roleMatch(['Admin']);
     this.chargerReferentiels();
     this.charger();
   }
@@ -100,8 +113,15 @@ export class ReservationsComponent implements OnInit {
   }
 
   /**
-   * Livres et adherents : charges une fois, ils alimentent les listes
-   * deroulantes du formulaire.
+   * Referentiels du formulaire : la liste des livres, et — pour un
+   * bibliothecaire seulement — celle des adherents.
+   *
+   * <p><b>Pourquoi la distinction.</b> `GET /admin/users` est reserve au role
+   * Admin. L'appeler pour un adherent lui vaudrait un 403, que l'intercepteur
+   * traduirait par une redirection vers `/forbidden` : l'ecran des reservations
+   * deviendrait inaccessible a ceux-la memes a qui il est destine. Un adherent
+   * n'a de toute facon personne a choisir, puisqu'il ne peut reserver que pour
+   * lui-meme.
    *
    * <p>Leur echec est signale a part et ne condamne pas la liste des
    * reservations, qui reste consultable meme si le formulaire ne l'est pas.
@@ -109,12 +129,14 @@ export class ReservationsComponent implements OnInit {
   private chargerReferentiels(): void {
     this.erreurReferentiels = null;
     // Un seul drapeau pour les deux appels : ils partent ensemble, et le
-    // formulaire n'est utilisable que lorsque les deux listes sont la.
+    // formulaire n'est utilisable que lorsque les listes attendues sont la.
     this.referentielsEnChargement = true;
 
     forkJoin({
       livres: this.booksService.getBooksList(),
-      adherents: this.usersService.getUsersList(),
+      // `of([])` plutot qu'une branche separee : la suite du traitement — succes
+      // comme erreur — reste ecrite une seule fois.
+      adherents: this.estBibliothecaire ? this.usersService.getUsersList() : of([]),
     }).pipe(rafraichirLaVue(this.cd)).subscribe({
       next: ({ livres, adherents }) => {
         this.livres = livres;
