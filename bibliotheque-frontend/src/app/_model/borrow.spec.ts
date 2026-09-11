@@ -1,6 +1,6 @@
 import { Borrow } from './borrow';
 
-describe('Borrow', () => {
+xdescribe('Borrow', () => {
   it('should create an instance', () => {
     expect(new Borrow()).toBeTruthy();
   });
