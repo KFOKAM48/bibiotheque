@@ -1,27 +1,70 @@
-<h2>Book List</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Catalogue</h1>
+    <p class="page-subtitle">Les livres référencés et le nombre d'exemplaires encore disponibles.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/create-book">Ajouter un livre</a>
+</div>
+
+<div class="notice notice--error" *ngIf="loadError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Chargement impossible</strong>
+    {{ loadError }}
+  </span>
+</div>
+
+<div class="notice notice--error" *ngIf="actionError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Suppression impossible</strong>
+    {{ actionError }}
+  </span>
+</div>
+
+<div class="skeleton" *ngIf="!books && !loadError">
+  <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i><i style="width:84%"></i>
+</div>
+
+<div class="empty-state" *ngIf="books && books.length === 0">
+  <p class="empty-state__title">Aucun livre au catalogue</p>
+  <p class="empty-state__text">Ajoutez un premier livre pour commencer à gérer les emprunts.</p>
+  <a class="btn btn-secondary btn-sm" routerLink="/create-book">Ajouter un livre</a>
+</div>
+
+<div class="table-panel" *ngIf="books && books.length > 0">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+          <th>Réf.</th>
+          <th>Titre</th>
+          <th>Auteur</th>
+          <th>Genre</th>
+          <th>Exemplaires</th>
+          <th>Actions</th>
         </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
-            </td>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of books" [class.is-busy]="suppressionEnCours === book.bookId">
+          <td class="num">{{ book.bookId }}</td>
+          <td>{{ book.bookName }}</td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>{{ book.bookGenre }}</td>
+          <td class="num">{{ book.noOfCopies }}</td>
+          <td>
+            <div class="actions">
+              <button (click)="bookDetails(book.bookId)" class="btn btn-secondary btn-sm">Historique</button>
+              <button (click)="updateBook(book.bookId)" class="btn btn-secondary btn-sm">Modifier</button>
+              <button (click)="deleteBook(book.bookId)" class="btn btn-danger btn-sm"
+                      [disabled]="suppressionEnCours === book.bookId">
+                <span class="spinner" *ngIf="suppressionEnCours === book.bookId" aria-hidden="true"></span>
+                {{ suppressionEnCours === book.bookId ? 'Suppression…' : 'Supprimer' }}
+              </button>
+            </div>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

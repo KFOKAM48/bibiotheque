@@ -1,49 +1,108 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<header class="app-topbar">
+  <button class="app-burger" type="button" (click)="toggleMenu()"
+          [attr.aria-expanded]="menuOpen" aria-controls="app-sidebar" aria-label="Ouvrir la navigation">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </svg>
+  </button>
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
+  <a class="app-brand" routerLink="/">
+    Bibliothèque
+    <span class="app-brand__sub">Gestion</span>
+  </a>
 
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
+  <div class="app-topbar__spacer"></div>
 
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
+  <div class="app-user" *ngIf="isLoggedIn()">
+    <span class="app-user__avatar" aria-hidden="true">{{ initials() }}</span>
+    <span class="app-user__name">{{ name }}</span>
+  </div>
 
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
-
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
-            </div>
-          </li>
-
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
-      </div>
-    </div>
-  </nav>
+  <button *ngIf="!isLoggedIn()" type="button" class="btn btn-primary btn-sm" routerLink="/login">Se connecter</button>
+  <button *ngIf="isLoggedIn()" type="button" class="btn btn-ghost btn-sm" (click)="logout()">Se déconnecter</button>
 </header>
+
+<nav class="app-sidebar" id="app-sidebar" [class.is-open]="menuOpen" aria-label="Navigation principale">
+
+  <div class="nav-group">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
+       class="nav-item" (click)="closeMenu()" title="Accueil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+      </svg>
+      <span class="nav-item__label">Accueil</span>
+    </a>
+  </div>
+
+  <div class="nav-group" *ngIf="userService.roleMatch(['Admin'])">
+    <div class="nav-group__title">Catalogue</div>
+
+    <a routerLink="/books" routerLinkActive="active" class="nav-item" (click)="closeMenu()" title="Livres">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 5a1 1 0 0 1 1-1h5a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H5a1 1 0 0 1-1-1z"/>
+        <path d="M20 5a1 1 0 0 0-1-1h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5a1 1 0 0 0 1-1z"/>
+      </svg>
+      <span class="nav-item__label">Livres</span>
+    </a>
+
+    <a routerLink="/create-book" routerLinkActive="active" class="nav-item" (click)="closeMenu()" title="Ajouter un livre">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span class="nav-item__label">Ajouter un livre</span>
+    </a>
+  </div>
+
+  <div class="nav-group" *ngIf="userService.roleMatch(['Admin'])">
+    <div class="nav-group__title">Adhérents</div>
+
+    <a routerLink="/users" routerLinkActive="active" class="nav-item" (click)="closeMenu()" title="Adhérents">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.2"/>
+        <path d="M3.5 20a5.5 5.5 0 0 1 11 0"/>
+        <path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 20a5.4 5.4 0 0 0-2-4.2"/>
+      </svg>
+      <span class="nav-item__label">Adhérents</span>
+    </a>
+
+    <a routerLink="/register-user" routerLinkActive="active" class="nav-item" (click)="closeMenu()" title="Inscrire un adhérent">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="10" cy="8" r="3.2"/>
+        <path d="M4 20a6 6 0 0 1 12 0"/>
+        <path d="M18 8.5v5M15.5 11h5"/>
+      </svg>
+      <span class="nav-item__label">Inscrire un adhérent</span>
+    </a>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-group__title">Circulation</div>
+
+    <a routerLink="/borrow-book" routerLinkActive="active" class="nav-item"
+       *ngIf="userService.roleMatch(['Admin','User'])" (click)="closeMenu()" title="Emprunter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 4v9M8.5 9.5 12 13l3.5-3.5"/>
+        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      <span class="nav-item__label">Emprunter</span>
+    </a>
+
+    <a routerLink="/return-book" routerLinkActive="active" class="nav-item"
+       *ngIf="userService.roleMatch(['Admin','User'])" (click)="closeMenu()" title="Retourner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 13V4M8.5 7.5 12 4l3.5 3.5"/>
+        <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      <span class="nav-item__label">Retourner</span>
+    </a>
+
+    <a routerLink="/reservations" routerLinkActive="active" class="nav-item" (click)="closeMenu()" title="Réservations">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-3.6L5.5 20V5a1 1 0 0 1 1-1z"/>
+      </svg>
+      <span class="nav-item__label">Réservations</span>
+    </a>
+  </div>
+</nav>
+
+<button class="app-backdrop" *ngIf="menuOpen" (click)="closeMenu()" aria-label="Fermer la navigation"></button>

@@ -1,27 +1,45 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Add User </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Inscrire un adhérent</h1>
+    <p class="page-subtitle">Créez un compte et attribuez-lui un rôle.</p>
+  </div>
+</div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
-        </div>
+<div class="form-panel form-panel--narrow">
+  <div class="notice notice--error" *ngIf="errorMessage">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">{{ errorMessage }}</span>
+</div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
-        </div>
+<form (ngSubmit)="onSubmit()" autocomplete="off" class="form-grid">
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Password </label>
-            <input type="password" class="form-control" style="margin-bottom: 10px" id="password" [(ngModel)] = "user.password" name="password">
-        </div>
+    <div>
+      <label class="form-label" for="name">Nom</label>
+      <input type="text" class="form-control" id="name" [(ngModel)]="user.name" name="name" placeholder="Inès Traoré">
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
-        </div>
+    <div>
+      <label class="form-label" for="username">Identifiant</label>
+      <input type="text" class="form-control" id="username" [(ngModel)]="user.username" name="username" placeholder="itraore">
+    </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
-    </form>
+    <div>
+      <label class="form-label" for="password">Mot de passe</label>
+      <input type="password" class="form-control" id="password" [(ngModel)]="user.password" name="password">
+    </div>
+
+    <div>
+      <label class="form-label" for="role">Rôle</label>
+      <input type="text" class="form-control" id="role" [(ngModel)]="roleName" name="role">
+      <div class="form-text">Deux valeurs possibles, sensibles à la casse : <strong>Admin</strong> ou <strong>User</strong>.</div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="loading">
+        <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+        {{ loading ? 'Inscription…' : "Inscrire l'adhérent" }}
+      </button>
+      <a class="btn btn-ghost" routerLink="/users">Annuler</a>
+    </div>
+  </form>
 </div>

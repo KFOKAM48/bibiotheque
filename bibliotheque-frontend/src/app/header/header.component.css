@@ -1,4 +1,2 @@
-.right-text {
-    margin-left: 1000px;
-    font-size: 17px;
-}
+/* Le gabarit (barre supérieure, barre latérale, tiroir mobile) est défini
+   dans styles.css afin de rester sous le budget CSS des composants. */

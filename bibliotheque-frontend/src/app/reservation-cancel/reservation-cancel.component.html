@@ -1,0 +1,33 @@
+<div>
+  <!-- Bouton d'annulation -->
+  <button
+    *ngIf="canCancel()"
+    class="btn btn-danger btn-sm"
+    (click)="demanderAnnulation()"
+    [disabled]="loading">
+    <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+    {{ loading ? 'Annulation…' : 'Annuler' }}
+  </button>
+
+  <span *ngIf="!canCancel()" class="muted">—</span>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="field-error">
+    {{ errorMessage }}
+  </div>
+</div>
+
+<!-- Boîte de dialogue de confirmation -->
+<div class="dialog-backdrop" *ngIf="confirmOuverte" role="dialog" aria-modal="true" aria-labelledby="dialog-annuler">
+  <div class="dialog">
+    <h2 class="dialog__title" id="dialog-annuler">Annuler cette réservation ?</h2>
+    <p class="dialog__text">
+      La réservation de « {{ reservation.livre?.bookName }} » pour {{ reservation.adherent?.name }} sera annulée.
+      Cette action est définitive.
+    </p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn-ghost" (click)="fermerConfirmation()">Conserver</button>
+      <button type="button" class="btn btn-danger-solid" (click)="annuler()">Annuler la réservation</button>
+    </div>
+  </div>
+</div>
