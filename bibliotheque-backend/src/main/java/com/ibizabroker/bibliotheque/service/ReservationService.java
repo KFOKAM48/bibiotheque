@@ -14,6 +14,7 @@ import com.ibizabroker.bibliotheque.exceptions.InvalidRequestException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.Calendar;
@@ -38,18 +39,33 @@ public class ReservationService {
     @Autowired
     private UsersRepository usersRepository;
 
-    public ReservationResponseDTO creerReservation(ReservationRequestDTO requestDTO) {
+    public ReservationResponseDTO creerReservation(
+            ReservationRequestDTO requestDTO,
+            String utilisateurConnecte,
+            boolean bibliothecaire) {
         if (requestDTO.getLivreId() == null) {
             throw new InvalidRequestException("livreId est obligatoire");
         }
-        if (requestDTO.getAdherentId() == null) {
+
+        Users utilisateur = getUtilisateurConnecte(utilisateurConnecte);
+        Integer adherentId = requestDTO.getAdherentId();
+        if (!bibliothecaire) {
+            if (adherentId != null && !adherentId.equals(utilisateur.getUserId())) {
+                throw new AccessDeniedException(
+                        "RS-04: un adhérent ne peut pas réserver au nom d'un autre adhérent");
+            }
+            adherentId = utilisateur.getUserId();
+        }
+
+        if (adherentId == null) {
             throw new InvalidRequestException("adherentId est obligatoire");
         }
 
         Books livre = booksRepository.findById(requestDTO.getLivreId())
                 .orElseThrow(() -> new NotFoundException("Livre introuvable: " + requestDTO.getLivreId()));
-        Users adherent = usersRepository.findById(requestDTO.getAdherentId())
-                .orElseThrow(() -> new NotFoundException("Adhérent introuvable: " + requestDTO.getAdherentId()));
+        final Integer adherentCibleId = adherentId;
+        Users adherent = usersRepository.findById(adherentCibleId)
+                .orElseThrow(() -> new NotFoundException("Adhérent introuvable: " + adherentCibleId));
 
         if (livre.getNoOfCopies() > 0) {
             throw new BusinessRuleException("RG-01: le livre \"" + livre.getBookName() + "\" est disponible, la réservation est refusée");
@@ -81,7 +97,15 @@ public class ReservationService {
         return versDTO(saved, livre, adherent);
     }
 
-    public List<ReservationResponseDTO> listerReservations(StatusReservation statut, Integer adherentId) {
+    public List<ReservationResponseDTO> listerReservations(
+            StatusReservation statut,
+            Integer adherentId,
+            String utilisateurConnecte,
+            boolean bibliothecaire) {
+        if (!bibliothecaire) {
+            adherentId = getUtilisateurConnecte(utilisateurConnecte).getUserId();
+        }
+
         List<Reservation> reservations;
         if (statut != null && adherentId != null) {
             reservations = reservationRepository.findByAdherentIdAndStatut(adherentId, statut);
@@ -95,12 +119,15 @@ public class ReservationService {
         return reservations.stream().map(this::versDTO).collect(Collectors.toList());
     }
 
-    public ReservationResponseDTO consulter(Integer id) {
-        return versDTO(getOuLeve(id));
+    public ReservationResponseDTO consulter(Integer id, String utilisateurConnecte, boolean bibliothecaire) {
+        Reservation reservation = getOuLeve(id);
+        verifierAcces(reservation, utilisateurConnecte, bibliothecaire);
+        return versDTO(reservation);
     }
 
-    public ReservationResponseDTO annuler(Integer id) {
+    public ReservationResponseDTO annuler(Integer id, String utilisateurConnecte, boolean bibliothecaire) {
         Reservation reservation = getOuLeve(id);
+        verifierAcces(reservation, utilisateurConnecte, bibliothecaire);
 
         if (reservation.getStatut() != StatusReservation.EN_ATTENTE
                 && reservation.getStatut() != StatusReservation.DISPONIBLE) {
@@ -116,8 +143,14 @@ public class ReservationService {
         reservationRepository.delete(getOuLeve(id));
     }
 
-    public List<ReservationResponseDTO> listerReservationsExpirees() {
-        return listerReservations(StatusReservation.EXPIREE, null);
+    public List<ReservationResponseDTO> listerReservationsExpirees(
+            String utilisateurConnecte,
+            boolean bibliothecaire) {
+        return listerReservations(
+                StatusReservation.EXPIREE,
+                null,
+                utilisateurConnecte,
+                bibliothecaire);
     }
 
     @Scheduled(fixedRate = 60_000)
@@ -131,6 +164,26 @@ public class ReservationService {
     private Reservation getOuLeve(Integer id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation introuvable: " + id));
+    }
+
+    private Users getUtilisateurConnecte(String username) {
+        return usersRepository.findByUsername(username)
+                .orElseThrow(() -> new NotFoundException("Utilisateur connecté introuvable: " + username));
+    }
+
+    private void verifierAcces(
+            Reservation reservation,
+            String utilisateurConnecte,
+            boolean bibliothecaire) {
+        if (bibliothecaire) {
+            return;
+        }
+
+        Integer utilisateurId = getUtilisateurConnecte(utilisateurConnecte).getUserId();
+        if (!reservation.getAdherentId().equals(utilisateurId)) {
+            throw new AccessDeniedException(
+                    "RS-03: cette réservation appartient à un autre adhérent");
+        }
     }
 
     private Date calculerDateExpiration(Date dateReservation) {

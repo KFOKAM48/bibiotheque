@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,8 +32,13 @@ public class ReservationController {
             @ApiResponse(responseCode = "409", description = "Règle de gestion violée")
     })
     @PostMapping
-    public ResponseEntity<ReservationResponseDTO> creerReservation(@RequestBody ReservationRequestDTO requestDTO) {
-        ReservationResponseDTO created = reservationService.creerReservation(requestDTO);
+    public ResponseEntity<ReservationResponseDTO> creerReservation(
+            @RequestBody ReservationRequestDTO requestDTO,
+            Authentication authentication) {
+        ReservationResponseDTO created = reservationService.creerReservation(
+                requestDTO,
+                authentication.getName(),
+                estBibliothecaire(authentication));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -40,15 +47,22 @@ public class ReservationController {
     @GetMapping
     public List<ReservationResponseDTO> listerReservations(
             @RequestParam(required = false) StatusReservation statut,
-            @RequestParam(required = false) Integer adherentId) {
-        return reservationService.listerReservations(statut, adherentId);
+            @RequestParam(required = false) Integer adherentId,
+            Authentication authentication) {
+        return reservationService.listerReservations(
+                statut,
+                adherentId,
+                authentication.getName(),
+                estBibliothecaire(authentication));
     }
 
     @Operation(summary = "Lister les réservations expirées")
     @ApiResponse(responseCode = "200", description = "Liste des réservations au statut EXPIREE")
     @GetMapping("/expirees")
-    public List<ReservationResponseDTO> listerReservationsExpirees() {
-        return reservationService.listerReservationsExpirees();
+    public List<ReservationResponseDTO> listerReservationsExpirees(Authentication authentication) {
+        return reservationService.listerReservationsExpirees(
+                authentication.getName(),
+                estBibliothecaire(authentication));
     }
 
     @Operation(summary = "Consulter une réservation")
@@ -57,8 +71,13 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     @GetMapping("/{id}")
-    public ReservationResponseDTO consulterReservation(@PathVariable Integer id) {
-        return reservationService.consulter(id);
+    public ReservationResponseDTO consulterReservation(
+            @PathVariable Integer id,
+            Authentication authentication) {
+        return reservationService.consulter(
+                id,
+                authentication.getName(),
+                estBibliothecaire(authentication));
     }
 
     @Operation(summary = "Annuler une réservation")
@@ -68,8 +87,13 @@ public class ReservationController {
             @ApiResponse(responseCode = "409", description = "La réservation ne peut plus être annulée")
     })
     @PatchMapping("/{id}/annuler")
-    public ReservationResponseDTO annulerReservation(@PathVariable Integer id) {
-        return reservationService.annuler(id);
+    public ReservationResponseDTO annulerReservation(
+            @PathVariable Integer id,
+            Authentication authentication) {
+        return reservationService.annuler(
+                id,
+                authentication.getName(),
+                estBibliothecaire(authentication));
     }
 
     @Operation(summary = "Supprimer une réservation")
@@ -78,8 +102,14 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
     public ResponseEntity<Void> supprimerReservation(@PathVariable Integer id) {
         reservationService.supprimer(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean estBibliothecaire(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_BIBLIOTHECAIRE".equals(authority.getAuthority()));
     }
 }

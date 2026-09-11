@@ -37,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         Set<Role> allRoles = new HashSet<>();
-        for (String roleName : List.of("Admin", "User")) {
+        for (String roleName : List.of("Admin", "User", "BIBLIOTHECAIRE", "ADHERENT")) {
             Role role = roleRepository.findByRoleName(roleName)
                     .orElseGet(() -> {
                         Role r = new Role();
@@ -55,5 +55,27 @@ public class DataInitializer implements CommandLineRunner {
             admin.setRole(allRoles);
             usersRepository.save(admin);
         }
+
+        Role roleAdherent = roleRepository.findByRoleName("ADHERENT").orElseThrow();
+        Role roleBibliothecaire = roleRepository.findByRoleName("BIBLIOTHECAIRE").orElseThrow();
+
+        usersRepository.findAll().forEach(user -> {
+            Set<Role> roles = user.getRole() == null
+                    ? new HashSet<>()
+                    : new HashSet<>(user.getRole());
+
+            boolean ancienAdherent = roles.stream().anyMatch(role -> "User".equals(role.getRoleName()));
+            boolean ancienBibliothecaire = roles.stream().anyMatch(role -> "Admin".equals(role.getRoleName()));
+
+            if (ancienAdherent) {
+                roles.add(roleAdherent);
+            }
+            if (ancienBibliothecaire) {
+                roles.add(roleBibliothecaire);
+            }
+
+            user.setRole(roles);
+            usersRepository.save(user);
+        });
     }
 }

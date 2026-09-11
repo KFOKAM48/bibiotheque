@@ -54,12 +54,13 @@ class ReservationServiceTest {
 
         adherent = new Users();
         adherent.setUserId(3);
-        adherent.setUsername("admin");
+        adherent.setUsername("daphane");
     }
 
     @Test
     void creerReservation_refuseLaQuatriemeReservationActive() {
         when(booksRepository.findById(5)).thenReturn(Optional.of(livreIndisponible));
+        when(usersRepository.findByUsername("daphane")).thenReturn(Optional.of(adherent));
         when(usersRepository.findById(3)).thenReturn(Optional.of(adherent));
         when(reservationRepository.findByAdherentIdAndLivreIdAndStatutIn(anyInt(), anyInt(), anyList()))
                 .thenReturn(List.of());
@@ -71,7 +72,7 @@ class ReservationServiceTest {
         requestDTO.setAdherentId(3);
 
         BusinessRuleException exception = assertThrows(BusinessRuleException.class,
-                () -> reservationService.creerReservation(requestDTO));
+                () -> reservationService.creerReservation(requestDTO, "daphane", false));
 
         assertTrue(exception.getMessage().contains("RG-03"));
     }
@@ -79,6 +80,7 @@ class ReservationServiceTest {
     @Test
     void creerReservation_accepteLaTroisiemeReservationActive() {
         when(booksRepository.findById(5)).thenReturn(Optional.of(livreIndisponible));
+        when(usersRepository.findByUsername("daphane")).thenReturn(Optional.of(adherent));
         when(usersRepository.findById(3)).thenReturn(Optional.of(adherent));
         when(reservationRepository.findByAdherentIdAndLivreIdAndStatutIn(anyInt(), anyInt(), anyList()))
                 .thenReturn(List.of());
@@ -92,6 +94,6 @@ class ReservationServiceTest {
         requestDTO.setAdherentId(3);
 
         assertEquals(StatusReservation.EN_ATTENTE,
-                reservationService.creerReservation(requestDTO).getStatut());
+                reservationService.creerReservation(requestDTO, "daphane", false).getStatut());
     }
 }
