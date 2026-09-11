@@ -13,4 +13,5 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
     List<Reservation> findByAdherentIdAndLivreIdAndStatutIn(Integer adherentId, Integer livreId, List<StatutReservation> statuts);
 
     List<Reservation> findByAdherentIdAndStatutIn(Integer adherentId, List<StatutReservation> statuts);
+    List<Reservation> findByAdherentId(Integer adherentId);
 }
