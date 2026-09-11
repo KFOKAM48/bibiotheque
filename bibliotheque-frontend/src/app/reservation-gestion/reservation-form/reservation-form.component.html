@@ -1,0 +1,29 @@
+<div class="reservation-form">
+  <h3>Nouvelle réservation</h3>
+
+  <div class="champ">
+    <label for="select-livre">Livre</label>
+    <select id="select-livre" [(ngModel)]="livreId">
+      <option [ngValue]="null">-- Choisir un livre --</option>
+      <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
+        {{ livre.bookName }}
+      </option>
+    </select>
+  </div>
+
+  <div class="champ">
+    <label for="select-adherent">Adhérent</label>
+    <select id="select-adherent" [(ngModel)]="adherentId">
+      <option [ngValue]="null">-- Choisir un adhérent --</option>
+      <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
+        {{ adherent.name }}
+      </option>
+    </select>
+  </div>
+
+  <button (click)="soumettre()" [disabled]="!formulaireValide">
+    Réserver
+  </button>
+
+  <p *ngIf="messageErreur" class="message-erreur">{{ messageErreur }}</p>
+</div>
