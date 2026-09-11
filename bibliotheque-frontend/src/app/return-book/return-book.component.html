@@ -1,7 +1,9 @@
 <div class="page-header">
   <div class="page-header__text">
-    <h1 class="page-title">Mes emprunts</h1>
-    <p class="page-subtitle">Les livres que vous avez empruntés et ceux qui restent à rendre.</p>
+    <h1 class="page-title" *ngIf="!estAdmin">Mes emprunts</h1>
+    <h1 class="page-title" *ngIf="estAdmin">Retours</h1>
+    <p class="page-subtitle" *ngIf="!estAdmin">Les livres que vous avez empruntés et ceux qui restent à rendre.</p>
+    <p class="page-subtitle" *ngIf="estAdmin">Choisissez un adhérent pour voir ses emprunts et enregistrer un retour.</p>
   </div>
 </div>
 
@@ -26,8 +28,21 @@
   </span>
 </div>
 
-<div class="skeleton" *ngIf="!borrow && !loadError">
+<div class="form-panel" *ngIf="estAdmin">
+  <label class="form-label" for="adherent">Adhérent</label>
+  <select id="adherent" class="form-select" [(ngModel)]="adherentId" name="adherentId" (ngModelChange)="adherentChange()">
+    <option [ngValue]="null" disabled>Sélectionner un adhérent</option>
+    <option *ngFor="let a of adherents" [ngValue]="a.userId">{{ a.name }} ({{ a.username }})</option>
+  </select>
+</div>
+
+<div class="skeleton" *ngIf="!borrow && !loadError && adherentId !== null">
   <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i><i style="width:84%"></i>
+</div>
+
+<div class="empty-state" *ngIf="estAdmin && adherentId === null">
+  <p class="empty-state__title">Aucun adhérent sélectionné</p>
+  <p class="empty-state__text">Choisissez un adhérent ci-dessus pour afficher ses emprunts.</p>
 </div>
 
 <div class="empty-state" *ngIf="borrow && borrow.length === 0">

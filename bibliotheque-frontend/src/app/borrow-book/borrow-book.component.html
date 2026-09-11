@@ -1,7 +1,8 @@
 <div class="page-header">
   <div class="page-header__text">
     <h1 class="page-title">Emprunter un livre</h1>
-    <p class="page-subtitle">Les ouvrages disponibles à l'emprunt. La date de retour est fixée à sept jours.</p>
+    <p class="page-subtitle" *ngIf="!estAdmin">Les ouvrages disponibles à l'emprunt. La date de retour est fixée à sept jours.</p>
+    <p class="page-subtitle" *ngIf="estAdmin">Enregistrez un emprunt au nom d'un adhérent. La date de retour est fixée à sept jours.</p>
   </div>
 </div>
 
@@ -24,6 +25,15 @@
     <strong class="notice__title">Chargement impossible</strong>
     {{ loadError }}
   </span>
+</div>
+
+<div class="form-panel" *ngIf="estAdmin">
+  <label class="form-label" for="adherent">Adhérent</label>
+  <select id="adherent" class="form-select" [(ngModel)]="adherentId" name="adherentId">
+    <option [ngValue]="null" disabled>Sélectionner un adhérent</option>
+    <option *ngFor="let a of adherents" [ngValue]="a.userId">{{ a.name }} ({{ a.username }})</option>
+  </select>
+  <div class="form-text">L'emprunt sera enregistré au nom de cet adhérent.</div>
 </div>
 
 <div class="skeleton" *ngIf="!books && !loadError">
@@ -57,7 +67,7 @@
           <td class="num">{{ book.noOfCopies }}</td>
           <td>
             <button (click)="borrowBook(book.bookId)" class="btn btn-primary btn-sm"
-                    [disabled]="book.noOfCopies < 1 || empruntEnCours === book.bookId">
+                    [disabled]="!book.noOfCopies || book.noOfCopies < 1 || empruntEnCours === book.bookId || adherentId === null">
               <span class="spinner" *ngIf="empruntEnCours === book.bookId" aria-hidden="true"></span>
               {{ empruntEnCours === book.bookId ? 'Enregistrement…' : 'Emprunter' }}
             </button>

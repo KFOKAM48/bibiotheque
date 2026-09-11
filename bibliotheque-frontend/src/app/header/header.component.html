@@ -79,7 +79,7 @@
     <div class="nav-group__title">Circulation</div>
 
     <a routerLink="/borrow-book" routerLinkActive="active" class="nav-item"
-       *ngIf="userService.roleMatch(['User'])" (click)="closeMenu()" title="Emprunter">
+       *ngIf="userService.roleMatch(['Admin','User'])" (click)="closeMenu()" title="Emprunter">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 4v9M8.5 9.5 12 13l3.5-3.5"/>
         <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
@@ -88,7 +88,7 @@
     </a>
 
     <a routerLink="/return-book" routerLinkActive="active" class="nav-item"
-       *ngIf="userService.roleMatch(['User'])" (click)="closeMenu()" title="Retourner">
+       *ngIf="userService.roleMatch(['Admin','User'])" (click)="closeMenu()" title="Retourner">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 13V4M8.5 7.5 12 4l3.5 3.5"/>
         <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
