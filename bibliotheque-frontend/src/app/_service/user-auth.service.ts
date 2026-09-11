@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 
+
 @Injectable({
   providedIn: 'root'
 })
@@ -31,10 +32,9 @@ export class UserAuthService {
     return JSON.parse(localStorage.getItem('userId')!);
   }
 
-  public setName(userId: number) {
-    localStorage.setItem('name', JSON.stringify(userId));
-  }
-
+ public setName(name: string) {
+   localStorage.setItem('name', JSON.stringify(name));
+ }
   public getName() {
     return JSON.parse(localStorage.getItem('name')!);
   }

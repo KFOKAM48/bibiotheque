@@ -1,7 +1,9 @@
+// src/app/users-list/users-list.component.ts
+
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Users } from '../_model/users';
 import { UsersService } from '../_service/users.service';
+import { Users } from '../_model/users';
 
 @Component({
   selector: 'app-users-list',
@@ -10,35 +12,44 @@ import { UsersService } from '../_service/users.service';
 })
 export class UsersListComponent implements OnInit {
 
-  users: Users[];
+  users: Users[] = [];
 
-  constructor(private usersService: UsersService,
-    private router: Router) { }
+  constructor(
+    private usersService: UsersService,
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
     this.getUsers();
-    // this.users = [{
-    //   "userId": 1,
-    //   "name": "tarun",
-    //   "username": "tarungowda",
-    //   "role": "STUDENT",
-    //   "password": "sdklfjlakdsf"
-    // }]
   }
 
-  private getUsers() {
-    this.usersService.getUsersList().subscribe(data =>{
-      this.users = data;
-      console.log(this.users);
+  getUsers(): void {
+    this.usersService.getUsersList().subscribe({
+      next: (data) => {
+        this.users = data;
+        console.log('Utilisateurs reçus:', this.users);
+      },
+      error: (err) => {
+        console.error('Erreur chargement utilisateurs:', err);
+        alert('❌ Erreur\n\nImpossible de charger la liste des utilisateurs.');
+      }
     });
   }
 
-  userDetails(userId: number) {
-    this.router.navigate(['user-details', userId ]);
+  // ⭐ MÉTHODE POUR RÉCUPÉRER LE NOM DU RÔLE EN TOUTE SÉCURITÉ
+  getRoleName(user: any): string {
+    if (user.role && Array.isArray(user.role) && user.role.length > 0) {
+      const role = user.role[0];
+      return role?.roleName || role?.rolename || 'Aucun rôle';
+    }
+    return 'Aucun rôle';
   }
 
-  updateUser(userId: number) {
-    this.router.navigate(['update-user', userId ]);
+  viewHistory(userId: number): void {
+    this.router.navigate(['/user-details', userId]);
   }
 
+  editUser(userId: number): void {
+    this.router.navigate(['/update-user', userId]);
+  }
 }

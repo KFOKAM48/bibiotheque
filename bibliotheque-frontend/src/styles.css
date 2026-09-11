@@ -1,2 +1,36 @@
-/* You can add global styles to this file, and also import other style files */
-@import "~bootstrap/dist/css/bootstrap.min.css"
+/* src/styles.css */
+
+/* Garde l'import existant */
+@import "~bootstrap/dist/css/bootstrap.min.css";
+
+/* ✅ Ajoute ceci pour un fond clair */
+body {
+  background-color: #ffffff !important;
+  color: #00000 ;
+  min-height: 100vh;
+}
+
+/* Pour tous les conteneurs */
+.container, .container-fluid {
+  background-color: #ffffff;
+}
+
+/* Pour les cartes et sections */
+.card {
+  background-color: #ffffff;
+}
+
+/* Pour les tableaux */
+.table {
+  background-color: #ffffff;
+}
+
+.table thead th {
+  background-color: #f8f9fa;
+  color: #212529;
+}
+
+/* Pour les pages qui utilisent .bg-light */
+.bg-light {
+  background-color: #f8f9fa !important;
+}

@@ -11,22 +11,59 @@ import { UsersService } from '../_service/users.service';
 export class HeaderComponent implements OnInit {
 
   constructor(
-    private userAuthService: UserAuthService, 
+    private userAuthService: UserAuthService,
     private router: Router,
-    public userService: UsersService,
+    public userService: UsersService
   ) { }
 
-  name = this.userAuthService.getName();
   ngOnInit(): void {
   }
 
-  public isLoggedIn() {
-    console.log(this.name);
-    return this.userAuthService.isLoggedIn();
+  // Vérifier si l'utilisateur est connecté
+  public isUserLoggedIn(): boolean {
+    const token = this.userAuthService.getToken();
+    return token !== null && token !== undefined && token !== '';
   }
 
-  public logout() {
+  // Récupérer le nom de l'utilisateur
+  public getUsername(): string {
+    const name = this.userAuthService.getName();
+    return name || 'Utilisateur';
+  }
+
+  // Vérifier si l'utilisateur est ADMIN
+  public isAdmin(): boolean {
+    const roles = this.userAuthService.getRoles();
+    if (!roles || roles.length === 0) return false;
+    return roles.some((r: any) => r.roleName === 'ADMIN' || r.roleName === 'Admin');
+  }
+
+  // Vérifier si l'utilisateur est BIBLIOTHECAIRE
+  public isBibliothecaire(): boolean {
+    const roles = this.userAuthService.getRoles();
+    if (!roles || roles.length === 0) return false;
+    return roles.some((r: any) => r.roleName === 'BIBLIOTHECAIRE');
+  }
+
+  // Vérifier si l'utilisateur est ADHERENT ou USER
+  public isUser(): boolean {
+    const roles = this.userAuthService.getRoles();
+    if (!roles || roles.length === 0) return false;
+    return roles.some((r: any) =>
+      r.roleName === 'ADHERENT' ||
+      r.roleName === 'USER' ||
+      r.roleName === 'User'
+    );
+  }
+
+  // Alias pour la compatibilité avec l'ancien code
+  public isLoggedIn(): boolean {
+    return this.isUserLoggedIn();
+  }
+
+  // Déconnexion
+  public logout(): void {
     this.userAuthService.clear();
-    this.router.navigate(['/']);
+    this.router.navigate(['/login']);
   }
 }
