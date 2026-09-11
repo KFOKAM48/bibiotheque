@@ -1,49 +1,89 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<header class="nav-outer">
+  <nav class="nav-bar" aria-label="Navigation principale">
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
+    <!-- Marque -->
+    <a class="nav-brand" routerLink="/">
+      <span class="nav-brand__mark" aria-hidden="true">
+        <app-icon name="library" [size]="19"></app-icon>
+      </span>
+      <span class="nav-brand__text">Bibliothèque</span>
+    </a>
 
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
+    <!-- Navigation, écrans larges -->
+    <ul class="nav-links" *ngIf="estConnecte">
+      <li *ngFor="let lien of liensVisibles">
+        <a [routerLink]="lien.chemin"
+           routerLinkActive="is-active"
+           [routerLinkActiveOptions]="{ exact: !!lien.exact }"
+           class="nav-link">
+          <app-icon [name]="lien.icone" [size]="16"></app-icon>
+          <span>{{ lien.libelle }}</span>
+        </a>
+      </li>
+    </ul>
 
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
-
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
-            </div>
-          </li>
-
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
+    <div class="nav-end">
+      <!-- Identité de l'appelant, écrans larges -->
+      <div class="nav-user" *ngIf="estConnecte">
+        <span class="nav-user__avatar" aria-hidden="true">{{ initiales }}</span>
+        <span class="nav-user__text">
+          <span class="nav-user__name">{{ nom }}</span>
+          <span class="nav-user__role" *ngIf="role">{{ role === 'Admin' ? 'Administrateur' : 'Adhérent' }}</span>
+        </span>
       </div>
+
+      <button *ngIf="estConnecte"
+              type="button"
+              class="btn btn-ghost btn-sm nav-logout"
+              (click)="deconnexion()">
+        <app-icon name="logout" [size]="16"></app-icon>
+        <span>Déconnexion</span>
+      </button>
+
+      <a *ngIf="!estConnecte" routerLink="/login" class="btn btn-primary btn-sm">
+        <app-icon name="login" [size]="16"></app-icon>
+        <span>Connexion</span>
+      </a>
+
+      <!-- Bouton hamburger : visible sous 900px seulement -->
+      <button *ngIf="estConnecte"
+              type="button"
+              class="nav-burger"
+              [attr.aria-expanded]="menuOuvert"
+              aria-controls="nav-tiroir"
+              [attr.aria-label]="menuOuvert ? 'Fermer le menu' : 'Ouvrir le menu'"
+              (click)="basculerMenu()">
+        <app-icon [name]="menuOuvert ? 'close' : 'menu'" [size]="20"></app-icon>
+      </button>
     </div>
   </nav>
+
+  <!-- Tiroir mobile. Rendu conditionnellement : hors du DOM quand il est ferme,
+       il ne peut donc pas capter le focus au clavier. -->
+  <div id="nav-tiroir" class="nav-drawer" *ngIf="menuOuvert && estConnecte">
+    <div class="nav-drawer__user">
+      <span class="nav-user__avatar" aria-hidden="true">{{ initiales }}</span>
+      <span class="nav-user__text">
+        <span class="nav-user__name">{{ nom }}</span>
+        <span class="nav-user__role" *ngIf="role">{{ role === 'Admin' ? 'Administrateur' : 'Adhérent' }}</span>
+      </span>
+    </div>
+
+    <ul class="nav-drawer__links">
+      <li *ngFor="let lien of liensVisibles">
+        <a [routerLink]="lien.chemin"
+           routerLinkActive="is-active"
+           [routerLinkActiveOptions]="{ exact: !!lien.exact }"
+           class="nav-link nav-link--drawer">
+          <app-icon [name]="lien.icone" [size]="18"></app-icon>
+          <span>{{ lien.libelle }}</span>
+        </a>
+      </li>
+    </ul>
+
+    <button type="button" class="btn btn-secondary nav-drawer__logout" (click)="deconnexion()">
+      <app-icon name="logout" [size]="16"></app-icon>
+      Déconnexion
+    </button>
+  </div>
 </header>

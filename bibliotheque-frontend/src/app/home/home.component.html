@@ -1,3 +1,311 @@
-<div class="container">
-    <p class="home">Welcome to Online Library System</p>
-</div>
+<!-- ========== Visiteur non connecté ========== -->
+<section *ngIf="!estConnecte" class="ds-hero ds-hero--pleine-page">
+  <!-- Décor : deux halos et une trame. `aria-hidden` — c'est du décor, pas du contenu. -->
+  <span class="ds-ds-hero__glow ds-hero__glow--a" aria-hidden="true"></span>
+  <span class="ds-ds-hero__glow ds-hero__glow--b" aria-hidden="true"></span>
+  <span class="ds-hero__grid" aria-hidden="true"></span>
+
+  <div class="ds-hero__inner">
+    <span class="ds-hero__badge">
+      <span class="ds-hero__dot" aria-hidden="true"></span>
+      Gestion de bibliothèque
+    </span>
+
+    <h1 class="ds-hero__title">
+      Le catalogue, les adhérents<br>
+      et les emprunts, <span class="ds-hero__accent">au même endroit</span>.
+    </h1>
+
+    <p class="ds-hero__text">
+      Suivez les prêts en cours, gérez la file d'attente des réservations et gardez
+      un catalogue à jour. Connectez-vous pour accéder à votre espace.
+    </p>
+
+    <div class="ds-hero__actions">
+      <a routerLink="/login" class="btn btn-lg ds-hero__cta">
+        <app-icon name="login" [size]="18"></app-icon>
+        Se connecter
+      </a>
+    </div>
+
+    <!-- Les trois règles structurantes du domaine, pas des chiffres inventés. -->
+    <ul class="ds-hero__points">
+      <li><app-icon name="check" [size]="15"></app-icon> Emprunt de 7 jours</li>
+      <li><app-icon name="check" [size]="15"></app-icon> 3 réservations actives au maximum</li>
+      <li><app-icon name="check" [size]="15"></app-icon> File d'attente servie dans l'ordre</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========== Espace connecté ========== -->
+<ng-container *ngIf="estConnecte">
+
+  <!-- Même hero que la page d'accueil, en variante compacte : le tableau de
+       bord et l'accueil se lisent comme une seule application. -->
+  <section class="ds-hero ds-hero--compact">
+    <span class="ds-hero__glow ds-hero__glow--a" aria-hidden="true"></span>
+    <span class="ds-hero__glow ds-hero__glow--b" aria-hidden="true"></span>
+    <span class="ds-hero__grid" aria-hidden="true"></span>
+
+    <div class="ds-hero__inner">
+      <div>
+        <p class="ds-hero__eyebrow">Tableau de bord</p>
+        <h1 class="ds-hero__title">Bonjour {{ nom }}</h1>
+        <p class="ds-hero__text">Voici l'état de la bibliothèque.</p>
+      </div>
+      <div class="ds-hero__actions">
+        <button type="button" class="btn ds-hero__action" (click)="charger()" [disabled]="chargement">
+          <span *ngIf="chargement" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+          <app-icon *ngIf="!chargement" name="refresh" [size]="16"></app-icon>
+          Actualiser
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. CHARGEMENT : des squelettes de la forme exacte des cartes à venir,
+       pour que rien ne saute quand les chiffres arrivent. -->
+  <div *ngIf="chargement" class="ds-grid" role="status" aria-label="Chargement des indicateurs">
+    <div class="ds-card" *ngFor="let i of squelettes">
+      <div class="ds-stat">
+        <span class="ds-skeleton" style="width:44px;height:44px;border-radius:var(--radius-md);flex:none"></span>
+        <div style="flex:1">
+          <span class="ds-skeleton ds-skeleton--text" style="display:block;width:60%"></span>
+          <span class="ds-skeleton ds-skeleton--title" style="display:block;width:40%;margin-top:.5rem"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ERREUR -->
+  <div *ngIf="!chargement && erreur" class="ds-card">
+    <app-error-state title="Indicateurs indisponibles"
+                     [message]="erreur"
+                     (retry)="charger()">
+    </app-error-state>
+  </div>
+
+  <!-- 3. DONNÉES -->
+  <ng-container *ngIf="!chargement && !erreur">
+
+    <!-- Vue administrateur -->
+    <ng-container *ngIf="estAdmin">
+
+      <!-- Rangée d'indicateurs : quatre nombres, aucun graphique. Un seul
+           chiffre courant se lit dans une tuile, pas dans une barre. -->
+      <div class="ds-grid ds-enter">
+
+        <article class="ds-card ds-card--interactive">
+          <a routerLink="/books" class="ds-stat stat-link">
+            <span class="ds-stat__icon"><app-icon name="library" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Titres au catalogue</span>
+              <span class="ds-stat__value">{{ nbLivres }}</span>
+              <span class="ds-stat__hint">{{ nbExemplairesDisponibles }} exemplaire(s) en rayon</span>
+            </span>
+          </a>
+        </article>
+
+        <article class="ds-card ds-card--interactive">
+          <a routerLink="/users" class="ds-stat stat-link">
+            <span class="ds-stat__icon ds-stat__icon--accent"><app-icon name="users" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Adhérents</span>
+              <span class="ds-stat__value">{{ nbAdherents }}</span>
+              <span class="ds-stat__hint">comptes sans rôle administrateur</span>
+            </span>
+          </a>
+        </article>
+
+        <article class="ds-card">
+          <div class="ds-stat">
+            <span class="ds-stat__icon ds-stat__icon--success"><app-icon name="exchange" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Emprunts en cours</span>
+              <span class="ds-stat__value">{{ empruntsEnCours }}</span>
+              <span class="ds-stat__hint" [class.stat-alert]="empruntsEnRetard > 0">
+                <ng-container *ngIf="empruntsEnRetard > 0">
+                  <app-icon name="alert-triangle" [size]="13"></app-icon>
+                </ng-container>
+                {{ empruntsEnRetard }} en retard
+              </span>
+            </span>
+          </div>
+        </article>
+
+        <article class="ds-card ds-card--interactive">
+          <a routerLink="/reservations" class="ds-stat stat-link">
+            <span class="ds-stat__icon ds-stat__icon--warning"><app-icon name="bookmark" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Réservations actives</span>
+              <span class="ds-stat__value">{{ reservationsActives }}</span>
+              <span class="ds-stat__hint">sur {{ totalReservations }} enregistrée(s)</span>
+            </span>
+          </a>
+        </article>
+      </div>
+
+      <div class="dash-cols">
+
+        <!-- Jauges : trois ratios rapportés chacun à sa propre limite. -->
+        <section class="ds-card ds-enter">
+          <div class="ds-card__head">
+            <h2 class="ds-card__title">Taux de couverture</h2>
+          </div>
+          <div class="ds-card__body">
+            <div class="ds-grid ds-grid--jauges">
+              <app-jauge [valeur]="titresDisponibles"
+                         [total]="nbLivres"
+                         teinte="violet"
+                         libelle="Catalogue disponible"
+                         detail="titres avec au moins un exemplaire">
+              </app-jauge>
+
+              <app-jauge [valeur]="empruntsDansLesTemps"
+                         [total]="empruntsEnCours"
+                         [teinte]="empruntsEnRetard > 0 ? 'ambre' : 'vert'"
+                         libelle="Emprunts dans les temps"
+                         detail="échéance non dépassée">
+              </app-jauge>
+
+              <app-jauge [valeur]="reservationsActives"
+                         [total]="totalReservations"
+                         teinte="violet"
+                         libelle="Réservations actives"
+                         detail="en attente ou disponibles">
+              </app-jauge>
+            </div>
+          </div>
+        </section>
+
+        <!-- Répartition par statut : part-à-tout, en barre empilée. -->
+        <section class="ds-card ds-enter">
+          <div class="ds-card__head">
+            <h2 class="ds-card__title">Réservations par statut</h2>
+            <a routerLink="/reservations" class="btn btn-ghost btn-sm">
+              Ouvrir la gestion
+              <app-icon name="chevron-down" [size]="14" class="icon-right"></app-icon>
+            </a>
+          </div>
+
+          <div class="ds-card__body">
+            <ng-container *ngIf="totalReservations > 0; else pasDeReservation">
+              <div class="ds-meter" role="img"
+                   [attr.aria-label]="'Répartition de ' + totalReservations + ' réservations par statut'">
+                <span *ngFor="let part of partsVisibles"
+                      class="ds-meter__part"
+                      [style.width.%]="part.pourcentage"
+                      [style.background]="part.couleur"></span>
+              </div>
+
+              <!-- Légende : la pastille porte la teinte, le texte reste en encre.
+                   Tous les statuts y figurent, y compris ceux à zéro — un statut
+                   absent de la barre existe quand même. -->
+              <ul class="legend">
+                <li *ngFor="let part of repartition" class="legend__item"
+                    [class.legend__item--vide]="part.nombre === 0">
+                  <span class="legend__puce" [style.background]="part.couleur" aria-hidden="true"></span>
+                  <span class="legend__nom">{{ part.libelle }}</span>
+                  <span class="legend__count ds-tabular">{{ part.nombre }}</span>
+                </li>
+              </ul>
+            </ng-container>
+
+            <ng-template #pasDeReservation>
+              <app-empty-state icon="bookmark"
+                               title="Aucune réservation enregistrée"
+                               text="Les réservations apparaîtront ici dès qu'un adhérent en posera une sur un livre indisponible.">
+              </app-empty-state>
+            </ng-template>
+          </div>
+        </section>
+      </div>
+    </ng-container>
+
+    <!-- Vue adhérent -->
+    <ng-container *ngIf="!estAdmin">
+      <div class="ds-grid ds-enter">
+
+        <article class="ds-card">
+          <div class="ds-stat">
+            <span class="ds-stat__icon"><app-icon name="book" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Livres empruntés</span>
+              <span class="ds-stat__value">{{ mesEmpruntsEnCours }}</span>
+              <span class="ds-stat__hint" [class.stat-alert]="mesEmpruntsEnRetard > 0">
+                <ng-container *ngIf="mesEmpruntsEnRetard > 0">
+                  <app-icon name="alert-triangle" [size]="13"></app-icon>
+                </ng-container>
+                {{ mesEmpruntsEnRetard }} en retard
+              </span>
+            </span>
+          </div>
+        </article>
+
+        <article class="ds-card">
+          <div class="ds-stat">
+            <span class="ds-stat__icon ds-stat__icon--success"><app-icon name="check-circle" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Déjà rendus</span>
+              <span class="ds-stat__value">{{ mesEmpruntsRendus }}</span>
+              <span class="ds-stat__hint">sur l'ensemble de votre historique</span>
+            </span>
+          </div>
+        </article>
+
+        <article class="ds-card ds-card--interactive">
+          <a routerLink="/borrow-book" class="ds-stat stat-link">
+            <span class="ds-stat__icon ds-stat__icon--accent"><app-icon name="library" [size]="22"></app-icon></span>
+            <span>
+              <span class="ds-stat__label">Catalogue</span>
+              <span class="ds-stat__value">{{ nbLivres }}</span>
+              <span class="ds-stat__hint">{{ nbTitresIndisponibles }} titre(s) sans exemplaire</span>
+            </span>
+          </a>
+        </article>
+      </div>
+
+      <div class="dash-cols dash-cols--adherent">
+        <section class="ds-card ds-enter">
+          <div class="ds-card__head">
+            <h2 class="ds-card__title">Ce qui vous est ouvert</h2>
+          </div>
+          <div class="ds-card__body">
+            <div class="ds-grid ds-grid--jauges">
+              <app-jauge [valeur]="titresDisponibles"
+                         [total]="nbLivres"
+                         teinte="violet"
+                         libelle="Catalogue disponible"
+                         detail="titres empruntables aujourd'hui">
+              </app-jauge>
+
+              <app-jauge [valeur]="mesEmpruntsEnCours - mesEmpruntsEnRetard"
+                         [total]="mesEmpruntsEnCours"
+                         [teinte]="mesEmpruntsEnRetard > 0 ? 'ambre' : 'vert'"
+                         libelle="Vos emprunts dans les temps"
+                         detail="échéance non dépassée">
+              </app-jauge>
+            </div>
+          </div>
+        </section>
+
+        <section class="ds-card ds-enter">
+          <div class="ds-card__head">
+            <h2 class="ds-card__title">Raccourcis</h2>
+          </div>
+          <div class="ds-card__body dash-links">
+            <a routerLink="/borrow-book" class="btn btn-primary">
+              <app-icon name="book" [size]="18"></app-icon>
+              Emprunter un livre
+            </a>
+            <a routerLink="/return-book" class="btn btn-secondary">
+              <app-icon name="exchange" [size]="18"></app-icon>
+              Rendre un livre
+            </a>
+          </div>
+        </section>
+      </div>
+    </ng-container>
+
+  </ng-container>
+</ng-container>

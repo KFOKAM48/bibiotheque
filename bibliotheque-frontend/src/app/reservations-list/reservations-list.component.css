@@ -1,0 +1,23 @@
+.resa-toolbar {
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.resa-heading {
+  font-size: var(--text-lg);
+  /* Aligné sur la ligne de base du sélecteur, qui porte un label au-dessus. */
+  padding-bottom: var(--space-2);
+}
+.resa-filter { flex: 0 1 240px; }
+
+/* Squelette d'une ligne : mêmes gouttières que les vraies, pour que rien ne
+   saute quand les données arrivent. */
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.skeleton-row:last-child { border-bottom: 0; }
+
+.resa-count { margin-top: var(--space-3); }

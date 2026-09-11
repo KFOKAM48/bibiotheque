@@ -1,0 +1,140 @@
+<div class="ds-toolbar resa-toolbar">
+  <h2 class="resa-heading">Réservations</h2>
+
+  <div class="ds-toolbar__filter resa-filter">
+    <label for="filtreStatut" class="ds-label">Filtrer par statut</label>
+    <select id="filtreStatut"
+            class="form-select"
+            [ngModel]="filtre"
+            (ngModelChange)="surChangementDeFiltre($event)">
+      <option value="TOUS">Tous les statuts</option>
+      <!-- Les cinq valeurs viennent de l'énumération du backend, jamais
+           recopiées à la main dans le template. -->
+      <option *ngFor="let statut of statuts" [value]="statut">{{ libelles[statut] }}</option>
+    </select>
+  </div>
+</div>
+
+<!--
+  Les quatre etats sont mutuellement exclusifs, et l'ordre compte : sans lui, un
+  chargement en echec afficherait « Aucune réservation », ce qui est faux.
+  Priorite : chargement -> erreur -> liste vide -> donnees.
+-->
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement; else etatNonChargeant"
+     class="ds-table-wrap" role="status" aria-label="Chargement des réservations">
+  <div class="skeleton-row" *ngFor="let i of squelettes">
+    <span class="ds-skeleton ds-skeleton--line" style="flex:3"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:2"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+  </div>
+</div>
+
+<ng-template #etatNonChargeant>
+
+  <!-- 2. ERREUR -->
+  <div *ngIf="erreur; else etatSansErreur" class="ds-card">
+    <app-error-state title="Impossible d'afficher les réservations"
+                     [message]="erreur"
+                     (retry)="reessayer.emit()">
+    </app-error-state>
+  </div>
+
+  <ng-template #etatSansErreur>
+
+    <!-- 3. LISTE VIDE : le message change selon qu'un filtre est posé ou non. -->
+    <div *ngIf="reservations.length === 0; else tableau" class="ds-card">
+      <app-empty-state *ngIf="filtre === 'TOUS'"
+                       icon="bookmark"
+                       title="Aucune réservation"
+                       text="Aucune réservation n'est enregistrée. Utilisez le formulaire ci-dessus pour en créer une sur un livre indisponible.">
+      </app-empty-state>
+
+      <app-empty-state *ngIf="filtre !== 'TOUS'"
+                       icon="filter"
+                       [title]="'Aucune réservation « ' + libelles[filtre] + ' »'"
+                       text="Aucune réservation ne porte ce statut pour le moment. Choisissez « Tous les statuts » pour voir l'ensemble.">
+        <button type="button" class="btn btn-secondary" (click)="surChangementDeFiltre('TOUS')">
+          <app-icon name="refresh" [size]="16"></app-icon>
+          Voir tous les statuts
+        </button>
+      </app-empty-state>
+    </div>
+
+    <!-- 4. DONNEES -->
+    <ng-template #tableau>
+      <div class="ds-table-wrap ds-enter">
+        <div class="ds-table-scroll">
+          <table class="ds-table ds-table--cards">
+            <caption class="visually-hidden">Liste des réservations</caption>
+            <thead>
+              <tr>
+                <th scope="col">Titre du livre</th>
+                <th scope="col">Adhérent</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Réservation</th>
+                <th scope="col">Expiration</th>
+                <th scope="col" class="ds-table__actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let reservation of reservations; trackBy: suivreParId">
+                <td data-label="Livre">
+                  <span class="ds-cell-title">{{ reservation.livreNom }}</span>
+                </td>
+                <td data-label="Adhérent">{{ reservation.adherentNom }}</td>
+                <td data-label="Statut">
+                  <span class="ds-badge" [ngClass]="classeBadge(reservation.statut)">
+                    {{ libelles[reservation.statut] }}
+                  </span>
+                </td>
+                <td data-label="Réservation" class="ds-tabular ds-nowrap">
+                  {{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+                <td data-label="Expiration" class="ds-tabular ds-nowrap">
+                  {{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}
+                </td>
+                <td data-label="" class="ds-table__actions">
+                  <!--
+                    RG-05 : le bouton est absent, et non desactive, pour les
+                    statuts non annulables — la consigne demande qu'il
+                    n'apparaisse pas.
+                  -->
+                  <button *ngIf="estAnnulable(reservation)"
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          [disabled]="annulationEnCours === reservation.reservationId"
+                          [attr.aria-label]="'Annuler la réservation de ' + reservation.livreNom"
+                          (click)="demanderAnnulation(reservation)">
+                    <span *ngIf="annulationEnCours === reservation.reservationId"
+                          class="ds-spinner ds-spinner--sm" aria-hidden="true"></span>
+                    <app-icon *ngIf="annulationEnCours !== reservation.reservationId"
+                              name="close" [size]="15"></app-icon>
+                    {{ annulationEnCours === reservation.reservationId ? 'Annulation…' : 'Annuler' }}
+                  </button>
+                  <span *ngIf="!estAnnulable(reservation)" class="ds-subtle ds-small">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="ds-hint resa-count">{{ reservations.length }} réservation(s) affichée(s).</p>
+    </ng-template>
+
+  </ng-template>
+</ng-template>
+
+<!-- Confirmation d'annulation : jamais window.confirm. -->
+<app-confirm-dialog [open]="!!reservationAAnnuler"
+                    [danger]="true"
+                    icon="alert-triangle"
+                    title="Annuler cette réservation ?"
+                    [message]="messageConfirmation"
+                    confirmLabel="Annuler la réservation"
+                    cancelLabel="Revenir"
+                    (confirm)="confirmerAnnulation()"
+                    (cancel)="fermerConfirmation()">
+</app-confirm-dialog>

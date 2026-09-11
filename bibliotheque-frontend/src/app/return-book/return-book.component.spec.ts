@@ -1,23 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ReturnBookComponent } from './return-book.component';
+import { monterLeComposant } from '../_testing/socle-de-test';
 
 describe('ReturnBookComponent', () => {
   let component: ReturnBookComponent;
   let fixture: ComponentFixture<ReturnBookComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      declarations: [ ReturnBookComponent ]
-    })
-    .compileComponents();
+    await monterLeComposant(ReturnBookComponent);
 
     fixture = TestBed.createComponent(ReturnBookComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  it('se monte et rend son gabarit', () => {
     expect(component).toBeTruthy();
+    expect(fixture.nativeElement).toBeTruthy();
   });
 });

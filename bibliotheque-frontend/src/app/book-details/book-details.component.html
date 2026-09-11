@@ -1,23 +1,116 @@
-<h2>Borrow history of {{ book.bookName }}</h2>
-<table class="table table-info table-striped">
-    <thead>
-        <tr>
-            <th> User ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let borrower of borrow">
-            <!-- <td> {{ getUserData(borrower.userId) }} </td> -->
-            <td> {{ borrower.userId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
-        </tr>
-    </tbody>
-</table>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="clock" [size]="20"></app-icon></span>
+      <h1>Historique du livre</h1>
+    </div>
+    <p class="ds-page-head__sub" *ngIf="!chargement && !erreur">
+      {{ book.bookName }}<span *ngIf="book.bookAuthor"> — {{ book.bookAuthor }}</span>
+    </p>
+  </div>
+  <div class="ds-page-head__actions">
+    <button type="button" class="btn btn-ghost btn-sm" (click)="retour()">
+      <app-icon name="arrow-left" [size]="16"></app-icon>
+      Retour au catalogue
+    </button>
+  </div>
+</div>
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement" class="ds-table-wrap" role="status" aria-label="Chargement de l'historique">
+  <div class="skeleton-row" *ngFor="let i of squelettes">
+    <span class="ds-skeleton ds-skeleton--line" style="flex:2"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+  </div>
+</div>
+
+<!-- 2. ERREUR -->
+<div *ngIf="!chargement && erreur" class="ds-card">
+  <app-error-state title="Historique indisponible"
+                   [message]="erreur"
+                   (retry)="charger()">
+  </app-error-state>
+</div>
+
+<ng-container *ngIf="!chargement && !erreur">
+
+  <!-- Rappel de l'état courant du livre, avec les seules données de l'API. -->
+  <div class="ds-grid summary">
+    <article class="ds-card">
+      <div class="ds-stat">
+        <span class="ds-stat__icon"><app-icon name="library" [size]="22"></app-icon></span>
+        <span>
+          <span class="ds-stat__label">En rayon</span>
+          <span class="ds-stat__value">{{ book.noOfCopies ?? 0 }}</span>
+          <span class="ds-stat__hint">exemplaire(s) disponible(s)</span>
+        </span>
+      </div>
+    </article>
+    <article class="ds-card">
+      <div class="ds-stat">
+        <span class="ds-stat__icon ds-stat__icon--warning"><app-icon name="exchange" [size]="22"></app-icon></span>
+        <span>
+          <span class="ds-stat__label">Sortis</span>
+          <span class="ds-stat__value">{{ empruntsEnCours }}</span>
+          <span class="ds-stat__hint">emprunt(s) en cours</span>
+        </span>
+      </div>
+    </article>
+    <article class="ds-card">
+      <div class="ds-stat">
+        <span class="ds-stat__icon ds-stat__icon--accent"><app-icon name="clock" [size]="22"></app-icon></span>
+        <span>
+          <span class="ds-stat__label">Historique</span>
+          <span class="ds-stat__value">{{ emprunts.length }}</span>
+          <span class="ds-stat__hint">emprunt(s) au total</span>
+        </span>
+      </div>
+    </article>
+  </div>
+
+  <!-- 3. AUCUN EMPRUNT -->
+  <div *ngIf="emprunts.length === 0" class="ds-card">
+    <app-empty-state icon="clock"
+                     title="Ce livre n'a jamais été emprunté"
+                     text="Aucun emprunt n'a porté sur ce titre. L'historique se remplira au premier prêt.">
+    </app-empty-state>
+  </div>
+
+  <!-- 4. DONNÉES -->
+  <div *ngIf="emprunts.length > 0" class="ds-table-wrap ds-enter">
+    <div class="ds-table-scroll">
+      <table class="ds-table ds-table--cards">
+        <caption class="visually-hidden">Emprunts successifs de ce livre</caption>
+        <thead>
+          <tr>
+            <th scope="col">Emprunteur</th>
+            <th scope="col">Emprunté le</th>
+            <th scope="col">Échéance</th>
+            <th scope="col">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let emprunt of emprunts; trackBy: suivreParId">
+            <td data-label="Emprunteur">
+              <span class="ds-cell-title">{{ emprunt.userName || ('Adhérent n° ' + emprunt.userId) }}</span>
+            </td>
+            <td data-label="Emprunté le" class="ds-tabular ds-nowrap">{{ emprunt.issueDate | dateFr }}</td>
+            <td data-label="Échéance" class="ds-tabular ds-nowrap">{{ emprunt.dueDate | dateFr }}</td>
+            <td data-label="Statut">
+              <span *ngIf="emprunt.returnDate" class="ds-badge ds-badge--success">
+                Rendu le {{ emprunt.returnDate | dateFr }}
+              </span>
+              <span *ngIf="!emprunt.returnDate && !emprunt.enRetard" class="ds-badge ds-badge--info">
+                En cours
+              </span>
+              <span *ngIf="!emprunt.returnDate && emprunt.enRetard" class="ds-badge ds-badge--danger">
+                En retard
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</ng-container>

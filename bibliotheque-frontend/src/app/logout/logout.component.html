@@ -1,1 +1,15 @@
-<p>logout works!</p>
+<!-- Composant conserve pour ne pas modifier la structure du module : aucune
+     route ne le rend, la deconnexion se fait depuis la barre de navigation. -->
+<div class="ds-page--centered">
+  <div class="ds-state">
+    <span class="ds-state__icon"><app-icon name="logout" [size]="26"></app-icon></span>
+    <div>
+      <p class="ds-state__title">Vous êtes déconnecté</p>
+      <p class="ds-state__text">Reconnectez-vous pour accéder à votre espace.</p>
+    </div>
+    <a routerLink="/login" class="btn btn-primary">
+      <app-icon name="login" [size]="18"></app-icon>
+      Se connecter
+    </a>
+  </div>
+</div>

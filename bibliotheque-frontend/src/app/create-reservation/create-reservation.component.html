@@ -1,0 +1,90 @@
+<div class="ds-card">
+  <div class="ds-card__head">
+    <h2 class="ds-card__title">Nouvelle réservation</h2>
+  </div>
+
+  <form (ngSubmit)="soumettre()" autocomplete="off" novalidate>
+    <div class="ds-card__body">
+      <div class="resa-grid">
+
+        <div class="ds-field">
+          <label for="livreId" class="ds-label">
+            Livre<span class="ds-label__required" aria-hidden="true">*</span>
+          </label>
+          <!--
+            [ngValue] et non [value] : ce dernier transmettrait l'identifiant
+            sous forme de chaine, la ou le backend attend un entier.
+          -->
+          <select id="livreId"
+                  name="livreId"
+                  class="form-select"
+                  [(ngModel)]="livreId"
+                  [disabled]="champsInertes">
+            <option [ngValue]="null" disabled>
+              {{ referentielsEnChargement ? 'Chargement des livres…' : '— Choisir un livre —' }}
+            </option>
+            <option *ngFor="let livre of livres" [ngValue]="livre.bookId">
+              {{ livre.bookName }}{{ suffixeDisponibilite(livre) }}
+            </option>
+          </select>
+          <p class="ds-hint">
+            Seul un livre sans exemplaire disponible peut être réservé (RG-01).
+          </p>
+          <p class="ds-hint" *ngIf="!estBibliothecaire">
+            La réservation est posée à votre nom : votre identité est lue dans
+            votre jeton de connexion, pas saisie dans ce formulaire.
+          </p>
+        </div>
+
+        <!--
+          Choix de l'adhérent : réservé au bibliothécaire. Un adhérent ne voit
+          pas ce champ, parce qu'il n'a rien à y décider — le serveur lit son
+          identité dans le jeton (RS-04).
+        -->
+        <div class="ds-field" *ngIf="estBibliothecaire">
+          <label for="adherentId" class="ds-label">
+            Adhérent<span class="ds-label__required" aria-hidden="true">*</span>
+          </label>
+          <select id="adherentId"
+                  name="adherentId"
+                  class="form-select"
+                  [(ngModel)]="adherentId"
+                  [disabled]="champsInertes">
+            <option [ngValue]="null" disabled>
+              {{ referentielsEnChargement ? 'Chargement des adhérents…' : '— Choisir un adhérent —' }}
+            </option>
+            <option *ngFor="let adherent of adherents" [ngValue]="adherent.userId">
+              {{ adherent.name }} ({{ adherent.username }})
+            </option>
+          </select>
+          <p class="ds-hint">
+            Trois réservations actives au maximum par adhérent (RG-03).
+          </p>
+        </div>
+      </div>
+
+      <div *ngIf="referentielsEnChargement" class="ds-loading-row resa-loading" role="status">
+        <span class="ds-spinner ds-spinner--sm" aria-hidden="true"></span>
+        <span>{{ estBibliothecaire ? 'Chargement des livres et des adhérents…' : 'Chargement des livres…' }}</span>
+      </div>
+
+      <!--
+        Message metier du serveur, affiche a cote du formulaire comme l'exige la
+        consigne : RG-01, RG-02, RG-03 en 409, champ manquant en 400, livre ou
+        adherent inconnu en 404.
+      -->
+      <div *ngIf="erreur" class="ds-alert ds-alert--danger resa-error" role="alert">
+        <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+        <span class="ds-alert__body">{{ erreur }}</span>
+      </div>
+    </div>
+
+    <div class="ds-card__foot resa-foot">
+      <button type="submit" class="btn btn-primary" [disabled]="!soumissionPossible">
+        <span *ngIf="envoiEnCours" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        <app-icon *ngIf="!envoiEnCours" name="plus" [size]="18"></app-icon>
+        {{ envoiEnCours ? 'Création…' : 'Créer la réservation' }}
+      </button>
+    </div>
+  </form>
+</div>

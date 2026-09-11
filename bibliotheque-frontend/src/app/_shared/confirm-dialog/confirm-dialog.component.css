@@ -1,0 +1,3 @@
+/* Toute la mise en forme vient du systeme (.ds-backdrop / .ds-modal) : le
+   composant n'ajoute rien de local. */
+:host { display: contents; }

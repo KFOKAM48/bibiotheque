@@ -1,0 +1,42 @@
+<div *ngIf="open"
+     class="ds-backdrop"
+     (click)="surClicFond($event)">
+
+  <div class="ds-modal"
+       role="dialog"
+       aria-modal="true"
+       [attr.aria-labelledby]="'dlg-titre'"
+       [attr.aria-describedby]="message ? 'dlg-texte' : null">
+
+    <div class="ds-modal__body">
+      <span class="ds-modal__icon" [class.ds-modal__icon--danger]="danger">
+        <app-icon [name]="icon" [size]="22"></app-icon>
+      </span>
+
+      <div>
+        <h2 id="dlg-titre" class="ds-modal__title">{{ title }}</h2>
+        <p *ngIf="message" id="dlg-texte" class="ds-modal__text">{{ message }}</p>
+      </div>
+    </div>
+
+    <div class="ds-modal__foot">
+      <button #boutonAnnuler
+              type="button"
+              class="btn btn-secondary"
+              [disabled]="busy"
+              (click)="cancel.emit()">
+        {{ cancelLabel }}
+      </button>
+
+      <button type="button"
+              class="btn"
+              [class.btn-danger-solid]="danger"
+              [class.btn-primary]="!danger"
+              [disabled]="busy"
+              (click)="confirm.emit()">
+        <span *ngIf="busy" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        {{ busy ? 'Traitement…' : confirmLabel }}
+      </button>
+    </div>
+  </div>
+</div>

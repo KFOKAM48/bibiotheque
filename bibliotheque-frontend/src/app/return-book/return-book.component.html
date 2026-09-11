@@ -1,25 +1,166 @@
-<h2>List of books to be returned</h2>
-<table class="table table-success table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-            <th> Overdue Date </th>
-            <th> Action </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let b of borrow">
-            <td> {{ b.bookId }} </td>
-            <td> {{ b.issueDate }} </td>
-            <td> {{ b.returnDate }} </td>
-            <td> {{ b.dueDate }} </td>
-            <td>
-                <div *ngIf="b.returnDate === null">
-                    <button (click) = "returnBook(b.borrowId)" class="btn btn-success"> Return </button>
-                </div>
-            </td>
-        </tr>
-    </tbody>
-</table>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="exchange" [size]="20"></app-icon></span>
+      <h1>Mes emprunts</h1>
+    </div>
+    <p class="ds-page-head__sub">
+      Les livres que vous détenez, et l'historique de ceux que vous avez rendus.
+    </p>
+  </div>
+  <div class="ds-page-head__actions">
+    <a routerLink="/borrow-book" class="btn btn-primary">
+      <app-icon name="plus" [size]="18"></app-icon>
+      Emprunter un livre
+    </a>
+  </div>
+</div>
+
+<div *ngIf="erreurAction" class="ds-alert ds-alert--danger mb-3" role="alert">
+  <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+  <span class="ds-alert__body">{{ erreurAction }}</span>
+  <button type="button" class="ds-alert__close" aria-label="Fermer le message"
+          (click)="erreurAction = null">
+    <app-icon name="close" [size]="16"></app-icon>
+  </button>
+</div>
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement" class="ds-table-wrap" role="status" aria-label="Chargement de vos emprunts">
+  <div class="skeleton-row" *ngFor="let i of squelettes">
+    <span class="ds-skeleton ds-skeleton--line" style="flex:3"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+    <span class="ds-skeleton ds-skeleton--line" style="flex:1"></span>
+  </div>
+</div>
+
+<!-- 2. ERREUR -->
+<div *ngIf="!chargement && erreurChargement" class="ds-card">
+  <app-error-state title="Vos emprunts n'ont pas pu être chargés"
+                   [message]="erreurChargement"
+                   (retry)="charger()">
+  </app-error-state>
+</div>
+
+<ng-container *ngIf="!chargement && !erreurChargement">
+
+  <!-- 3. AUCUN EMPRUNT DU TOUT -->
+  <div *ngIf="emprunts.length === 0" class="ds-card">
+    <app-empty-state icon="book"
+                     title="Vous n'avez encore rien emprunté"
+                     text="Parcourez le catalogue et empruntez votre premier livre : il apparaîtra ici.">
+      <a routerLink="/borrow-book" class="btn btn-primary">
+        <app-icon name="library" [size]="18"></app-icon>
+        Voir le catalogue
+      </a>
+    </app-empty-state>
+  </div>
+
+  <ng-container *ngIf="emprunts.length > 0">
+
+    <!-- ===== En cours ===== -->
+    <section class="ds-enter">
+      <h2 class="section-title">
+        À rendre
+        <span class="ds-badge ds-badge--neutral ds-badge--plain">{{ enCours.length }}</span>
+      </h2>
+
+      <div *ngIf="enCours.length === 0" class="ds-card">
+        <app-empty-state icon="check-circle"
+                         title="Aucun livre en votre possession"
+                         text="Vous avez rendu tous vos emprunts. Le catalogue vous attend.">
+        </app-empty-state>
+      </div>
+
+      <div *ngIf="enCours.length > 0" class="ds-table-wrap">
+        <div class="ds-table-scroll">
+          <table class="ds-table ds-table--cards">
+            <caption class="visually-hidden">Livres empruntés à rendre</caption>
+            <thead>
+              <tr>
+                <th scope="col">Livre</th>
+                <th scope="col">Emprunté le</th>
+                <th scope="col">À rendre avant</th>
+                <th scope="col" class="ds-table__actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let emprunt of enCours; trackBy: suivreParId">
+                <td data-label="Livre">
+                  <span class="ds-cell-title">{{ emprunt.bookName || ('Livre n° ' + emprunt.bookId) }}</span>
+                  <!-- Le retard est dit par un mot, pas seulement par la couleur. -->
+                  <span *ngIf="emprunt.enRetard" class="ds-badge ds-badge--danger late-badge">
+                    En retard
+                  </span>
+                </td>
+                <td data-label="Emprunté le" class="ds-tabular ds-nowrap">
+                  {{ emprunt.issueDate | dateFr }}
+                </td>
+                <td data-label="À rendre avant"
+                    class="ds-tabular ds-nowrap"
+                    [class.late-text]="emprunt.enRetard">
+                  {{ emprunt.dueDate | dateFr }}
+                </td>
+                <td data-label="" class="ds-table__actions">
+                  <button type="button"
+                          class="btn btn-secondary btn-sm"
+                          [disabled]="retourEnCours === emprunt.borrowId"
+                          [attr.aria-label]="'Rendre ' + (emprunt.bookName || 'le livre')"
+                          (click)="demanderRetour(emprunt)">
+                    <span *ngIf="retourEnCours === emprunt.borrowId"
+                          class="ds-spinner ds-spinner--sm" aria-hidden="true"></span>
+                    <app-icon *ngIf="retourEnCours !== emprunt.borrowId" name="check" [size]="15"></app-icon>
+                    {{ retourEnCours === emprunt.borrowId ? 'Retour…' : 'Rendre' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Historique ===== -->
+    <section *ngIf="rendus.length > 0" class="ds-enter history">
+      <h2 class="section-title">
+        Déjà rendus
+        <span class="ds-badge ds-badge--neutral ds-badge--plain">{{ rendus.length }}</span>
+      </h2>
+
+      <div class="ds-table-wrap">
+        <div class="ds-table-scroll">
+          <table class="ds-table ds-table--cards">
+            <caption class="visually-hidden">Historique des livres rendus</caption>
+            <thead>
+              <tr>
+                <th scope="col">Livre</th>
+                <th scope="col">Emprunté le</th>
+                <th scope="col">Rendu le</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let emprunt of rendus; trackBy: suivreParId">
+                <td data-label="Livre">
+                  <span class="ds-cell-title">{{ emprunt.bookName || ('Livre n° ' + emprunt.bookId) }}</span>
+                </td>
+                <td data-label="Emprunté le" class="ds-tabular ds-nowrap">{{ emprunt.issueDate | dateFr }}</td>
+                <td data-label="Rendu le" class="ds-tabular ds-nowrap">{{ emprunt.returnDate | dateFr }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </ng-container>
+</ng-container>
+
+<app-confirm-dialog [open]="!!empruntARendre"
+                    icon="check-circle"
+                    title="Rendre ce livre ?"
+                    [message]="messageConfirmation"
+                    confirmLabel="Rendre le livre"
+                    [busy]="retourEnCours !== null"
+                    (confirm)="confirmerRetour()"
+                    (cancel)="fermerConfirmation()">
+</app-confirm-dialog>

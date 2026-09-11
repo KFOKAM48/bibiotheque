@@ -1,4 +1,15 @@
-<app-header></app-header>
-<div class="container" style="margin-top: 20px;">
-  <router-outlet></router-outlet>
+<div class="ds-shell">
+  <!-- Premier element focusable de la page : permet de sauter la navigation au clavier. -->
+  <a class="ds-skip-link" href="#contenu">Aller au contenu</a>
+
+  <app-header></app-header>
+
+  <!-- tabindex="-1" rend <main> focusable par programme, pour que le lien
+       d'evitement y depose reellement le focus. -->
+  <main id="contenu" class="ds-page" tabindex="-1">
+    <router-outlet></router-outlet>
+  </main>
+
+  <!-- Monte une seule fois : les notifications survivent aux changements de route. -->
+  <app-toasts></app-toasts>
 </div>

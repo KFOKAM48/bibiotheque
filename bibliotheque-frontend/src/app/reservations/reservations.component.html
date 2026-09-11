@@ -1,0 +1,51 @@
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="bookmark" [size]="20"></app-icon></span>
+      <h1>Réservations</h1>
+    </div>
+    <p class="ds-page-head__sub">
+      Créez, suivez et annulez les réservations posées sur les livres indisponibles.
+    </p>
+  </div>
+</div>
+
+<!-- Referentiels du formulaire indisponibles : signale a part, la liste des
+     reservations reste consultable. -->
+<div *ngIf="erreurReferentiels" class="ds-alert ds-alert--warning resa-alert" role="alert">
+  <span class="ds-alert__icon"><app-icon name="alert-triangle" [size]="16"></app-icon></span>
+  <span class="ds-alert__body">{{ erreurReferentiels }}</span>
+</div>
+
+<app-create-reservation
+  class="resa-form d-block"
+  [livres]="livres"
+  [adherents]="adherents"
+  [erreur]="erreurCreation"
+  [envoiEnCours]="envoiEnCours"
+  [referentielsEnChargement]="referentielsEnChargement"
+  [estBibliothecaire]="estBibliothecaire"
+  (creer)="surCreation($event)">
+</app-create-reservation>
+
+<!-- Refus a l'annulation (409 RG-06, 404) : au-dessus de la liste, qui reste
+     affichee. -->
+<div *ngIf="erreurAction" class="ds-alert ds-alert--danger resa-alert" role="alert">
+  <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+  <span class="ds-alert__body">{{ erreurAction }}</span>
+  <button type="button" class="ds-alert__close" aria-label="Fermer le message"
+          (click)="fermerErreurAction()">
+    <app-icon name="close" [size]="16"></app-icon>
+  </button>
+</div>
+
+<app-reservations-list
+  [reservations]="reservations"
+  [chargement]="chargement"
+  [erreur]="erreurChargement"
+  [filtre]="filtre"
+  [annulationEnCours]="annulationEnCours"
+  (filtreChange)="surChangementDeFiltre($event)"
+  (annuler)="surAnnulation($event)"
+  (reessayer)="reessayer()">
+</app-reservations-list>

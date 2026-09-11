@@ -1,25 +1,127 @@
-<h2>List of available books in the library</h2>
-<table class="table table-success table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
-            </td>
-        </tr>
-    </tbody>
-</table>
+<div class="ds-page-head">
+  <div class="ds-page-head__text">
+    <div class="ds-page-head__title">
+      <span class="ds-page-icon"><app-icon name="book" [size]="20"></app-icon></span>
+      <h1>Emprunter un livre</h1>
+    </div>
+    <p class="ds-page-head__sub">
+      Choisissez un titre disponible. L'emprunt court sur sept jours.
+    </p>
+  </div>
+  <div class="ds-page-head__actions">
+    <a routerLink="/return-book" class="btn btn-secondary">
+      <app-icon name="exchange" [size]="18"></app-icon>
+      Mes emprunts
+    </a>
+  </div>
+</div>
+
+<!-- Refus du serveur : plus d'exemplaire, ou exemplaire réservé (RG-07). -->
+<div *ngIf="erreurAction" class="ds-alert ds-alert--danger mb-3" role="alert">
+  <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+  <span class="ds-alert__body">{{ erreurAction }}</span>
+  <button type="button" class="ds-alert__close" aria-label="Fermer le message"
+          (click)="erreurAction = null">
+    <app-icon name="close" [size]="16"></app-icon>
+  </button>
+</div>
+
+<div class="ds-toolbar" *ngIf="!chargement && !erreurChargement && books.length > 0">
+  <div class="ds-toolbar__search">
+    <label class="ds-label" for="rechercheEmprunt">Rechercher un livre</label>
+    <div class="ds-input-wrap ds-input-wrap--search">
+      <span class="ds-input-icon"><app-icon name="search" [size]="16"></app-icon></span>
+      <input type="search"
+             id="rechercheEmprunt"
+             class="form-control"
+             placeholder="Titre, auteur ou genre…"
+             [(ngModel)]="recherche"
+             name="recherche">
+    </div>
+  </div>
+</div>
+
+<!-- 1. CHARGEMENT -->
+<div *ngIf="chargement" class="ds-grid ds-grid--wide" role="status" aria-label="Chargement du catalogue">
+  <div class="ds-card" *ngFor="let i of squelettes">
+    <div class="ds-card__body ds-stack-sm">
+      <span class="ds-skeleton ds-skeleton--title" style="width:70%"></span>
+      <span class="ds-skeleton ds-skeleton--text" style="width:45%"></span>
+      <span class="ds-skeleton" style="height:36px;margin-top:.5rem"></span>
+    </div>
+  </div>
+</div>
+
+<!-- 2. ERREUR -->
+<div *ngIf="!chargement && erreurChargement" class="ds-card">
+  <app-error-state title="Catalogue indisponible"
+                   [message]="erreurChargement"
+                   (retry)="charger()">
+  </app-error-state>
+</div>
+
+<!-- 3. CATALOGUE VIDE -->
+<div *ngIf="!chargement && !erreurChargement && books.length === 0" class="ds-card">
+  <app-empty-state icon="library"
+                   title="Aucun livre au catalogue"
+                   text="La bibliothèque ne propose aucun titre pour le moment. Revenez plus tard.">
+  </app-empty-state>
+</div>
+
+<!-- 3 bis. RECHERCHE SANS RÉSULTAT -->
+<div *ngIf="!chargement && !erreurChargement && books.length > 0 && livresFiltres.length === 0"
+     class="ds-card">
+  <app-empty-state icon="search"
+                   title="Aucun livre ne correspond"
+                   text="Aucun titre du catalogue ne répond à cette recherche.">
+    <button type="button" class="btn btn-secondary" (click)="recherche = ''">
+      <app-icon name="refresh" [size]="16"></app-icon>
+      Effacer la recherche
+    </button>
+  </app-empty-state>
+</div>
+
+<!--
+  4. DONNÉES — en cartes plutôt qu'en tableau : l'écran sert à choisir un livre,
+  pas à comparer des colonnes. La grille se réorganise seule de 320 px à 1440 px.
+-->
+<div *ngIf="!chargement && !erreurChargement && livresFiltres.length > 0"
+     class="ds-grid ds-grid--wide ds-enter">
+
+  <article class="ds-card book-card" *ngFor="let book of livresFiltres; trackBy: suivreParId">
+    <div class="ds-card__body book-card__body">
+      <div>
+        <h2 class="book-card__title">{{ book.bookName }}</h2>
+        <p class="book-card__author ds-muted">{{ book.bookAuthor || 'Auteur inconnu' }}</p>
+      </div>
+
+      <div class="book-card__meta">
+        <span *ngIf="book.bookGenre" class="ds-badge ds-badge--neutral ds-badge--plain">
+          {{ book.bookGenre }}
+        </span>
+        <span class="ds-badge"
+              [ngClass]="exemplaires(book) > 0 ? 'ds-badge--success' : 'ds-badge--danger'">
+          {{ exemplaires(book) > 0
+              ? (exemplaires(book) + ' disponible' + (exemplaires(book) > 1 ? 's' : ''))
+              : 'Aucun exemplaire' }}
+        </span>
+      </div>
+
+      <button type="button"
+              class="btn btn-primary book-card__action"
+              [disabled]="exemplaires(book) <= 0 || empruntEnCours === book.bookId"
+              [attr.aria-label]="'Emprunter ' + book.bookName"
+              (click)="emprunter(book)">
+        <span *ngIf="empruntEnCours === book.bookId"
+              class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        <app-icon *ngIf="empruntEnCours !== book.bookId" name="book" [size]="16"></app-icon>
+        {{ empruntEnCours === book.bookId ? 'Emprunt…' : 'Emprunter' }}
+      </button>
+
+      <!-- Un bouton inerte sans explication laisse l'utilisateur sans recours. -->
+      <p *ngIf="exemplaires(book) <= 0" class="ds-hint book-card__note">
+        Tous les exemplaires sont sortis. Un administrateur peut poser une réservation pour vous.
+      </p>
+    </div>
+  </article>
+</div>

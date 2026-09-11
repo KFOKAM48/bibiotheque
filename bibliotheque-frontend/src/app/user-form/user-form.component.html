@@ -1,0 +1,127 @@
+<form #userForm="ngForm" (ngSubmit)="surSoumission(userForm)" autocomplete="off" novalidate>
+  <div class="ds-card">
+    <div class="ds-card__body">
+
+      <div class="ds-field">
+        <label class="ds-label" for="name">
+          Nom complet<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <input type="text"
+               id="name"
+               name="name"
+               class="form-control"
+               [class.ds-invalid]="name.invalid && (name.touched || soumis)"
+               [(ngModel)]="user.name"
+               #name="ngModel"
+               required
+               maxlength="255"
+               placeholder="Alice Ndiaye"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="name.invalid && (name.touched || soumis)">
+        <app-field-error *ngIf="name.errors?.['required'] && (name.touched || soumis)">
+          Le nom est obligatoire.
+        </app-field-error>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="username">
+          Identifiant de connexion<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <input type="text"
+               id="username"
+               name="username"
+               class="form-control"
+               [class.ds-invalid]="username.invalid && (username.touched || soumis)"
+               [(ngModel)]="user.username"
+               #username="ngModel"
+               required
+               maxlength="255"
+               placeholder="alice"
+               autocomplete="off"
+               [disabled]="envoiEnCours"
+               [attr.aria-invalid]="username.invalid && (username.touched || soumis)">
+        <app-field-error *ngIf="username.errors?.['required'] && (username.touched || soumis)">
+          L'identifiant est obligatoire.
+        </app-field-error>
+        <p *ngIf="username.valid || (!username.touched && !soumis)" class="ds-hint">
+          Unique et sensible à la casse. Il sert à se connecter.
+        </p>
+      </div>
+
+      <!-- Mot de passe : création seulement. La modification ne le touche pas. -->
+      <div class="ds-field" *ngIf="estCreation">
+        <label class="ds-label" for="password">
+          Mot de passe<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <app-password-input inputId="password"
+                            name="password"
+                            [(ngModel)]="user.password"
+                            #password="ngModel"
+                            required
+                            minlength="4"
+                            maxlength="72"
+                            autocomplete="new-password"
+                            placeholder="Au moins 4 caractères"
+                            [disabled]="envoiEnCours"
+                            [invalid]="!!password.invalid && (!!password.touched || soumis)">
+        </app-password-input>
+
+        <app-field-error *ngIf="password.errors?.['required'] && (password.touched || soumis)">
+          Le mot de passe est obligatoire.
+        </app-field-error>
+        <app-field-error *ngIf="password.errors?.['minlength'] && (password.touched || soumis)">
+          Le mot de passe doit compter au moins 4 caractères.
+        </app-field-error>
+        <p *ngIf="password.valid || (!password.touched && !soumis)" class="ds-hint">
+          Entre 4 et 72 caractères. Il est chiffré avant enregistrement et n'est jamais réaffiché.
+        </p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="role">
+          Rôle<span class="ds-label__required" aria-hidden="true">*</span>
+        </label>
+        <select id="role"
+                name="role"
+                class="form-select"
+                [class.ds-invalid]="role.invalid && (role.touched || soumis)"
+                [(ngModel)]="roleSelectionne"
+                #role="ngModel"
+                required
+                [disabled]="envoiEnCours || rolesEnChargement"
+                [attr.aria-invalid]="role.invalid && (role.touched || soumis)">
+          <option value="" disabled>
+            {{ rolesEnChargement ? 'Chargement des rôles…' : '— Choisir un rôle —' }}
+          </option>
+          <!-- Les valeurs viennent de GET /admin/roles : aucune n'est écrite en
+               dur, donc aucune ne peut diverger de ce que le serveur accepte. -->
+          <option *ngFor="let r of roles" [value]="r.roleName">{{ libelle(r.roleName) }}</option>
+        </select>
+
+        <app-field-error *ngIf="role.errors?.['required'] && (role.touched || soumis)">
+          Le rôle est obligatoire.
+        </app-field-error>
+        <p *ngIf="role.valid || (!role.touched && !soumis)" class="ds-hint">
+          Un administrateur gère le catalogue et les comptes ; un adhérent emprunte et réserve.
+        </p>
+      </div>
+
+      <!-- Refus du serveur : message métier affiché tel quel. -->
+      <div *ngIf="erreur" class="ds-alert ds-alert--danger" role="alert">
+        <span class="ds-alert__icon"><app-icon name="alert-circle" [size]="16"></app-icon></span>
+        <span class="ds-alert__body">{{ erreur }}</span>
+      </div>
+    </div>
+
+    <div class="ds-card__foot form-foot">
+      <button type="button" class="btn btn-secondary" [disabled]="envoiEnCours" (click)="annuler.emit()">
+        Annuler
+      </button>
+      <button type="submit" class="btn btn-primary" [disabled]="envoiEnCours">
+        <span *ngIf="envoiEnCours" class="ds-spinner ds-spinner--sm ds-spinner--on-primary" aria-hidden="true"></span>
+        <app-icon *ngIf="!envoiEnCours" name="check" [size]="18"></app-icon>
+        {{ envoiEnCours ? 'Enregistrement…' : libelleSoumission }}
+      </button>
+    </div>
+  </div>
+</form>

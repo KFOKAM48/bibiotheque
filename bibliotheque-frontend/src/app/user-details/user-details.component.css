@@ -1,0 +1,13 @@
+.summary { margin-bottom: var(--space-5); }
+.summary .ds-stat__label,
+.summary .ds-stat__value,
+.summary .ds-stat__hint { display: block; }
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.skeleton-row:last-child { border-bottom: 0; }

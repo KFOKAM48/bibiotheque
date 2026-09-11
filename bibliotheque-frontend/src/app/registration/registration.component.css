@@ -1,0 +1,3 @@
+/* Largeur de lecture confortable : un formulaire étiré sur 1180px oblige
+   l'oeil à balayer la ligne entière pour un champ de deux mots. */
+.form-page { max-width: 640px; }
