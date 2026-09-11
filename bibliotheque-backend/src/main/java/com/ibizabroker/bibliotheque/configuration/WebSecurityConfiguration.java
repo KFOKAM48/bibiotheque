@@ -24,6 +24,9 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
     @Autowired
+    private RestAccessDeniedHandler restAccessDeniedHandler;
+
+    @Autowired
     private JwtRequestFilter jwtRequestFilter;
 
     @Autowired
@@ -42,11 +45,16 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
-                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/users","/admin/books/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**","/api/reservations/**").permitAll()
+                .authorizeRequests().antMatchers("/authenticate", "/borrow/**", "/admin/users","/admin/books/", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                // /api/reservations/** n'est PAS dans la liste ci-dessus : sans token -> 401 (RS-01).
+                // Les autorisations fines par role/proprietaire sont gerees par @PreAuthorize
+                // et par ReservationController (voir AuthenticatedUserService).
                 .antMatchers(HttpHeaders.ALLOW).permitAll()
                 .anyRequest().authenticated()
                 .and()
-                .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                .exceptionHandling()
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                .accessDeniedHandler(restAccessDeniedHandler)
                 .and()
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         ;

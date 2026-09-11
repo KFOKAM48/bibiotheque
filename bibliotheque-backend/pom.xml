@@ -70,6 +70,11 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>
@@ -83,6 +88,25 @@
 							<artifactId>lombok</artifactId>
 						</exclude>
 					</excludes>
+				</configuration>
+			</plugin>
+			<!--
+				Par defaut, maven-surefire-plugin (phase "test") n'execute que
+				**/*Test.java, **/*Tests.java, **/*TestCase.java : les classes
+				suffixees "IT" (convention failsafe/integration-test) sont ignorees.
+				Comme ce projet n'utilise pas failsafe et que le formateur doit
+				pouvoir lancer les tests avec la seule commande "mvn test", on
+				etend explicitement les patterns pour inclure ReservationSecurityIT.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<includes>
+						<include>**/*Test.java</include>
+						<include>**/*Tests.java</include>
+						<include>**/*IT.java</include>
+					</includes>
 				</configuration>
 			</plugin>
 		</plugins>
