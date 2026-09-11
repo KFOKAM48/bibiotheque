@@ -4,13 +4,16 @@ import { NgForm } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Users } from '../_model/users';
 import { UserAuthService } from './user-auth.service';
+import { environment } from '../../environments/environment';  //  IMPORTER ENVIRONMENT
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
 
-  private baseURL = "http://localhost:8080/admin/users";
+  //  URL depuis l'environnement
+  private baseURL = `${environment.apiUrl}/admin/users`;
+
   requestHeader = new HttpHeaders(
     { 'No-Auth': 'True' }
   );
@@ -20,29 +23,29 @@ export class UsersService {
     private userAuthService: UserAuthService
   ) { }
 
+  //  LOGIN AVEC URL DEPUIS L'ENVIRONNEMENT
   public login(loginData: NgForm) {
-    return this.httpClient.post("http://localhost:8080/authenticate", loginData, {
+    return this.httpClient.post(`${environment.apiUrl}/authenticate`, loginData, {
       headers: this.requestHeader,
     });
   }
 
   public roleMatch(allowedRoles: any): boolean {
-    let isMatch = false;
     const userRoles: any = this.userAuthService.getRoles();
 
-    if (userRoles != null && userRoles) {
+    if (userRoles != null && userRoles && userRoles.length > 0) {
       for (let i = 0; i < userRoles.length; i++) {
         for (let j = 0; j < allowedRoles.length; j++) {
-          if (userRoles[i].roleName === allowedRoles[j]) {
-            isMatch = true;
-            return isMatch;
-          } else {
-            return isMatch;
+          const roleName = userRoles[i].roleName;
+          const roleNameWithPrefix = 'ROLE_' + roleName;
+
+          // ⭐ Accepter avec ou sans préfixe ROLE_
+          if (roleName === allowedRoles[j] || roleNameWithPrefix === allowedRoles[j]) {
+            return true;
           }
         }
       }
     }
-
     return false;
   }
 
@@ -61,5 +64,4 @@ export class UsersService {
   updateUser(userId: number, user: Users): Observable<Object> {
     return this.httpClient.put(`${this.baseURL}/${userId}`, user);
   }
-
 }

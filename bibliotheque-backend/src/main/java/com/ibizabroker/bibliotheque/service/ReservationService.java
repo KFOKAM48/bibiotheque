@@ -8,6 +8,11 @@ import com.ibizabroker.bibliotheque.dao.BooksRepository;
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.entity.Users;
 
 import java.util.Date;
 import java.util.List;
@@ -47,22 +52,36 @@ public class ReservationService {
     /**
      * Créer une réservation
      */
+    // ReservationService.java
+
     @Transactional
     public ReservationResponseDTO creerReservation(ReservationRequestDTO request) {
-        // RG-02 : Vérifier que livreId et adherentId sont présents
+        // RG-02 : Vérifier que livreId est présent
         if (request.getLivreId() == null) {
             throw new IllegalArgumentException("livreId est obligatoire");
         }
-        if (request.getAdherentId() == null) {
-            throw new IllegalArgumentException("adherentId est obligatoire");
+
+        // ⭐ RS-04 : L'identité vient du TOKEN, pas du corps de la requête
+        Users adherent = getUtilisateurConnecte();
+
+        // Si l'utilisateur est ADHERENT, il ne peut PAS créer une réservation
+        // pour un autre adhérent (RS-04)
+        if (isAdherent()) {
+            // On ignore complètement le adherentId du body
+            // On utilise uniquement l'utilisateur connecté
+            // (déjà fait ci-dessus avec getUtilisateurConnecte())
+        } else if (isBibliothecaire()) {
+            // Le BIBLIOTHECAIRE peut créer une réservation pour n'importe qui
+            if (request.getAdherentId() == null) {
+                throw new IllegalArgumentException("adherentId est obligatoire");
+            }
+            adherent = usersRepository.findById(request.getAdherentId())
+                    .orElseThrow(() -> new IllegalArgumentException("Adhérent non trouvé avec l'id: " + request.getAdherentId()));
         }
 
-        // Récupérer le livre et l'adhérent
+        // Récupérer le livre
         Books livre = booksRepository.findById(request.getLivreId())
                 .orElseThrow(() -> new IllegalArgumentException("Livre non trouvé avec l'id: " + request.getLivreId()));
-
-        Users adherent = usersRepository.findById(request.getAdherentId())
-                .orElseThrow(() -> new IllegalArgumentException("Adhérent non trouvé avec l'id: " + request.getAdherentId()));
 
         // RG-01 : On ne peut réserver qu'un livre indisponible
         if (livre.getNoOfCopies() > 0) {
@@ -112,10 +131,20 @@ public class ReservationService {
     /**
      * Annuler une réservation
      */
+    // ReservationService.java
+
     @Transactional
     public ReservationResponseDTO annulerReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Réservation non trouvée avec l'id: " + id));
+
+        // ⭐ RS-03 : Un ADHERENT ne peut annuler que ses propres réservations
+        if (isAdherent()) {
+            Users utilisateurConnecte = getUtilisateurConnecte();
+            if (!reservation.getAdherent().getUserId().equals(utilisateurConnecte.getUserId())) {
+                throw new SecurityException("RS-03: Vous n'avez pas accès à cette réservation");
+            }
+        }
 
         // RG-05 : Une réservation ne peut être annulée que si son statut est EN_ATTENTE ou DISPONIBLE
         if (reservation.getStatut() != ReservationStatus.EN_ATTENTE &&
@@ -124,12 +153,12 @@ public class ReservationService {
         }
 
         // RG-06 : Une réservation ANNULÉE ne peut plus changer d'état
-        // (on la passe à ANNULEE)
         reservation.setStatut(ReservationStatus.ANNULEE);
 
         Reservation updated = reservationRepository.save(reservation);
         return convertToDTO(updated);
     }
+
 
     /**
      * Supprimer une réservation (DELETE)
@@ -146,41 +175,58 @@ public class ReservationService {
     /**
      * Récupérer toutes les réservations (avec filtres optionnels)
      */
+    // ReservationService.java
+
     public List<ReservationResponseDTO> listerReservations(String statut, Integer adherentId) {
         List<Reservation> reservations;
+        Users utilisateurConnecte = getUtilisateurConnecte();
 
-        if (adherentId != null) {
-            // Filtrer par adhérent
-            Users adherent = usersRepository.findById(adherentId)
-                    .orElseThrow(() -> new IllegalArgumentException("Adhérent non trouvé avec l'id: " + adherentId));
-            reservations = reservationRepository.findByAdherent(adherent);
-        } else if (statut != null) {
-            // Filtrer par statut
-            try {
-                ReservationStatus status = ReservationStatus.valueOf(statut.toUpperCase());
-                reservations = reservationRepository.findByStatut(status);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Statut invalide. Valeurs acceptées: EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE");
+        // ⭐ RS-05 : Un ADHERENT ne voit que ses propres réservations
+        if (isAdherent()) {
+            reservations = reservationRepository.findByAdherent(utilisateurConnecte);
+        } else if (isBibliothecaire()) {
+            // Le BIBLIOTHECAIRE voit tout
+            if (adherentId != null) {
+                Users adherent = usersRepository.findById(adherentId)
+                        .orElseThrow(() -> new IllegalArgumentException("Adhérent non trouvé avec l'id: " + adherentId));
+                reservations = reservationRepository.findByAdherent(adherent);
+            } else if (statut != null) {
+                try {
+                    ReservationStatus status = ReservationStatus.valueOf(statut.toUpperCase());
+                    reservations = reservationRepository.findByStatut(status);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("Statut invalide. Valeurs acceptées: EN_ATTENTE, DISPONIBLE, ANNULEE, EXPIREE, HONOREE");
+                }
+            } else {
+                reservations = reservationRepository.findAll();
             }
         } else {
-            // Pas de filtre : tout récupérer
-            reservations = reservationRepository.findAll();
+            throw new IllegalStateException("Rôle non autorisé");
         }
 
         return reservations.stream()
                 .map(this::convertToDTO)
                 .collect(java.util.stream.Collectors.toList());
     }
-
     /**
      * Récupérer une réservation par son id
      */
+    // ReservationService.java
+
     public ReservationResponseDTO getReservationById(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Réservation non trouvée avec l'id: " + id));
+
+        // ⭐ RS-03 : Un ADHERENT ne peut voir que ses propres réservations
+        if (isAdherent()) {
+            Users utilisateurConnecte = getUtilisateurConnecte();
+            if (!reservation.getAdherent().getUserId().equals(utilisateurConnecte.getUserId())) {
+                throw new SecurityException("RS-03: Vous n'avez pas accès à cette réservation");
+            }
+        }
+
         return convertToDTO(reservation);
     }
-
     /**
      * Convertir Reservation → ReservationResponseDTO
      */
@@ -200,5 +246,31 @@ public class ReservationService {
         dto.setDateExpiration(reservation.getDateExpiration());
         dto.setStatut(reservation.getStatut().name());
         return dto;
+    }
+    private Users getUtilisateurConnecte() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new IllegalStateException("Aucun utilisateur authentifié");
+        }
+
+        String username = authentication.getName();
+        return usersRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Utilisateur non trouvé: " + username));
+    }
+
+    // ⭐ Vérifier si l'utilisateur est BIBLIOTHECAIRE
+    private boolean isBibliothecaire() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_BIBLIOTHECAIRE")
+                        || a.getAuthority().equals("BIBLIOTHECAIRE"));
+    }
+
+    // ⭐ Vérifier si l'utilisateur est ADHERENT
+    private boolean isAdherent() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADHERENT")
+                        || a.getAuthority().equals("ADHERENT"));
     }
 }

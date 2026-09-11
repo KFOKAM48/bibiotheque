@@ -51,15 +51,20 @@ public class JwtRequestFilter extends OncePerRequestFilter {
 
             UserDetails userDetails = jwtService.loadUserByUsername(username);
 
+            // ⭐ LOGS POUR DÉBOGUER
+            System.out.println("🔍 USER: " + username);
+            System.out.println("🔍 AUTHORITIES: " + userDetails.getAuthorities());
+
             if (jwtUtil.validateToken(jwtToken, userDetails)) {
 
                 UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 usernamePasswordAuthenticationToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
+
+                System.out.println("✅ AUTHENTIFICATION RÉUSSIE");
+                System.out.println("🔍 AUTHORITIES DANS LE CONTEXTE: " + SecurityContextHolder.getContext().getAuthentication().getAuthorities());
             }
         }
         filterChain.doFilter(request, response);
-
     }
-
 }

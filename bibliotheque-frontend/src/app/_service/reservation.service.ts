@@ -5,6 +5,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Reservation } from '../_model/reservation';
 import { ReservationRequest } from '../_model/reservation-request';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -12,12 +13,12 @@ import { ReservationRequest } from '../_model/reservation-request';
 export class ReservationService {
 
   // URL de base pour les réservations (comme les autres services)
-  private baseURL = "http://localhost:8080/api/reservations";
+  private baseURL = `${environment.apiUrl}/api/reservations`;
 
   constructor(private httpClient: HttpClient) { }
 
   // 1. Créer une réservation (POST)
-  creerReservation(reservation: ReservationRequest): Observable<any> {
+  creerReservation(reservation: ReservationRequest ): Observable<any> {
     return this.httpClient.post(`${this.baseURL}`, reservation);
   }
 
