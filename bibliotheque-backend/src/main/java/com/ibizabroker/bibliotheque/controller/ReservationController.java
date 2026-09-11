@@ -31,7 +31,7 @@ public class ReservationController {
     // ==================== POST /api/reservations ====================
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
+    @PreAuthorize("hasAnyRole('User', 'Admin')")
     @Operation(summary = "Créer une réservation", description = "Crée une nouvelle réservation pour un livre indisponible. Le statut initial est EN_ATTENTE. Les dates sont générées côté serveur. RS-04 : l'identité de l'adhérent provient du token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Réservation créée avec succès",
@@ -56,8 +56,8 @@ public class ReservationController {
     // ==================== GET /api/reservations ====================
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
-    @Operation(summary = "Lister les réservations", description = "RS-05 : un ADHERENT ne voit que ses propres réservations. Un BIBLIOTHECAIRE voit toutes les réservations.")
+    @PreAuthorize("hasAnyRole('User', 'Admin')")
+    @Operation(summary = "Lister les réservations", description = "RS-05 : un User ne voit que ses propres réservations. Un Admin voit toutes les réservations.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste des réservations retournée",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
@@ -80,8 +80,8 @@ public class ReservationController {
     // ==================== GET /api/reservations/{id} ====================
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
-    @Operation(summary = "Consulter une réservation", description = "RS-03 : un ADHERENT ne peut consulter que ses propres réservations.")
+    @PreAuthorize("hasAnyRole('User', 'Admin')")
+    @Operation(summary = "Consulter une réservation", description = "RS-03 : un User ne peut consulter que ses propres réservations.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation trouvée",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
@@ -101,8 +101,8 @@ public class ReservationController {
     // ==================== PATCH /api/reservations/{id}/annuler ====================
 
     @PatchMapping("/{id}/annuler")
-    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
-    @Operation(summary = "Annuler une réservation", description = "RS-03 : un ADHERENT ne peut annuler que ses propres réservations. Le statut passe à ANNULEE.")
+    @PreAuthorize("hasAnyRole('User', 'Admin')")
+    @Operation(summary = "Annuler une réservation", description = "RS-03 : un User ne peut annuler que ses propres réservations. Le statut passe à ANNULEE.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation annulée avec succès",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
@@ -124,8 +124,8 @@ public class ReservationController {
     // ==================== DELETE /api/reservations/{id} ====================
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    @Operation(summary = "Supprimer une réservation", description = "RS-02 : seul un BIBLIOTHECAIRE peut supprimer une réservation.")
+    @PreAuthorize("hasRole('Admin')")
+    @Operation(summary = "Supprimer une réservation", description = "RS-02 : seul un Admin peut supprimer une réservation.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Réservation supprimée avec succès"),
             @ApiResponse(responseCode = "401", description = "Non authentifié",

@@ -82,8 +82,8 @@ class ReservationControllerSecurityTest {
     // ==================== RS-01 : Avec token → accès autorisé ====================
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS01_GET_allReservations_withAdherentToken_returns200() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS01_GET_allReservations_withUserToken_returns200() throws Exception {
         when(reservationService.getAllReservations(any(), any()))
                 .thenReturn(Collections.emptyList());
 
@@ -92,8 +92,8 @@ class ReservationControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "BIBLIOTHECAIRE")
-    void RS01_GET_allReservations_withBiblioToken_returns200() throws Exception {
+    @WithMockUser(roles = "Admin")
+    void RS01_GET_allReservations_withAdminToken_returns200() throws Exception {
         when(reservationService.getAllReservations(any(), any()))
                 .thenReturn(Collections.emptyList());
 
@@ -101,29 +101,29 @@ class ReservationControllerSecurityTest {
                 .andExpect(status().isOk());
     }
 
-    // ==================== RS-02 : ADHERENT ne peut pas supprimer ====================
+    // ==================== RS-02 : User ne peut pas supprimer ====================
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS02_DELETE_reservation_byAdherent_returns403() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS02_DELETE_reservation_byUser_returns403() throws Exception {
         mockMvc.perform(delete("/api/reservations/1"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @WithMockUser(roles = "BIBLIOTHECAIRE")
-    void RS02_DELETE_reservation_byBibliothecaire_returns204() throws Exception {
+    @WithMockUser(roles = "Admin")
+    void RS02_DELETE_reservation_byAdmin_returns204() throws Exception {
         doNothing().when(reservationService).deleteReservation(1);
 
         mockMvc.perform(delete("/api/reservations/1"))
                 .andExpect(status().isNoContent());
     }
 
-    // ==================== RS-02 : ADHERENT peut créer et annuler ====================
+    // ==================== RS-02 : User peut créer et annuler ====================
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS02_POST_reservation_byAdherent_returns201() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS02_POST_reservation_byUser_returns201() throws Exception {
         ReservationResponse response = new ReservationResponse();
         response.setId(1);
         response.setLivreId(1);
@@ -145,8 +145,8 @@ class ReservationControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS02_PATCH_annuler_byAdherent_returns200() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS02_PATCH_annuler_byUser_returns200() throws Exception {
         ReservationResponse response = new ReservationResponse();
         response.setId(1);
         response.setStatut(StatutReservation.ANNULEE);
@@ -157,11 +157,11 @@ class ReservationControllerSecurityTest {
                 .andExpect(status().isOk());
     }
 
-    // ==================== RS-03 : ADHERENT ne voit pas les réservations d'un autre ====================
+    // ==================== RS-03 : User ne voit pas les réservations d'un autre ====================
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS03_GET_otherAdherentReservation_returns403() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS03_GET_otherUserReservation_returns403() throws Exception {
         when(reservationService.getReservationById(99))
                 .thenThrow(new ForbiddenException(
                         "RS-03 : vous n'êtes pas autorisé à accéder à cette réservation."));
@@ -171,8 +171,8 @@ class ReservationControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS03_PATCH_annuler_otherAdherentReservation_returns403() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS03_PATCH_annuler_otherUserReservation_returns403() throws Exception {
         when(reservationService.annulerReservation(99))
                 .thenThrow(new ForbiddenException(
                         "RS-03 : vous n'êtes pas autorisé à accéder à cette réservation."));
@@ -184,8 +184,8 @@ class ReservationControllerSecurityTest {
     // ==================== RS-05 : Filtrage des résultats ====================
 
     @Test
-    @WithMockUser(roles = "ADHERENT")
-    void RS05_GET_allReservations_adherentReceivesFilteredList() throws Exception {
+    @WithMockUser(roles = "User")
+    void RS05_GET_allReservations_userReceivesFilteredList() throws Exception {
         ReservationResponse r1 = new ReservationResponse();
         r1.setId(1);
         r1.setAdherentId(10);
@@ -201,8 +201,8 @@ class ReservationControllerSecurityTest {
     }
 
     @Test
-    @WithMockUser(roles = "BIBLIOTHECAIRE")
-    void RS05_GET_allReservations_bibliothecaireReceivesAll() throws Exception {
+    @WithMockUser(roles = "Admin")
+    void RS05_GET_allReservations_adminReceivesAll() throws Exception {
         ReservationResponse r1 = new ReservationResponse();
         r1.setId(1);
         r1.setAdherentId(10);

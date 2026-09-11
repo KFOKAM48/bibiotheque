@@ -72,8 +72,8 @@ class ReservationServiceTest {
         autreAdherent.setUsername("marie");
         autreAdherent.setName("Marie Curie");
 
-        // Simuler un ADHERENT authentifié par défaut
-        setAuthenticatedUser("jean", "ADHERENT");
+        // Simuler un User authentifié par défaut
+        setAuthenticatedUser("jean", "User");
     }
 
     @AfterEach
@@ -404,12 +404,12 @@ class ReservationServiceTest {
     }
 
     @Test
-    void getAllReservations_RS05_bibliothecaireSeesAllReservations() {
-        setAuthenticatedUser("admin", "BIBLIOTHECAIRE");
+    void getAllReservations_RS05_adminSeesAllReservations() {
+        setAuthenticatedUser("admin", "Admin");
 
-        Users bibliothecaire = new Users();
-        bibliothecaire.setUserId(1);
-        bibliothecaire.setUsername("admin");
+        Users admin = new Users();
+        admin.setUserId(1);
+        admin.setUsername("admin");
 
         Reservation r1 = new Reservation();
         r1.setId(1);
@@ -423,7 +423,7 @@ class ReservationServiceTest {
         r2.setLivre(livreDisponible);
         r2.setAdherent(autreAdherent);
 
-        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(bibliothecaire));
+        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         when(reservationRepository.findAll()).thenReturn(Arrays.asList(r1, r2));
 
         List<ReservationResponse> responses = reservationService.getAllReservations(null, null);
@@ -449,11 +449,11 @@ class ReservationServiceTest {
         assertEquals(adherent.getUserId(), responses.get(0).getAdherentId());
     }
 
-    // ==================== RS-02 Tests (DELETE uniquement BIBLIOTHECAIRE) ====================
+    // ==================== RS-02 Tests (DELETE uniquement Admin) ====================
 
     @Test
     void deleteReservation_RS02_adherentCannotDelete() {
-        // ADHERENT ne peut pas supprimer (côté controller avec @PreAuthorize)
+        // User ne peut pas supprimer (côté controller avec @PreAuthorize)
         // Le service lui-même ne vérifie pas le rôle pour delete,
         // la vérification est au niveau du controller
         Reservation reservation = new Reservation();
@@ -510,22 +510,22 @@ class ReservationServiceTest {
                 () -> reservationService.deleteReservation(999));
     }
 
-    // ==================== BIBLIOTHECAIRE Tests ====================
+    // ==================== Admin Tests ====================
 
     @Test
-    void getReservationById_bibliothecaireCanSeeAnyReservation() {
-        setAuthenticatedUser("admin", "BIBLIOTHECAIRE");
+    void getReservationById_adminCanSeeAnyReservation() {
+        setAuthenticatedUser("admin", "Admin");
 
-        Users bibliothecaire = new Users();
-        bibliothecaire.setUserId(1);
-        bibliothecaire.setUsername("admin");
+        Users admin = new Users();
+        admin.setUserId(1);
+        admin.setUsername("admin");
 
         Reservation reservation = new Reservation();
         reservation.setId(1);
         reservation.setAdherent(autreAdherent);
         reservation.setLivre(livreIndisponible);
 
-        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(bibliothecaire));
+        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         when(reservationRepository.findById(1)).thenReturn(Optional.of(reservation));
 
         ReservationResponse response = reservationService.getReservationById(1);
@@ -533,12 +533,12 @@ class ReservationServiceTest {
     }
 
     @Test
-    void annulerReservation_bibliothecaireCanCancelAnyReservation() {
-        setAuthenticatedUser("admin", "BIBLIOTHECAIRE");
+    void annulerReservation_adminCanCancelAnyReservation() {
+        setAuthenticatedUser("admin", "Admin");
 
-        Users bibliothecaire = new Users();
-        bibliothecaire.setUserId(1);
-        bibliothecaire.setUsername("admin");
+        Users admin = new Users();
+        admin.setUserId(1);
+        admin.setUsername("admin");
 
         Reservation reservation = new Reservation();
         reservation.setId(1);
@@ -546,7 +546,7 @@ class ReservationServiceTest {
         reservation.setAdherent(autreAdherent);
         reservation.setLivre(livreIndisponible);
 
-        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(bibliothecaire));
+        when(usersRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
         when(reservationRepository.findById(1)).thenReturn(Optional.of(reservation));
         when(reservationRepository.save(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
 

@@ -52,20 +52,20 @@ public class ReservationService {
     }
 
     /**
-     * Vérifie si l'utilisateur connecté a le rôle BIBLIOTHECAIRE.
+     * Vérifie si l'utilisateur connecté a le rôle Admin.
      */
-    public boolean isBibliothecaire() {
+    public boolean isAdmin() {
         return SecurityContextHolder.getContext().getAuthentication()
                 .getAuthorities()
-                .contains(new SimpleGrantedAuthority("ROLE_BIBLIOTHECAIRE"));
+                .contains(new SimpleGrantedAuthority("ROLE_Admin"));
     }
 
     /**
-     * Vérifie qu'une réservation appartient à l'utilisateur connecté (si ADHERENT).
-     * RS-03 : un adhérent ne doit pas voir les réservations d'un autre.
+     * Vérifie qu'une réservation appartient à l'utilisateur connecté (si User).
+     * RS-03 : un User ne doit pas voir les réservations d'un autre.
      */
     private void checkOwnershipOrAdmin(Reservation reservation, Users currentUser) {
-        if (!isBibliothecaire()) {
+        if (!isAdmin()) {
             if (!reservation.getAdherent().getUserId().equals(currentUser.getUserId())) {
                 throw new ForbiddenException(
                         "RS-03 : vous n'êtes pas autorisé à accéder à cette réservation.");
@@ -81,10 +81,10 @@ public class ReservationService {
         // RS-04 : L'utilisateur authentifié est déterminé depuis le token
         Users adherent = getAuthenticatedUser();
 
-        // BIBLIOTHECAIRE peut créer pour n'importe quel adhérent
-        // ADHERENT crée toujours pour lui-même (ignoré adherentId du client)
-        if (isBibliothecaire() && request.getAdherentId() != null) {
-            // Le BIBLIOTHECAIRE peut spécifier un autre adhérent
+        // Admin peut créer pour n'importe quel utilisateur
+        // User crée toujours pour lui-même (adherentId du client ignoré)
+        if (isAdmin() && request.getAdherentId() != null) {
+            // L'Admin peut spécifier un autre adhérent
             adherent = usersRepository.findById(request.getAdherentId())
                     .orElseThrow(() -> new NotFoundException(
                             "Adhérent avec l'id " + request.getAdherentId() + " non trouvé."));
@@ -141,15 +141,15 @@ public class ReservationService {
 
     /**
      * Récupère toutes les réservations, avec filtres optionnels.
-     * RS-05 : un ADHERENT ne voit que ses propres réservations.
+     * RS-05 : un User ne voit que ses propres réservations.
      */
     public List<ReservationResponse> getAllReservations(String statut, Integer adherentId) {
         Users currentUser = getAuthenticatedUser();
         List<Reservation> reservations;
 
-        // RS-05 : Si ADHERENT, forcer le filtre sur ses propres réservations
-        if (!isBibliothecaire()) {
-            // L'ADHERENT ne voit que ses réservations, peu importe les filtres fournis
+        // RS-05 : Si User (non-Admin), forcer le filtre sur ses propres réservations
+        if (!isAdmin()) {
+            // Le User ne voit que ses réservations, peu importe les filtres fournis
             if (statut != null) {
                 StatutReservation statutEnum = StatutReservation.valueOf(statut);
                 reservations = reservationRepository.findByAdherentAndStatut(currentUser, statutEnum);
@@ -157,7 +157,7 @@ public class ReservationService {
                 reservations = reservationRepository.findByAdherent(currentUser);
             }
         } else {
-            // BIBLIOTHECAIRE : accès à toutes les réservations avec filtres optionnels
+            // Admin : accès à toutes les réservations avec filtres optionnels
             if (statut != null && adherentId != null) {
                 StatutReservation statutEnum = StatutReservation.valueOf(statut);
                 Users adherent = usersRepository.findById(adherentId)
@@ -184,7 +184,7 @@ public class ReservationService {
 
     /**
      * Récupère une réservation par son ID.
-     * RS-03 : vérifie la propriété pour les ADHERENTs.
+     * RS-03 : vérifie la propriété pour les Users.
      */
     public ReservationResponse getReservationById(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
@@ -199,7 +199,7 @@ public class ReservationService {
 
     /**
      * Annule une réservation (RG-05 et RG-06).
-     * RS-03 : vérifie la propriété pour les ADHERENTs.
+     * RS-03 : vérifie la propriété pour les Users.
      */
     public ReservationResponse annulerReservation(Integer id) {
         Reservation reservation = reservationRepository.findById(id)
