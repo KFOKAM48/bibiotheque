@@ -15,7 +15,7 @@ public class JsonDataSerializer extends JsonSerializer<Date> {
 
     @Override
     public void serialize(Date date, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd-MM-yyyy");
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd-MM-yyyy HH:mm:ss");
         gen.writeString(simpleDateFormat.format(date));
     }
 
