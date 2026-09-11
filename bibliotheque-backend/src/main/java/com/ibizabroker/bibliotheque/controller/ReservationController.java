@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -21,7 +22,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/reservations")
-@CrossOrigin("http://localhost:4200/")
 @Tag(name = "Reservation", description = "Gestion des réservations de livres")
 public class ReservationController {
 
@@ -31,11 +31,16 @@ public class ReservationController {
     // ==================== POST /api/reservations ====================
 
     @PostMapping
-    @Operation(summary = "Créer une réservation", description = "Crée une nouvelle réservation pour un livre indisponible. Le statut initial est EN_ATTENTE. Les dates sont générées côté serveur.")
+    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
+    @Operation(summary = "Créer une réservation", description = "Crée une nouvelle réservation pour un livre indisponible. Le statut initial est EN_ATTENTE. Les dates sont générées côté serveur. RS-04 : l'identité de l'adhérent provient du token.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Réservation créée avec succès",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Données invalides (livreId ou adherentId manquant)",
+            @ApiResponse(responseCode = "400", description = "Données invalides",
+                    content = @Content),
+            @ApiResponse(responseCode = "401", description = "Non authentifié",
+                    content = @Content),
+            @ApiResponse(responseCode = "403", description = "Non autorisé",
                     content = @Content),
             @ApiResponse(responseCode = "404", description = "Livre ou adhérent non trouvé",
                     content = @Content),
@@ -51,10 +56,15 @@ public class ReservationController {
     // ==================== GET /api/reservations ====================
 
     @GetMapping
-    @Operation(summary = "Lister les réservations", description = "Liste toutes les réservations avec filtres optionnels par statut et/ou adhérent.")
+    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
+    @Operation(summary = "Lister les réservations", description = "RS-05 : un ADHERENT ne voit que ses propres réservations. Un BIBLIOTHECAIRE voit toutes les réservations.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Liste des réservations retournée",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Non authentifié",
+                    content = @Content),
+            @ApiResponse(responseCode = "403", description = "Non autorisé",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Adhérent non trouvé (si adherentId fourni)",
                     content = @Content)
     })
@@ -70,10 +80,15 @@ public class ReservationController {
     // ==================== GET /api/reservations/{id} ====================
 
     @GetMapping("/{id}")
-    @Operation(summary = "Consulter une réservation", description = "Récupère les détails d'une réservation par son identifiant.")
+    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
+    @Operation(summary = "Consulter une réservation", description = "RS-03 : un ADHERENT ne peut consulter que ses propres réservations.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation trouvée",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Non authentifié",
+                    content = @Content),
+            @ApiResponse(responseCode = "403", description = "Non autorisé (RS-03)",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation non trouvée",
                     content = @Content)
     })
@@ -86,10 +101,15 @@ public class ReservationController {
     // ==================== PATCH /api/reservations/{id}/annuler ====================
 
     @PatchMapping("/{id}/annuler")
-    @Operation(summary = "Annuler une réservation", description = "Annule une réservation dont le statut est EN_ATTENTE ou DISPONIBLE. Le statut passe à ANNULEE.")
+    @PreAuthorize("hasAnyRole('ADHERENT', 'BIBLIOTHECAIRE')")
+    @Operation(summary = "Annuler une réservation", description = "RS-03 : un ADHERENT ne peut annuler que ses propres réservations. Le statut passe à ANNULEE.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Réservation annulée avec succès",
                     content = @Content(schema = @Schema(implementation = ReservationResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Non authentifié",
+                    content = @Content),
+            @ApiResponse(responseCode = "403", description = "Non autorisé (RS-03)",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation non trouvée",
                     content = @Content),
             @ApiResponse(responseCode = "409", description = "Annulation interdite (RG-05, RG-06)",
@@ -104,9 +124,14 @@ public class ReservationController {
     // ==================== DELETE /api/reservations/{id} ====================
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Supprimer une réservation", description = "Supprime définitivement une réservation.")
+    @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
+    @Operation(summary = "Supprimer une réservation", description = "RS-02 : seul un BIBLIOTHECAIRE peut supprimer une réservation.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Réservation supprimée avec succès"),
+            @ApiResponse(responseCode = "401", description = "Non authentifié",
+                    content = @Content),
+            @ApiResponse(responseCode = "403", description = "Non autorisé (RS-02)",
+                    content = @Content),
             @ApiResponse(responseCode = "404", description = "Réservation non trouvée",
                     content = @Content)
     })

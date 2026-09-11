@@ -36,22 +36,31 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
         return super.authenticationManagerBean();
     }
 
+    @Autowired
+    private JwtAccessDeniedHandler jwtAccessDeniedHandler;
+
     @Override
     protected void configure(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
                 .authorizeRequests()
-                    .antMatchers("/authenticate", "/borrow/**", "/admin/books/", "/admin/books").permitAll()
-                    .antMatchers("/api/reservations/**").permitAll()
-                    .antMatchers("/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**",
-                            "/v3/api-docs", "/v3/api-docs/**", "/webjars/**").permitAll()
-                    .antMatchers(HttpHeaders.ALLOW).permitAll()
-                    .anyRequest().authenticated()
+                // Endpoint d'authentification : public
+                .antMatchers("/authenticate").permitAll()
+                // RS-01 : TOUS les endpoints de réservation exigent un token
+                .antMatchers("/api/reservations/**").authenticated()
+                // Swagger / OpenAPI : public
+                .antMatchers("/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**",
+                        "/v3/api-docs", "/v3/api-docs/**", "/webjars/**")
+                .permitAll()
+                .antMatchers(HttpHeaders.ALLOW).permitAll()
+                // Le reste : authentifié (à ajuster si besoin)
+                .anyRequest().authenticated()
                 .and()
-                    .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                .exceptionHandling()
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint) // 401 (RS-01)
+                .accessDeniedHandler(jwtAccessDeniedHandler) // 403 (RS-02)
                 .and()
-                    .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        ;
+                .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
 
         httpSecurity.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
     }

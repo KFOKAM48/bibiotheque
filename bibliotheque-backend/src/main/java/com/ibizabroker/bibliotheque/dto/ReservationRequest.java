@@ -13,7 +13,6 @@ public class ReservationRequest {
     @Schema(description = "Identifiant du livre à réserver", example = "1", required = true)
     private Integer livreId;
 
-    @NotNull(message = "adherentId est obligatoire")
-    @Schema(description = "Identifiant de l'adhérent qui fait la réservation", example = "2", required = true)
+    @Schema(description = "Identifiant de l'adhérent qui fait la réservation. Ignoré pour les ADHERENTs (RS-04 : l'identité provient du token). Utilisé uniquement par les BIBLIOTHECAIREs pour créer une réservation pour un autre adhérent.", example = "2", required = false)
     private Integer adherentId;
 }

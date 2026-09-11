@@ -42,5 +42,18 @@ services:
     depends_on:
       - backend
 
+  frontend-next:
+    build:
+      context: ./bibliotheque-frontend-next
+      args:
+        # URL de l'API telle que vue depuis le navigateur (le backend publie 8080).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    container_name: bibliotheque-frontend-next
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
 volumes:
   db_data:
