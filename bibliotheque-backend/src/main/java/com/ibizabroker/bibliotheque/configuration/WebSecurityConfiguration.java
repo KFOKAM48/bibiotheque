@@ -41,7 +41,7 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
         httpSecurity.cors();
         httpSecurity.csrf().disable()
                 .authorizeRequests()
-                .antMatchers("/authenticate", "/borrow/**", "/admin/books/", "/api/reservations/**").permitAll()
+                .antMatchers("/authenticate", "/borrow/**", "/admin/books/").permitAll()
                 // Swagger UI (springdoc) : documentation accessible sans authentification
                 .antMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/swagger-resources/**", "/webjars/**").permitAll()
                 .antMatchers(HttpHeaders.ALLOW).permitAll()

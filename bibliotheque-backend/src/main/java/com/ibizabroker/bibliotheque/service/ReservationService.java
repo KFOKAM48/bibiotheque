@@ -152,9 +152,15 @@ public class ReservationService {
 
     /**
      * GET /api/reservations/expirees — Lister les réservations expirées (bonus)
+     * Si adherentId est fourni, ne renvoie que les réservations de cet adhérent (RS-05).
      */
-    public List<ReservationResponse> listerExpirees() {
+    public List<ReservationResponse> listerExpirees(Integer adherentId) {
         List<Reservation> expirees = reservationRepository.findByDateExpirationBefore(new Date());
+        if (adherentId != null) {
+            expirees = expirees.stream()
+                    .filter(r -> r.getAdherent().getUserId().equals(adherentId))
+                    .collect(Collectors.toList());
+        }
         return expirees.stream()
                 .map(this::toResponse)
                 .collect(Collectors.toList());

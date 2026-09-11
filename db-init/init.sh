@@ -34,6 +34,11 @@ done
                  SELECT 'Admin' WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'Admin');"
 "${PSQL[@]}" -c "INSERT INTO role (role_name)
                  SELECT 'User' WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'User');"
+# Séance 4 : rôles du module Réservation
+"${PSQL[@]}" -c "INSERT INTO role (role_name)
+                 SELECT 'ADHERENT' WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'ADHERENT');"
+"${PSQL[@]}" -c "INSERT INTO role (role_name)
+                 SELECT 'BIBLIOTHECAIRE' WHERE NOT EXISTS (SELECT 1 FROM role WHERE role_name = 'BIBLIOTHECAIRE');"
 
 # --- Compte administrateur (BCrypt de 'admin123') ---------------------------
 ADMIN_EXISTS=$("${PSQL[@]}" -tAc "SELECT COUNT(*) FROM users WHERE username = 'admin';")
