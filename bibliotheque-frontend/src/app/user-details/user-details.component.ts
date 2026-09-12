@@ -1,13 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Books } from '../_model/books';
 import { Borrow } from '../_model/borrow';
 import { Users } from '../_model/users';
-import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UsersService } from '../_service/users.service';
 
 @Component({
+  standalone: false,
   selector: 'app-user-details',
   templateUrl: './user-details.component.html',
   styleUrls: ['./user-details.component.css']
@@ -15,33 +14,29 @@ import { UsersService } from '../_service/users.service';
 export class UserDetailsComponent implements OnInit {
 
   id: number;
-  book: Books;
-  borrow: Borrow[];
-  user: Users;
+  user: Users = new Users();
+  borrow: Borrow[] = [];
 
   constructor(private route: ActivatedRoute,
-    private bookService: BooksService,
     private borrowService: BorrowService,
-    public userService: UsersService
+    private userService: UsersService
   ) { }
 
   ngOnInit(): void {
-    this.id = this.route.snapshot.params['userId'];
-    // console.log(this.id);
-    this.user = new Users();
-    this.userService.getUserById(this.id).subscribe( data => {
-      this.user = data;
-      console.log(data);
-    })
+    this.id = Number(this.route.snapshot.paramMap.get('userId'));
+
+    this.userService.getUserById(this.id).subscribe({
+      next: (data) => { this.user = data; },
+      error: () => { /* Le toast d'erreur est géré par l'intercepteur. */ }
+    });
 
     this.getBorrowedByUser(this.id);
-    
   }
 
   private getBorrowedByUser(userId: number) {
-    this.borrowService.getBooksBorrowedByUser(userId).subscribe(data => {
-      this.borrow = data;
-      console.log(data);
+    this.borrowService.getBooksBorrowedByUser(userId).subscribe({
+      next: (data) => { this.borrow = data; },
+      error: () => { this.borrow = []; }
     });
   }
 

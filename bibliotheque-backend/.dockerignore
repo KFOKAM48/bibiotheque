@@ -1,0 +1,8 @@
+.idea/
+target/
+.git/
+*.md
+HashGen.java
+cp.txt
+genhash.ps1
+.gitignore

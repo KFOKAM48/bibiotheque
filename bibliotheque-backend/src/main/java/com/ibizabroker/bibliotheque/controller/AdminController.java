@@ -1,8 +1,10 @@
 package com.ibizabroker.bibliotheque.controller;
 
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
+import com.ibizabroker.bibliotheque.dto.DashboardStats;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import com.ibizabroker.bibliotheque.service.DashboardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +23,9 @@ public class AdminController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private DashboardService dashboardService;
 
     @PostMapping("/users")
 //    @PreAuthorize("hasRole('Admin')")
@@ -62,5 +67,11 @@ public class AdminController {
 
         Users updatedUser = usersRepository.save(user);
         return ResponseEntity.ok(updatedUser);
+    }
+
+    @PreAuthorize("hasRole('Admin')")
+    @GetMapping("/dashboard/stats")
+    public DashboardStats dashboardStats() {
+        return dashboardService.getStats();
     }
 }

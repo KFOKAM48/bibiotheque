@@ -1,0 +1,171 @@
+<div class="dashboard-container">
+
+  <!-- Header -->
+  <div class="dashboard-header ds-animate-slideDown">
+    <div class="dashboard-header-title">
+      <h2><i class="fa-solid fa-chart-simple" style="color: var(--ds-secondary); margin-right: 0.5rem;"></i> Tableau de bord</h2>
+      <div class="dashboard-header-subtitle">Aujourd'hui · {{ today | date:'dd MMMM yyyy' }}</div>
+    </div>
+    <a routerLink="/register-user" class="ds-btn ds-btn-success ds-btn-sm">
+      <i class="fa-solid fa-user-plus"></i> Créer un administrateur
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="dashboard-stats ds-grid">
+    <div class="ds-card ds-animate-slideUp ds-stagger-1">
+      <div class="ds-card-body">
+        <div class="stat-card-icon stat-users"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-card-info">
+          <div class="stat-card-label">Utilisateurs actifs</div>
+          <div class="stat-card-value">{{ stats?.activeUsers ?? '-' }}</div>
+          <div class="stat-card-evolution">
+            <i class="fa-solid fa-arrow-up" style="color: var(--ds-success);"></i>
+            <span>Évolution positive</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-card ds-animate-slideUp ds-stagger-2">
+      <div class="ds-card-body">
+        <div class="stat-card-icon stat-providers"><i class="fa-solid fa-certificate"></i></div>
+        <div class="stat-card-info">
+          <div class="stat-card-label">Prestataires certifiés</div>
+          <div class="stat-card-value">{{ stats?.certifiedProviders ?? '-' }}</div>
+          <div class="stat-card-evolution">
+            <i class="fa-solid fa-minus" style="color: var(--ds-text-muted);"></i>
+            <span>Stable</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-card ds-animate-slideUp ds-stagger-3">
+      <div class="ds-card-body">
+        <div class="stat-card-icon stat-disputes"><i class="fa-solid fa-scale-balanced"></i></div>
+        <div class="stat-card-info">
+          <div class="stat-card-label">Litiges ouverts</div>
+          <div class="stat-card-value">{{ stats?.openDisputes ?? '-' }}</div>
+          <div class="stat-card-evolution" style="color: var(--ds-danger);">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Nécessite attention</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-card ds-animate-slideUp ds-stagger-4">
+      <div class="ds-card-body">
+        <div class="stat-card-icon stat-revenue"><i class="fa-solid fa-chart-line"></i></div>
+        <div class="stat-card-info">
+          <div class="stat-card-label">Revenus plateforme</div>
+          <div class="stat-card-value">{{ stats?.monthlyRevenue | currency:'EUR':'symbol':'1.2-2' }}</div>
+          <div class="stat-card-evolution">
+            <i class="fa-solid fa-arrow-up" style="color: var(--ds-success);"></i>
+            <span>+{{ stats?.revenueEvolutionPercent | number:'1.1-1' }}% vs mois précédent</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="dashboard-chart-section ds-animate-slideUp ds-stagger-5">
+    <div class="ds-card">
+      <div class="ds-card-header">
+        <h4><i class="fa-solid fa-chart-line" style="color: var(--ds-accent); margin-right: 0.5rem;"></i> Demandes par jour</h4>
+        <span class="dashboard-chart-period">30 derniers jours</span>
+      </div>
+      <div class="ds-card-body">
+        <div class="dashboard-chart-container">
+          <canvas #requestsChartCanvas width="400" height="200"></canvas>
+        </div>
+        <div class="dashboard-chart-legend">
+          <span class="legend-item"><span class="legend-dot legend-new"></span> Nouvelles demandes</span>
+          <span class="legend-item"><span class="legend-dot legend-processing"></span> En traitement</span>
+          <span class="legend-item"><span class="legend-dot legend-validated"></span> Validées</span>
+          <span class="legend-item"><span class="legend-dot legend-pending"></span> En attente</span>
+        </div>
+        <div class="dashboard-chart-average">
+          <i class="fa-solid fa-calculator" style="color: var(--ds-text-secondary);"></i>
+          Moyenne : <strong>{{ averageRequests }}</strong> demandes / jour
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity + Alerts -->
+  <div class="dashboard-activity-section ds-grid">
+    <div class="ds-card ds-animate-slideUp ds-stagger-6">
+      <div class="ds-card-header">
+        <h4><i class="fa-solid fa-clock-rotate-left" style="color: var(--ds-info); margin-right: 0.5rem;"></i> Activité récente</h4>
+      </div>
+      <div class="ds-card-body">
+        <div *ngIf="loading" class="ds-loading">
+          <div class="ds-spinner"></div>
+          <span>Chargement de l'activité...</span>
+        </div>
+        <div *ngIf="!loading && recentActivity.length === 0" class="ds-empty-state">
+          <div class="ds-empty-state-icon"><i class="fa-solid fa-clock"></i></div>
+          <div class="ds-empty-state-title">Aucune activité récente</div>
+          <div class="ds-empty-state-text">Aucun événement à afficher pour le moment.</div>
+        </div>
+        <ul *ngIf="!loading && recentActivity.length > 0" class="activity-list">
+          <li *ngFor="let event of recentActivity" class="activity-item ds-animate-fadeIn">
+            <div class="activity-icon" [ngClass]="'activity-type-' + event.type">
+              <i class="fa-solid" [ngClass]="activityIcon(event.type)"></i>
+            </div>
+            <div class="activity-content">
+              <div class="activity-type">{{ event.type }}</div>
+              <div class="activity-description">{{ event.description }}</div>
+              <div class="activity-date">{{ event.date | date:'dd MMMM yyyy HH:mm' }}</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ds-card ds-animate-slideUp ds-stagger-7">
+      <div class="ds-card-header">
+        <h4><i class="fa-solid fa-bell" style="color: var(--ds-warning); margin-right: 0.5rem;"></i> Alertes et actions requises</h4>
+      </div>
+      <div class="ds-card-body">
+        <div *ngIf="loading" class="ds-loading">
+          <div class="ds-spinner"></div>
+          <span>Chargement des alertes...</span>
+        </div>
+        <div *ngIf="!loading && alerts.length === 0" class="ds-empty-state">
+          <div class="ds-empty-state-icon"><i class="fa-solid fa-check-circle"></i></div>
+          <div class="ds-empty-state-title">Aucune alerte</div>
+          <div class="ds-empty-state-text">Tout est en ordre pour le moment.</div>
+        </div>
+        <ul *ngIf="!loading && alerts.length > 0" class="alerts-list">
+          <li *ngFor="let alert of alerts" class="alert-item ds-alert ds-alert-warning ds-animate-fadeIn">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div class="alert-content">
+              <div class="alert-title">{{ alert.title }}</div>
+              <div class="alert-message">{{ alert.message }}</div>
+              <a *ngIf="alert.link" [routerLink]="[alert.link]" class="ds-btn ds-btn-outline-primary ds-btn-sm">
+                <i class="fa-solid fa-arrow-right"></i> Accéder
+              </a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error state -->
+  <div *ngIf="error && !loading" class="ds-alert ds-alert-danger ds-animate-scaleIn">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <div class="ds-alert-content">
+      <div class="ds-alert-title">Impossible de charger les statistiques.</div>
+      <div>{{ error }}</div>
+    </div>
+    <button class="ds-btn ds-btn-outline-danger ds-btn-sm" (click)="loadStats()">
+      <i class="fa-solid fa-rotate"></i> Réessayer
+    </button>
+  </div>
+
+</div>

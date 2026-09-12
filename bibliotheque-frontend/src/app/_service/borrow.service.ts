@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Borrow } from '../_model/borrow';
 
 @Injectable({
@@ -8,7 +9,7 @@ import { Borrow } from '../_model/borrow';
 })
 export class BorrowService {
 
-  private baseURL = "http://localhost:8080/borrow";
+  private baseURL = `${environment.apiUrl}borrow`;
 
   constructor(private httpClient: HttpClient) { }
 
@@ -16,12 +17,16 @@ export class BorrowService {
     return this.httpClient.get<Borrow[]>(`${this.baseURL}`);
   }
 
-  borrowBook(borrow: Borrow): Observable<Object> {
-    return this.httpClient.post(`${this.baseURL}`, borrow);
+  /**
+   * Emprunter un livre. Le backend répond avec un message texte lisible
+   * (succès ou « livre indisponible ») affiché tel quel à l'utilisateur.
+   */
+  borrowBook(borrow: Borrow): Observable<string> {
+    return this.httpClient.post(`${this.baseURL}`, borrow, { responseType: 'text' });
   }
 
-  returnBook(borrow: Borrow): Observable<Object> {
-    return this.httpClient.put(`${this.baseURL}`, borrow);
+  returnBook(borrow: Borrow): Observable<Borrow> {
+    return this.httpClient.put<Borrow>(`${this.baseURL}`, borrow);
   }
 
   getBooksBorrowedByUser(userId: number): Observable<Borrow[]> {
