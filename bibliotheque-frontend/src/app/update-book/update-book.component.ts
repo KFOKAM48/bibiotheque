@@ -13,6 +13,9 @@ export class UpdateBookComponent implements OnInit {
 
   bookId: number;
   book: Books = new Books();
+  errorMessage: string | null = null;
+  submitting: boolean = false;
+
   constructor(private booksService: BooksService,
     private route: ActivatedRoute,
     private router: Router) { }
@@ -25,10 +28,16 @@ export class UpdateBookComponent implements OnInit {
   }
 
   onSubmit() {
-    this.booksService.updateBook(this.bookId, this.book).subscribe( data =>{
-        this.goToBooksList();
+    this.submitting = true;
+    this.errorMessage = null;
+    this.booksService.updateBook(this.bookId, this.book).subscribe(data => {
+      this.submitting = false;
+      this.goToBooksList();
     },
-    error => console.log(error));
+    error => {
+      this.submitting = false;
+      this.errorMessage = error.error?.message || 'Erreur lors de la modification du livre.';
+    });
   }
 
   goToBooksList() {

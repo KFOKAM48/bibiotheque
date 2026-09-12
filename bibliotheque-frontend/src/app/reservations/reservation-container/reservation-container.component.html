@@ -1,0 +1,43 @@
+<div class="reservation-page">
+  <div class="page-header">
+    <div class="page-header-content">
+      <div class="page-header-left">
+        <div class="page-icon">
+          <i class="bi bi-calendar-check"></i>
+        </div>
+        <div>
+          <h2>Gestion des réservations</h2>
+          <p class="page-description">Créez, consultez et gérez les réservations de livres</p>
+        </div>
+      </div>
+      <div class="page-header-stats">
+        <div class="stat-pill" *ngIf="reservations.length > 0">
+          <span class="stat-value">{{ reservations.length }}</span>
+          <span class="stat-label">total</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reservation-grid">
+    <!-- Formulaire de création -->
+    <app-reservation-form
+      [livres]="livres"
+      [adherents]="adherents"
+      (created)="onCreated()">
+    </app-reservation-form>
+
+    <!-- Liste des réservations -->
+    <app-reservation-list
+      [reservations]="reservations"
+      [loading]="loading"
+      [error]="error"
+      [annulationError]="annulationError"
+      [cancellingId]="cancellingId"
+      (statutChange)="onStatutChange($event)"
+      (annuler)="onAnnuler($event)"
+      (retry)="retry()"
+      (clearAnnulationError)="clearAnnulationError()">
+    </app-reservation-list>
+  </div>
+</div>

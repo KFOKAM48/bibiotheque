@@ -1,0 +1,1 @@
+export type { RoleName } from "@/core/types/api";

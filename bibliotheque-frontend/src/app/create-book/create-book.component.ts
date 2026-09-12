@@ -11,6 +11,9 @@ import { BooksService } from '../_service/books.service';
 export class CreateBookComponent implements OnInit {
 
   book: Books = new Books();
+  errorMessage: string | null = null;
+  submitting: boolean = false;
+
   constructor(private booksService: BooksService,
     private router: Router) { }
 
@@ -18,11 +21,16 @@ export class CreateBookComponent implements OnInit {
   }
 
   saveBook() {
+    this.submitting = true;
+    this.errorMessage = null;
     this.booksService.createBook(this.book).subscribe(data => {
-      console.log(data);
+      this.submitting = false;
       this.goToBooksList();
     },
-    error => console.log(error));
+    error => {
+      this.submitting = false;
+      this.errorMessage = error.error?.message || 'Erreur lors de la création du livre.';
+    });
   }
 
   goToBooksList() {
@@ -30,7 +38,6 @@ export class CreateBookComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.book);
     this.saveBook();
   }
 

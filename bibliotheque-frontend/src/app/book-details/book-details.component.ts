@@ -6,11 +6,13 @@ import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UsersService } from '../_service/users.service';
+import { fadeAnimation } from '../_animations/route.animation';
 
 @Component({
   selector: 'app-book-details',
   templateUrl: './book-details.component.html',
-  styleUrls: ['./book-details.component.css']
+  styleUrls: ['./book-details.component.css'],
+  animations: [fadeAnimation]
 })
 export class BookDetailsComponent implements OnInit {
 

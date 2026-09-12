@@ -1,0 +1,52 @@
+/* ============================================================
+   FORM PAGE — Modern Card Style
+   ============================================================ */
+.form-page {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) 0;
+}
+
+.form-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-card);
+}
+
+.form-card-header {
+  margin-bottom: var(--space-6);
+}
+
+.form-card-header h3 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: var(--space-2);
+}
+
+.form-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  margin-bottom: 0;
+}
+
+.form-group-modern {
+  margin-bottom: var(--space-5);
+}
+
+.form-actions {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-light);
+}
+
+@media (max-width: 575.98px) {
+  .form-card {
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+}

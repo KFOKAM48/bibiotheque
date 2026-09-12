@@ -1,0 +1,18 @@
+<div *ngIf="isOpen" class="confirm-backdrop" (click)="onBackdropClick($event)" [@scale]>
+  <div class="confirm-panel" (click)="$event.stopPropagation()">
+    <div class="confirm-icon" [class.danger]="danger">
+      <i class="bi" [ngClass]="danger ? 'bi-exclamation-triangle-fill' : confirmIcon"></i>
+    </div>
+    <h3 class="confirm-title">{{ title }}</h3>
+    <p class="confirm-message">{{ message }}</p>
+    <div class="confirm-actions">
+      <button class="btn btn-cancel" (click)="onCancel()">
+        {{ cancelText }}
+      </button>
+      <button class="btn" [class.btn-danger]="danger" [class.btn-primary]="!danger" (click)="onConfirm()">
+        <i class="bi" [ngClass]="confirmIcon"></i>
+        {{ confirmText }}
+      </button>
+    </div>
+  </div>
+</div>

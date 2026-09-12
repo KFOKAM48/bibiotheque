@@ -1,22 +1,79 @@
-<div class="container col-md-6 offset-mid-3">
-    <h3 class="text-center"> Edit User </h3>
-    <form (ngSubmit) = "onSubmit()" autocomplete="off">
+<div class="form-page">
+  <div class="form-card">
+    <div class="form-card-header">
+      <h3>Modifier l'utilisateur</h3>
+      <p class="form-subtitle">Mettez à jour les informations</p>
+    </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Name </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="name" [(ngModel)] = "user.name" name="name">
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <form (ngSubmit)="onSubmit()" #userForm="ngForm" autocomplete="off">
+      <div class="form-group-modern">
+        <label class="form-label">Nom complet <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="userForm.controls['name']?.invalid && userForm.controls['name']?.touched"
+          id="name"
+          [(ngModel)]="user.name"
+          name="name"
+          required
+          minlength="2"
+          placeholder="Nom complet">
+        <div class="invalid-feedback" *ngIf="userForm.controls['name']?.touched && userForm.controls['name']?.errors?.['required']">
+          Le nom complet est requis.
         </div>
-
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Username </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="username" [(ngModel)] = "user.username" name="username">
+        <div class="invalid-feedback" *ngIf="userForm.controls['name']?.touched && userForm.controls['name']?.errors?.['minlength']">
+          Le nom doit contenir au moins 2 caractères.
         </div>
+      </div>
 
-        <div class="form-group">
-            <label style="margin-bottom: 10px"> Role (Admin, User) </label>
-            <input type="text" class="form-control" style="margin-bottom: 10px" id="role" [(ngModel)] = "user.role[0].roleName" name="role">
+      <div class="form-group-modern">
+        <label class="form-label">Identifiant <span class="required-star">*</span></label>
+        <input
+          type="text"
+          class="form-control"
+          [class.is-invalid]="userForm.controls['username']?.invalid && userForm.controls['username']?.touched"
+          id="username"
+          [(ngModel)]="user.username"
+          name="username"
+          required
+          minlength="3"
+          placeholder="Identifiant">
+        <div class="invalid-feedback" *ngIf="userForm.controls['username']?.touched && userForm.controls['username']?.errors?.['required']">
+          L'identifiant est requis.
         </div>
+        <div class="invalid-feedback" *ngIf="userForm.controls['username']?.touched && userForm.controls['username']?.errors?.['minlength']">
+          L'identifiant doit contenir au moins 3 caractères.
+        </div>
+      </div>
 
-        <button class="btn btn-success" type="submit"> Submit </button>
+      <div class="form-group-modern">
+        <label class="form-label">Rôle <span class="required-star">*</span></label>
+        <select
+          class="form-select"
+          [class.is-invalid]="userForm.controls['role']?.invalid && userForm.controls['role']?.touched"
+          id="role"
+          [(ngModel)]="user.role[0].roleName"
+          name="role"
+          required>
+          <option value="" disabled>Choisir un rôle</option>
+          <option value="User">Adhérent (User)</option>
+          <option value="Admin">Administrateur (Admin)</option>
+        </select>
+        <div class="invalid-feedback" *ngIf="userForm.controls['role']?.touched && userForm.controls['role']?.errors?.['required']">
+          Le rôle est requis.
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="userForm.invalid || submitting">
+          <span *ngIf="submitting" class="spinner-border spinner-border-sm" role="status"></span>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
     </form>
+  </div>
 </div>

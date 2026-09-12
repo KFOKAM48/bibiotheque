@@ -1,3 +1,38 @@
-<div class="container">
-    <p class="home">Welcome to Online Library System</p>
+<div class="home-page">
+  <div class="hero">
+    <div class="hero-badge">Système de gestion</div>
+    <h1 class="hero-title">
+      Bienvenue sur<br>
+      <span class="hero-gradient">Bibliothèque</span>
+    </h1>
+    <p class="hero-subtitle">
+      Gérez vos livres, emprunts et réservations en toute simplicité.
+    </p>
+    <div class="hero-actions">
+      <button class="btn btn-primary btn-lg" routerLink="/books" *ngIf="isLoggedIn()">
+        <i class="bi bi-book"></i> Accéder au catalogue
+      </button>
+      <button class="btn btn-primary btn-lg" routerLink="/login" *ngIf="!isLoggedIn()">
+        <i class="bi bi-box-arrow-in-right"></i> Se connecter
+      </button>
+    </div>
+    <div class="hero-features">
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-book"></i></span>
+        <span class="feature-label">Catalogue</span>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-arrow-down-circle"></i></span>
+        <span class="feature-label">Emprunts</span>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-calendar-check"></i></span>
+        <span class="feature-label">Réservations</span>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><i class="bi bi-people"></i></span>
+        <span class="feature-label">Adhérents</span>
+      </div>
+    </div>
+  </div>
 </div>
