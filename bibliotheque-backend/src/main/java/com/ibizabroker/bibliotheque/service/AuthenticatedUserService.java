@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 public class AuthenticatedUserService {
 
     private static final String ROLE_BIBLIOTHECAIRE = "ROLE_BIBLIOTHECAIRE";
+    private static final String ROLE_ADMIN = "ROLE_Admin";
 
     @Autowired
     private UsersRepository usersRepository;
@@ -35,11 +36,14 @@ public class AuthenticatedUserService {
     }
 
     /**
-     * true si l'utilisateur authentifie courant porte le role BIBLIOTHECAIRE.
+     * true si l'utilisateur authentifie courant a les memes droits qu'un
+     * BIBLIOTHECAIRE sur les reservations (voir/creer/annuler pour n'importe
+     * quel adherent). Accorde aussi ce droit a Admin : les deux roles ont un
+     * acces symetrique et complet sur les reservations.
      */
     public boolean isBibliothecaire() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication.getAuthorities().stream()
-                .anyMatch(a -> ROLE_BIBLIOTHECAIRE.equals(a.getAuthority()));
+                .anyMatch(a -> ROLE_BIBLIOTHECAIRE.equals(a.getAuthority()) || ROLE_ADMIN.equals(a.getAuthority()));
     }
 }

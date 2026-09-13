@@ -1,5 +1,6 @@
 package com.ibizabroker.bibliotheque.controller;
 
+
 import com.ibizabroker.bibliotheque.entity.ReservationEnum;
 import com.ibizabroker.bibliotheque.entity.ReservationRequest;
 import com.ibizabroker.bibliotheque.entity.ReservationResponse;
@@ -115,14 +116,14 @@ public class ReservationController {
     }
 
     @Operation(summary = "Supprimer une reservation",
-            description = "Reserve au BIBLIOTHECAIRE.")
+            description = "Reserve au BIBLIOTHECAIRE et a Admin (acces symetrique et complet sur les reservations).")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Reservation supprimee"),
             @ApiResponse(responseCode = "401", description = "Authentification requise"),
-            @ApiResponse(responseCode = "403", description = "Reserve au BIBLIOTHECAIRE"),
+            @ApiResponse(responseCode = "403", description = "Reserve au BIBLIOTHECAIRE ou a Admin"),
             @ApiResponse(responseCode = "404", description = "Reservation introuvable")
     })
-    @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimerReservation(@PathVariable Long id) {
         reservationService.supprimerReservation(id);
@@ -130,13 +131,13 @@ public class ReservationController {
     }
 
     @Operation(summary = "[Bonus] Lister les reservations expirees",
-            description = "Reserve au BIBLIOTHECAIRE (vue transverse sur tous les adherents).")
+            description = "Reserve au BIBLIOTHECAIRE et a Admin (vue transverse sur tous les adherents).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Liste des reservations au statut EXPIREE"),
             @ApiResponse(responseCode = "401", description = "Authentification requise"),
-            @ApiResponse(responseCode = "403", description = "Reserve au BIBLIOTHECAIRE")
+            @ApiResponse(responseCode = "403", description = "Reserve au BIBLIOTHECAIRE ou a Admin")
     })
-    @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     @GetMapping("/expirees")
     public ResponseEntity<List<ReservationResponse>> listerReservationsExpirees() {
         return ResponseEntity.ok(reservationService.listerReservationsExpirees());
@@ -156,5 +157,6 @@ public class ReservationController {
                     "RS-03 violee : cette reservation appartient a un autre adherent.");
         }
     }
+
 
 }
