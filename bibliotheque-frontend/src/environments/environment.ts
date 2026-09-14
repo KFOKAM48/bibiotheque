@@ -3,7 +3,15 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false
+  production: false,
+  api: {
+    baseUrl: 'http://localhost:9091',
+    auth: 'http://localhost:9091/authenticate',
+    books: 'http://localhost:9091/admin/books',
+    users: 'http://localhost:9091/admin/users',
+    borrow: 'http://localhost:9091/borrow',
+    reservations: 'http://localhost:9091/api/reservations'
+  }
 };
 
 /*

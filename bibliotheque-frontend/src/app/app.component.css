@@ -1,0 +1,4 @@
+.app-content { margin-left: 260px; min-height: 100vh; padding: 96px 36px 36px; }
+.api-error { align-items: center; display: flex; justify-content: space-between; margin-bottom: 1.25rem; }
+
+@media (max-width: 1099.98px) { .app-content { margin-left: 0; padding: 82px 16px 24px; } }

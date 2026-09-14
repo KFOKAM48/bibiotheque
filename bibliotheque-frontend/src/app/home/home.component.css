@@ -1,4 +1,9 @@
-.home {
-    margin-top: 200px;
-    font-size: 80px;
-}
+.home-hero { align-items: center; background: linear-gradient(115deg, #9415c5 0%, #53179d 62%, #2c2373 100%); border-radius: 22px; box-shadow: 0 18px 40px rgba(84, 25, 157, .22); color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) 260px; min-height: 260px; overflow: hidden; padding: 42px 48px; position: relative; }
+.home-hero::after { border: 45px solid rgba(255,255,255,.06); border-radius: 50%; content: ''; height: 260px; position: absolute; right: -85px; top: -110px; width: 260px; }
+.eyebrow { color: #f2d6ff; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.home-hero h1 { color: #fff; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.05; margin: 12px 0; max-width: 670px; }
+.home-hero p { color: #ead9f8; font-size: 1rem; margin: 0; max-width: 560px; }
+.hero-illustration { align-items: center; display: flex; font-size: 5.3rem; justify-content: center; position: relative; z-index: 1; }
+.hero-illustration span:nth-child(2) { font-size: 1.8rem; position: absolute; right: 15px; top: 14px; }.hero-illustration span:nth-child(3) { font-size: 2rem; left: 15px; position: absolute; top: 12px; }
+.home-cards { display: grid; gap: 18px; grid-template-columns: repeat(3, 1fr); margin-top: 26px; }.home-cards article { background: #fff; border: 1px solid #ebe6f2; border-radius: 16px; padding: 24px; }.home-cards span { color: #8123bf; font-size: 1.55rem; }.home-cards h2 { font-size: 1.08rem; margin: 14px 0 7px; }.home-cards p { color: #746d80; font-size: .9rem; margin: 0; }
+@media (max-width: 767.98px) { .home-hero { grid-template-columns: 1fr; padding: 30px 25px; }.hero-illustration { display: none; }.home-cards { grid-template-columns: 1fr; } }

@@ -1,0 +1,29 @@
+<div class="table-responsive">
+  <table class="table table-striped align-middle" *ngIf="reservations.length; else emptyState">
+    <thead>
+      <tr>
+        <th>{{ 'reservation.book' | translate }}</th><th>{{ 'reservation.member' | translate }}</th><th>{{ 'reservation.status' | translate }}</th><th>{{ 'reservation.date' | translate }}</th><th>{{ 'reservation.expiry' | translate }}</th><th>{{ 'common.actions' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let reservation of reservations">
+        <td>{{ bookTitle(reservation.livreId) }}</td>
+        <td>{{ memberName(reservation.adherentId) }}</td>
+        <td><span class="badge bg-secondary">{{ statusLabel(reservation.statut) }}</span></td>
+        <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <button *ngIf="canCancel(reservation)" class="btn btn-outline-danger btn-sm"
+                  [disabled]="cancellingId === reservation.id" (click)="requestCancel(reservation)">
+            {{ cancellingId === reservation.id ? '…' : ('reservation.cancel' | translate) }}
+          </button>
+          <span *ngIf="!canCancel(reservation)" class="text-muted">—</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<ng-template #emptyState>
+  <p class="alert alert-info mb-0">{{ 'reservation.empty' | translate }}</p>
+</ng-template>

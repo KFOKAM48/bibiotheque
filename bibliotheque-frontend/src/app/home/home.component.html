@@ -1,3 +1,14 @@
-<div class="container">
-    <p class="home">Welcome to Online Library System</p>
-</div>
+<section class="home-hero">
+  <div>
+    <span class="eyebrow">{{ 'home.eyebrow' | translate }}</span>
+    <h1>{{ 'home.title' | translate }}</h1>
+    <p>{{ 'home.text' | translate }}</p>
+  </div>
+  <div class="hero-illustration" aria-hidden="true"><span>📚</span><span>✨</span><span>📖</span></div>
+</section>
+
+<section class="home-cards" [attr.aria-label]="'nav.navigation' | translate">
+  <article><span>▤</span><h2>{{ 'home.books' | translate }}</h2><p>{{ 'home.booksText' | translate }}</p></article>
+  <article><span>♙</span><h2>{{ 'home.members' | translate }}</h2><p>{{ 'home.membersText' | translate }}</p></article>
+  <article><span>▧</span><h2>{{ 'home.reservations' | translate }}</h2><p>{{ 'home.reservationsText' | translate }}</p></article>
+</section>

@@ -1,13 +1,14 @@
-<h2>User List</h2>
+<h2 class="page-title">{{ 'user.list' | translate }}</h2>
+<div class="table-responsive">
 <table class="table table-success table-striped">
     <thead>
         <tr>
-            <th> User ID </th>
-            <th> Name </th>
-            <th> Username </th>
-            <th> Role </th>
-            <th> View History </th>
-            <th> Edit User </th>
+            <th>{{ 'user.id' | translate }}</th>
+            <th>{{ 'user.name' | translate }}</th>
+            <th>{{ 'user.username' | translate }}</th>
+            <th>{{ 'user.role' | translate }}</th>
+            <th>{{ 'user.history' | translate }}</th>
+            <th>{{ 'user.editAction' | translate }}</th>
         </tr>
     </thead>
     <tbody>
@@ -15,15 +16,20 @@
             <td> {{ user.userId }} </td>
             <td> {{ user.name }} </td>
             <td> {{ user.username }} </td>
-            <td> {{ user.role[0].roleName }} </td>
+            <td>{{ roleNames(user) || ('user.noRole' | translate) }}</td>
             <td>        
-                <div *ngIf="user.role[0].roleName === 'User'">
-                    <button (click) = "userDetails(user.userId)" class="btn btn-success"> View </button>
+                <div *ngIf="isMember(user)">
+                <button (click) = "userDetails(user.userId)" class="btn btn-success">{{ 'common.view' | translate }}</button>
                 </div>
             </td>
             <td>
-                <button (click) = "updateUser(user.userId)" class="btn btn-info"> Edit </button> 
+                <button (click) = "updateUser(user.userId)" class="btn btn-purple">{{ 'common.edit' | translate }}</button>
             </td>
+        </tr>
+        <tr *ngIf="!loadError && users.length === 0">
+            <td colspan="6" class="text-center">{{ 'common.none' | translate }}</td>
         </tr>
     </tbody>
 </table>
+</div>
+<p *ngIf="loadError" class="text-danger">{{ 'user.loadError' | translate }}</p>
