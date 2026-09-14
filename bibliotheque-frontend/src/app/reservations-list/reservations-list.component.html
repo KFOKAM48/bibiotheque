@@ -9,7 +9,7 @@
       <tr *ngFor="let reservation of reservations">
         <td>{{ bookTitle(reservation.livreId) }}</td>
         <td>{{ memberName(reservation.adherentId) }}</td>
-        <td><span class="badge bg-secondary">{{ reservation.statut }}</span></td>
+        <td><span class="badge bg-secondary">{{ statusLabel(reservation.statut) }}</span></td>
         <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
         <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
         <td>
@@ -25,5 +25,5 @@
 </div>
 
 <ng-template #emptyState>
-  <p class="alert alert-info mb-0">Aucune réservation.</p>
+  <p class="alert alert-info mb-0">{{ 'reservation.empty' | translate }}</p>
 </ng-template>

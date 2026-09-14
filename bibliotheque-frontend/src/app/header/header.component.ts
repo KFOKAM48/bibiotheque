@@ -39,6 +39,10 @@ export class HeaderComponent implements OnInit {
     this.menuOpen = false;
   }
 
+  setLanguage(language: 'fr' | 'en'): void {
+    this.language.setLanguage(language);
+  }
+
   public logout() {
     this.userAuthService.clear();
     this.closeMenu();

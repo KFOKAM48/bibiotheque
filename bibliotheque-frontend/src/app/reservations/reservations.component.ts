@@ -7,6 +7,7 @@ import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { ReservationService } from '../_service/reservation.service';
 import { UsersService } from '../_service/users.service';
+import { LanguageService } from '../_service/language.service';
 
 @Component({
   selector: 'app-reservations',
@@ -30,7 +31,8 @@ export class ReservationsComponent implements OnInit {
   constructor(
     private reservationService: ReservationService,
     private booksService: BooksService,
-    private usersService: UsersService
+    private usersService: UsersService,
+    private language: LanguageService
   ) {}
 
   ngOnInit(): void { this.load(); }
@@ -73,6 +75,14 @@ export class ReservationsComponent implements OnInit {
         this.formError = this.errorMessage(error);
       }
     });
+  }
+
+  statusLabel(status: ReservationStatus): string {
+    const key: { [key in ReservationStatus]: string } = {
+      EN_ATTENTE: 'reservation.status.pending', DISPONIBLE: 'reservation.status.available',
+      ANNULEE: 'reservation.status.cancelled', EXPIREE: 'reservation.status.expired', HONOREE: 'reservation.status.honoured'
+    };
+    return this.language.translate(key[status]);
   }
 
   cancel(reservation: Reservation): void {

@@ -40,7 +40,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Livre ou adhérent introuvable"),
             @ApiResponse(responseCode = "409", description = "Règle de gestion violée")})
     @PostMapping
-    public ResponseEntity<ReservationResponse> create(@Valid @RequestBody ReservationCreateRequest request) {
+    public ResponseEntity<ReservationResponse> create(@RequestBody ReservationCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(reservationService.create(request));
     }
 

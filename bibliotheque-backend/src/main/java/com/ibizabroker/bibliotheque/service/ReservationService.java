@@ -13,6 +13,10 @@ import com.ibizabroker.bibliotheque.exceptions.BusinessRuleException;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -44,10 +48,17 @@ public class ReservationService {
 
     @Transactional
     public ReservationResponse create(ReservationCreateRequest request) {
+        requireReservationRole();
+        if (request.getLivreId() == null) {
+            throw new IllegalArgumentException("livreId est obligatoire.");
+        }
+
+        Users adherent = isLibrarian() ? findAdherent(request.getAdherentId()) : currentUser();
         Books livre = booksRepository.findById(request.getLivreId())
                 .orElseThrow(() -> new NotFoundException("Livre avec l'identifiant " + request.getLivreId() + " introuvable."));
-        Users adherent = usersRepository.findById(request.getAdherentId())
-                .orElseThrow(() -> new NotFoundException("Adhérent avec l'identifiant " + request.getAdherentId() + " introuvable."));
+
+        // Un ADHERENT ne choisit jamais l'identité enregistrée : elle vient du JWT.
+        // Un BIBLIOTHECAIRE peut en revanche créer pour l'adhérent indiqué.
 
         // RG-01 : seul un livre dont tous les exemplaires sont empruntés peut être réservé.
         if (livre.getNoOfCopies() != null && livre.getNoOfCopies() > 0) {
@@ -79,6 +90,12 @@ public class ReservationService {
     }
 
     public List<ReservationResponse> findAll(ReservationStatus statut, Integer adherentId) {
+        requireReservationRole();
+        if (!isLibrarian()) {
+            // RS-05 : les paramètres fournis par le client ne permettent pas de
+            // sortir du périmètre de l'adhérent connecté.
+            adherentId = currentUser().getUserId();
+        }
         List<Reservation> reservations;
         if (statut != null && adherentId != null) {
             reservations = reservationRepository.findByStatutAndAdherentUserId(statut, adherentId);
@@ -93,12 +110,17 @@ public class ReservationService {
     }
 
     public ReservationResponse findById(Integer id) {
-        return toResponse(getReservation(id));
+        requireReservationRole();
+        Reservation reservation = getReservation(id);
+        requireOwnerOrLibrarian(reservation);
+        return toResponse(reservation);
     }
 
     @Transactional
     public ReservationResponse cancel(Integer id) {
+        requireReservationRole();
         Reservation reservation = getReservation(id);
+        requireOwnerOrLibrarian(reservation);
         // RG-05 et RG-06 : une réservation terminée ne peut plus être modifiée.
         if (!ACTIVE_STATUSES.contains(reservation.getStatut())) {
             throw new BusinessRuleException("RG-05/RG-06 : seule une réservation EN_ATTENTE ou DISPONIBLE peut être annulée.");
@@ -109,12 +131,59 @@ public class ReservationService {
 
     @Transactional
     public void delete(Integer id) {
+        requireLibrarian();
         reservationRepository.delete(getReservation(id));
     }
 
     private Reservation getReservation(Integer id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Réservation avec l'identifiant " + id + " introuvable."));
+    }
+
+    private Users findAdherent(Integer adherentId) {
+        if (adherentId == null) {
+            throw new IllegalArgumentException("adherentId est obligatoire pour un bibliothécaire.");
+        }
+        return usersRepository.findById(adherentId)
+                .orElseThrow(() -> new NotFoundException("Adhérent avec l'identifiant " + adherentId + " introuvable."));
+    }
+
+    private Users currentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getName())) {
+            throw new AccessDeniedException("Utilisateur non authentifié.");
+        }
+        return usersRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new AccessDeniedException("Utilisateur authentifié introuvable."));
+    }
+
+    private boolean isLibrarian() {
+        return hasAuthority("ROLE_BIBLIOTHECAIRE") || hasAuthority("ROLE_Admin");
+    }
+
+    private void requireReservationRole() {
+        if (!isLibrarian() && !hasAuthority("ROLE_ADHERENT") && !hasAuthority("ROLE_User")) {
+            throw new AccessDeniedException("Rôle insuffisant.");
+        }
+    }
+
+    private void requireLibrarian() {
+        if (!isLibrarian()) {
+            throw new AccessDeniedException("Action réservée au bibliothécaire.");
+        }
+    }
+
+    private void requireOwnerOrLibrarian(Reservation reservation) {
+        if (!isLibrarian() && !reservation.getAdherent().getUserId().equals(currentUser().getUserId())) {
+            throw new AccessDeniedException("Cette réservation appartient à un autre adhérent.");
+        }
+    }
+
+    private boolean hasAuthority(String expectedAuthority) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(expectedAuthority::equals);
     }
 
     private ReservationResponse toResponse(Reservation reservation) {

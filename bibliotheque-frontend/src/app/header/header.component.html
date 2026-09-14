@@ -25,6 +25,13 @@
 
   <div class="app-topbar">
     <p class="topbar-title">{{ 'app.title' | translate }}</p>
-    <div class="topbar-actions"><button class="language-switch" type="button" (click)="language.toggle()">{{ language.language === 'fr' ? 'English' : 'Français' }}</button><button *ngIf="!isLoggedIn()" type="button" class="btn btn-primary" routerLink="/login">{{ 'auth.login' | translate }}</button><button *ngIf="isLoggedIn()" type="button" class="btn btn-outline-danger btn-sm" (click)="logout()">{{ 'auth.logout' | translate }}</button></div>
+    <div class="topbar-actions">
+      <div class="language-switch" role="group" aria-label="Language selection">
+        <button type="button" (click)="setLanguage('fr')" [class.active]="language.language === 'fr'" [attr.aria-pressed]="language.language === 'fr'">FR</button>
+        <button type="button" (click)="setLanguage('en')" [class.active]="language.language === 'en'" [attr.aria-pressed]="language.language === 'en'">EN</button>
+      </div>
+      <button *ngIf="!isLoggedIn()" type="button" class="btn btn-primary" routerLink="/login">{{ 'auth.login' | translate }}</button>
+      <button *ngIf="isLoggedIn()" type="button" class="btn btn-outline-danger btn-sm" (click)="logout()">{{ 'auth.logout' | translate }}</button>
+    </div>
   </div>
 </header>

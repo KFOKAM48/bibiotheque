@@ -2,4 +2,5 @@
 
 @media (max-width: 575.98px) {
   .status-filter { width: 100%; }
+  :host ::ng-deep .card-body { padding: 1rem; }
 }

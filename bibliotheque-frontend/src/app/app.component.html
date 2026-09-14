@@ -1,4 +1,8 @@
 <app-header></app-header>
 <main class="app-content">
+  <div *ngIf="apiError.message$ | async as message" class="api-error alert alert-danger alert-dismissible" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" aria-label="Fermer" (click)="apiError.clear()"></button>
+  </div>
   <router-outlet></router-outlet>
 </main>

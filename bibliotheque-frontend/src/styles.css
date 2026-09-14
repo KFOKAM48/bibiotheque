@@ -30,4 +30,6 @@ h2 { font-size: 1.5rem; }
   .table { font-size: .82rem; min-width: 640px; }
   .table th, .table td { white-space: nowrap; }
   .table thead th, .table td { padding: 11px 10px; }
+  .table-responsive { border-radius: 10px; }
+  .form-page { padding: 20px 16px; }
 }

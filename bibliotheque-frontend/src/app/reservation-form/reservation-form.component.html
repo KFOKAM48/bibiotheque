@@ -1,6 +1,6 @@
 <form #reservationForm="ngForm" (ngSubmit)="submit()" novalidate>
   <div class="mb-3">
-    <label for="livreId" class="form-label">Livre</label>
+    <label for="livreId" class="form-label">{{ 'reservation.book' | translate }}</label>
     <select id="livreId" name="livreId" class="form-select" required
             [(ngModel)]="form.livreId">
       <option [ngValue]="null" disabled>{{ 'reservation.chooseBook' | translate }}</option>
@@ -8,7 +8,7 @@
     </select>
   </div>
   <div class="mb-3">
-    <label for="adherentId" class="form-label">Adhérent</label>
+    <label for="adherentId" class="form-label">{{ 'reservation.member' | translate }}</label>
     <select id="adherentId" name="adherentId" class="form-select" required
             [(ngModel)]="form.adherentId">
       <option [ngValue]="null" disabled>{{ 'reservation.chooseMember' | translate }}</option>
