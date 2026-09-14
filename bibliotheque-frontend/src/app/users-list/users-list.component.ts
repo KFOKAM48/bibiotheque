@@ -10,7 +10,8 @@ import { UsersService } from '../_service/users.service';
 })
 export class UsersListComponent implements OnInit {
 
-  users: Users[];
+  users: Users[] = [];
+  loadError = false;
 
   constructor(private usersService: UsersService,
     private router: Router) { }
@@ -27,10 +28,32 @@ export class UsersListComponent implements OnInit {
   }
 
   private getUsers() {
-    this.usersService.getUsersList().subscribe(data =>{
-      this.users = data;
-      console.log(this.users);
+    this.usersService.getUsersList().subscribe({
+      next: (data) => {
+        this.users = (data || []).map(user => ({
+          ...user,
+          // Le backend envoie normalement un tableau, mais cette protection évite
+          // qu'un adhérent sans rôle casse tout l'écran.
+          role: Array.isArray(user.role) ? user.role : (user.role ? [user.role] : [])
+        }));
+        this.loadError = false;
+      },
+      error: () => {
+        this.users = [];
+        this.loadError = true;
+      }
     });
+  }
+
+  roleNames(user: Users): string {
+    return (user.role || [])
+      .map((role: { roleName?: string }) => role && role.roleName)
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  isMember(user: Users): boolean {
+    return (user.role || []).some((role: { roleName?: string }) => role && role.roleName === 'User');
   }
 
   userDetails(userId: number) {

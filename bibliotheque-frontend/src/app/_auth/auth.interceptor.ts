@@ -4,33 +4,34 @@ import { catchError } from 'rxjs/operators';
 import { Observable, throwError } from 'rxjs';
 import { UserAuthService } from '../_service/user-auth.service';
 import { Injectable } from '@angular/core';
+import { ApiErrorService } from '../_service/api-error.service';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   constructor(
     private userAuthService: UserAuthService,
-    private router:Router
+    private router:Router,
+    private apiErrorService: ApiErrorService
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    if (req.headers.get('No-Auth') === 'True') {
-      return next.handle(req.clone());
+    if (req.headers.get('No-Auth') !== 'True') {
+      req = this.addToken(req, this.userAuthService.getToken());
     }
-
-    const token = this.userAuthService.getToken();
-
-    req = this.addToken(req, token);
 
     return next.handle(req).pipe(
         catchError(
             (err:HttpErrorResponse) => {
                 console.log(err.status);
+                this.apiErrorService.show(err);
                 if(err.status === 401) {
                     this.router.navigate(['/login']);
                 } else if(err.status === 403) {
                     this.router.navigate(['/forbidden']);
                 }
-                return throwError("Some thing is wrong");
+                // Conserver la réponse du serveur : les écrans peuvent ainsi afficher
+                // les messages métier (400, 404 et 409) au lieu d'une erreur générique.
+                return throwError(err);
             }
         )
     );

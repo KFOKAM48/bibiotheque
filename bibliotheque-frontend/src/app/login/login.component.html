@@ -1,14 +1,17 @@
-<div class="container col-md-6 offset-mid-3">
-<form autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
+<section class="login-page">
+<form class="login-card" autocomplete="off" #loginForm="ngForm" (ngSubmit)="login(loginForm)">
+    <div class="login-logo">▣</div>
+    <h1>{{ 'login.welcome' | translate }}</h1>
+    <p>{{ 'login.text' | translate }}</p>
     <div class="mb-3">
-      <label class="form-label" style="margin-top: 100px;">Username</label>
-      <input type="text" name="username" ngModel class="form-control" id="loginUsername" placeholder="Enter your username">
-      <div id="emailHelp" class="form-text">Username provided by the library admin.</div>
+      <label class="form-label">{{ 'user.username' | translate }}</label>
+      <input type="text" name="username" ngModel class="form-control" id="loginUsername">
+      <div id="emailHelp" class="form-text">{{ language.language === 'fr' ? 'Identifiant fourni par l’administrateur.' : 'Username provided by the library administrator.' }}</div>
     </div>
     <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input type="password" name="password" ngModel class="form-control" id="loginPassword" placeholder="Enter your password">
+      <label class="form-label">{{ 'user.password' | translate }}</label>
+      <input type="password" name="password" ngModel class="form-control" id="loginPassword">
     </div>
-    <input type="submit" value="Login" class="btn btn-primary"/>
+    <button type="submit" class="btn btn-primary w-100">{{ 'auth.login' | translate }}</button>
   </form>
-</div>
+</section>

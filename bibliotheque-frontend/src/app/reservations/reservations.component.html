@@ -1,0 +1,34 @@
+<div class="container py-4">
+  <h1 class="h2 mb-4">{{ 'reservation.title' | translate }}</h1>
+
+  <div class="row g-4">
+    <section class="col-lg-4" aria-labelledby="creation-title">
+      <div class="card">
+        <div class="card-body">
+          <h2 id="creation-title" class="h4">{{ 'reservation.new' | translate }}</h2>
+          <app-reservation-form [books]="books" [users]="users" [submitting]="submitting"
+                                [errorMessage]="formError" (create)="create($event)"></app-reservation-form>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-lg-8" aria-labelledby="liste-title">
+      <div class="reservation-list-heading d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+        <h2 id="liste-title" class="h4 mb-0">{{ 'reservation.list' | translate }}</h2>
+        <select class="form-select status-filter" [(ngModel)]="selectedStatus" (change)="load()" [attr.aria-label]="'reservation.status' | translate">
+          <option value="">{{ 'reservation.all' | translate }}</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ statusLabel(status) }}</option>
+        </select>
+      </div>
+
+      <div *ngIf="loading" class="alert alert-secondary" role="status">{{ 'reservation.loading' | translate }}</div>
+      <div *ngIf="!loading && loadError" class="alert alert-danger" role="alert">
+        {{ loadError }} <button class="btn btn-link p-0 align-baseline" (click)="load()">{{ 'reservation.retry' | translate }}</button>
+      </div>
+      <div *ngIf="successMessage" class="alert alert-success" role="alert">{{ successMessage }}</div>
+      <div *ngIf="!loading && actionError" class="alert alert-danger" role="alert">{{ actionError }}</div>
+      <app-reservations-list *ngIf="!loading && !loadError" [reservations]="reservations" [books]="books" [users]="users"
+                             [cancellingId]="cancellingId" (cancel)="cancel($event)"></app-reservations-list>
+    </section>
+  </div>
+</div>

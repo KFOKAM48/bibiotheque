@@ -1,4 +1,5 @@
 <h2>Borrow history of {{ user.name }}</h2>
+<div class="table-responsive">
 <table class="table table-info table-striped">
     <thead>
         <tr>
@@ -11,12 +12,8 @@
         <tr *ngFor="let borrower of borrow">
             <td> {{ borrower.bookId }} </td>
             <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
+            <td> {{ borrower.returnDate || 'Book not returned yet' }} </td>
         </tr>
     </tbody>
 </table>
+</div>
