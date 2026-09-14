@@ -1,25 +1,79 @@
-<h2>List of available books in the library</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">Emprunter un livre</h1>
+    <p class="page-subtitle" *ngIf="!estAdmin">Les ouvrages disponibles à l'emprunt. La date de retour est fixée à sept jours.</p>
+    <p class="page-subtitle" *ngIf="estAdmin">Enregistrez un emprunt au nom d'un adhérent. La date de retour est fixée à sept jours.</p>
+  </div>
+</div>
+
+<div class="notice notice--success" *ngIf="successMessage">
+  <span class="notice__icon" aria-hidden="true">&#10003;</span>
+  <span class="notice__body">{{ successMessage }}</span>
+</div>
+
+<div class="notice notice--error" *ngIf="actionError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Emprunt impossible</strong>
+    {{ actionError }}
+  </span>
+</div>
+
+<div class="notice notice--error" *ngIf="loadError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Chargement impossible</strong>
+    {{ loadError }}
+  </span>
+</div>
+
+<div class="form-panel" *ngIf="estAdmin">
+  <label class="form-label" for="adherent">Adhérent</label>
+  <select id="adherent" class="form-select" [(ngModel)]="adherentId" name="adherentId">
+    <option [ngValue]="null" disabled>Sélectionner un adhérent</option>
+    <option *ngFor="let a of adherents" [ngValue]="a.userId">{{ a.name }} ({{ a.username }})</option>
+  </select>
+  <div class="form-text">L'emprunt sera enregistré au nom de cet adhérent.</div>
+</div>
+
+<div class="skeleton" *ngIf="!books && !loadError">
+  <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i><i style="width:84%"></i>
+</div>
+
+<div class="empty-state" *ngIf="books && books.length === 0">
+  <p class="empty-state__title">Aucun livre disponible</p>
+  <p class="empty-state__text">Le catalogue est vide pour le moment. Revenez plus tard.</p>
+</div>
+
+<div class="table-panel" *ngIf="books && books.length > 0">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
+          <th>Réf.</th>
+          <th>Titre</th>
+          <th>Auteur</th>
+          <th>Genre</th>
+          <th>Exemplaires</th>
+          <th>Action</th>
         </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
-            </td>
+      </thead>
+      <tbody>
+        <tr *ngFor="let book of books" [class.is-busy]="empruntEnCours === book.bookId">
+          <td class="num">{{ book.bookId }}</td>
+          <td>{{ book.bookName }}</td>
+          <td>{{ book.bookAuthor }}</td>
+          <td>{{ book.bookGenre }}</td>
+          <td class="num">{{ book.noOfCopies }}</td>
+          <td>
+            <button (click)="borrowBook(book.bookId)" class="btn btn-primary btn-sm"
+                    [disabled]="!book.noOfCopies || book.noOfCopies < 1 || empruntEnCours === book.bookId || adherentId === null">
+              <span class="spinner" *ngIf="empruntEnCours === book.bookId" aria-hidden="true"></span>
+              {{ empruntEnCours === book.bookId ? 'Enregistrement…' : 'Emprunter' }}
+            </button>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

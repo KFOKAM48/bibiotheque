@@ -35,6 +35,9 @@ public class BooksController {
     @PreAuthorize("hasRole('Admin')")
     @PostMapping("/books")
     public Books createBook(@RequestBody Books book) {
+        if (book.getNoOfCopies() == null) {
+            book.setNoOfCopies(0);
+        }
         return booksRepository.save(book);
     }
 
@@ -46,7 +49,7 @@ public class BooksController {
         book.setBookName(bookDetails.getBookName());
         book.setBookAuthor(bookDetails.getBookAuthor());
         book.setBookGenre(bookDetails.getBookGenre());
-        book.setNoOfCopies(bookDetails.getNoOfCopies());
+        book.setNoOfCopies(bookDetails.getNoOfCopies() == null ? 0 : bookDetails.getNoOfCopies());
 
         Books updatedBook = booksRepository.save(book);
         return ResponseEntity.ok(updatedBook);

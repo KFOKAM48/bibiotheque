@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Users } from '../_model/users';
 import { UsersService } from '../_service/users.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-users-list',
@@ -11,25 +12,22 @@ import { UsersService } from '../_service/users.service';
 export class UsersListComponent implements OnInit {
 
   users: Users[];
+  loadError = '';
 
   constructor(private usersService: UsersService,
     private router: Router) { }
 
   ngOnInit(): void {
     this.getUsers();
-    // this.users = [{
-    //   "userId": 1,
-    //   "name": "tarun",
-    //   "username": "tarungowda",
-    //   "role": "STUDENT",
-    //   "password": "sdklfjlakdsf"
-    // }]
   }
 
   private getUsers() {
+    this.loadError = '';
     this.usersService.getUsersList().subscribe(data =>{
       this.users = data;
-      console.log(this.users);
+    },
+    error => {
+      this.loadError = messageErreur(error, 'Impossible de charger la liste des adhérents.');
     });
   }
 

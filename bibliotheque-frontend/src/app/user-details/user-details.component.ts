@@ -6,6 +6,7 @@ import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UsersService } from '../_service/users.service';
+import { messageErreur } from '../_service/http-error';
 
 @Component({
   selector: 'app-user-details',
@@ -18,6 +19,7 @@ export class UserDetailsComponent implements OnInit {
   book: Books;
   borrow: Borrow[];
   user: Users;
+  loadError = '';
 
   constructor(private route: ActivatedRoute,
     private bookService: BooksService,
@@ -27,21 +29,23 @@ export class UserDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     this.id = this.route.snapshot.params['userId'];
-    // console.log(this.id);
     this.user = new Users();
     this.userService.getUserById(this.id).subscribe( data => {
       this.user = data;
-      console.log(data);
+    },
+    error => {
+      this.loadError = messageErreur(error, 'Cet adhérent est introuvable.');
     })
 
     this.getBorrowedByUser(this.id);
-    
   }
 
   private getBorrowedByUser(userId: number) {
     this.borrowService.getBooksBorrowedByUser(userId).subscribe(data => {
       this.borrow = data;
-      console.log(data);
+    },
+    error => {
+      this.loadError = messageErreur(error, "Impossible de charger l'historique des emprunts.");
     });
   }
 

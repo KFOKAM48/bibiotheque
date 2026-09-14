@@ -1,25 +1,87 @@
-<h2>List of books to be returned</h2>
-<table class="table table-success table-striped">
-    <thead>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title" *ngIf="!estAdmin">Mes emprunts</h1>
+    <h1 class="page-title" *ngIf="estAdmin">Retours</h1>
+    <p class="page-subtitle" *ngIf="!estAdmin">Les livres que vous avez empruntés et ceux qui restent à rendre.</p>
+    <p class="page-subtitle" *ngIf="estAdmin">Choisissez un adhérent pour voir ses emprunts et enregistrer un retour.</p>
+  </div>
+</div>
+
+<div class="notice notice--success" *ngIf="successMessage">
+  <span class="notice__icon" aria-hidden="true">&#10003;</span>
+  <span class="notice__body">{{ successMessage }}</span>
+</div>
+
+<div class="notice notice--error" *ngIf="actionError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Retour impossible</strong>
+    {{ actionError }}
+  </span>
+</div>
+
+<div class="notice notice--error" *ngIf="loadError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Chargement impossible</strong>
+    {{ loadError }}
+  </span>
+</div>
+
+<div class="form-panel" *ngIf="estAdmin">
+  <label class="form-label" for="adherent">Adhérent</label>
+  <select id="adherent" class="form-select" [(ngModel)]="adherentId" name="adherentId" (ngModelChange)="adherentChange()">
+    <option [ngValue]="null" disabled>Sélectionner un adhérent</option>
+    <option *ngFor="let a of adherents" [ngValue]="a.userId">{{ a.name }} ({{ a.username }})</option>
+  </select>
+</div>
+
+<div class="skeleton" *ngIf="!borrow && !loadError && adherentId !== null">
+  <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i><i style="width:84%"></i>
+</div>
+
+<div class="empty-state" *ngIf="estAdmin && adherentId === null">
+  <p class="empty-state__title">Aucun adhérent sélectionné</p>
+  <p class="empty-state__text">Choisissez un adhérent ci-dessus pour afficher ses emprunts.</p>
+</div>
+
+<div class="empty-state" *ngIf="borrow && borrow.length === 0">
+  <p class="empty-state__title">Aucun emprunt en cours</p>
+  <p class="empty-state__text">Vos emprunts apparaîtront ici dès que vous aurez emprunté un livre.</p>
+  <a class="btn btn-secondary btn-sm" routerLink="/borrow-book">Emprunter un livre</a>
+</div>
+
+<div class="table-panel" *ngIf="borrow && borrow.length > 0">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-            <th> Overdue Date </th>
-            <th> Action </th>
+          <th>Réf. livre</th>
+          <th>Emprunté le</th>
+          <th>Rendu le</th>
+          <th>À rendre avant</th>
+          <th>Action</th>
         </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let b of borrow">
-            <td> {{ b.bookId }} </td>
-            <td> {{ b.issueDate }} </td>
-            <td> {{ b.returnDate }} </td>
-            <td> {{ b.dueDate }} </td>
-            <td>
-                <div *ngIf="b.returnDate === null">
-                    <button (click) = "returnBook(b.borrowId)" class="btn btn-success"> Return </button>
-                </div>
-            </td>
+      </thead>
+      <tbody>
+        <tr *ngFor="let b of borrow" [class.is-busy]="retourEnCours === b.borrowId">
+          <td class="num">{{ b.bookId }}</td>
+          <td class="num">{{ b.issueDate }}</td>
+          <td class="num">
+            <span *ngIf="b.returnDate">{{ b.returnDate }}</span>
+            <span *ngIf="!b.returnDate" class="statut statut--attente">En cours</span>
+          </td>
+          <td class="num">{{ b.dueDate }}</td>
+          <td>
+            <button *ngIf="b.returnDate === null" (click)="returnBook(b.borrowId)" class="btn btn-primary btn-sm"
+                    [disabled]="retourEnCours === b.borrowId">
+              <span class="spinner" *ngIf="retourEnCours === b.borrowId" aria-hidden="true"></span>
+              {{ retourEnCours === b.borrowId ? 'Enregistrement…' : 'Rendre' }}
+            </button>
+            <span *ngIf="b.returnDate !== null" class="muted">—</span>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,48 @@
+<div class="form-panel">
+  <h2 class="section-title">Créer une réservation</h2>
+
+  <!-- Message de succès -->
+  <div *ngIf="successMessage" class="notice notice--success">
+    <span class="notice__icon" aria-hidden="true">&#10003;</span>
+    <span class="notice__body">{{ successMessage }}</span>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="notice notice--error">
+    <span class="notice__icon" aria-hidden="true">!</span>
+    <span class="notice__body">{{ errorMessage }}</span>
+  </div>
+
+  <form (ngSubmit)="onSubmit()" class="reservation-form">
+
+    <!-- Sélection du livre -->
+    <div>
+      <label for="livre" class="form-label">Livre</label>
+      <select id="livre" class="form-select" [(ngModel)]="reservation.livreId" name="livreId">
+        <option value="" disabled>Sélectionner un livre</option>
+        <option *ngFor="let book of books" [ngValue]="book.bookId">
+          {{ book.bookName }} — {{ book.bookAuthor }}
+        </option>
+      </select>
+    </div>
+
+    <!-- Sélection de l'adhérent -->
+    <div>
+      <label for="adherent" class="form-label">Adhérent</label>
+      <select id="adherent" class="form-select" [(ngModel)]="reservation.adherentId" name="adherentId">
+        <option value="" disabled>Sélectionner un adhérent</option>
+        <option *ngFor="let user of users" [ngValue]="user.userId">
+          {{ user.name }} ({{ user.username }})
+        </option>
+      </select>
+    </div>
+
+    <!-- Bouton de soumission -->
+    <div class="reservation-form__actions">
+      <button type="submit" class="btn btn-primary" [disabled]="!isFormValid() || loading">
+        <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+        {{ loading ? 'Création en cours…' : 'Créer la réservation' }}
+      </button>
+    </div>
+  </form>
+</div>

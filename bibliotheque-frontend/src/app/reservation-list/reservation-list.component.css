@@ -1,0 +1,22 @@
+.reservation-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: var(--s-8) 0 var(--s-4);
+}
+
+.reservation-toolbar .section-title {
+  margin: 0;
+}
+
+.reservation-filter {
+  min-width: 240px;
+}
+
+@media (max-width: 767.98px) {
+  .reservation-filter {
+    width: 100%;
+  }
+}

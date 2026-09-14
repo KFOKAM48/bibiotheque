@@ -1,22 +1,48 @@
-<h2>Borrow history of {{ user.name }}</h2>
-<table class="table table-info table-striped">
-    <thead>
+<div class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">{{ user.name }}</h1>
+    <p class="page-subtitle">Historique des emprunts de cet adhérent.</p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/users">Retour aux adhérents</a>
+</div>
+
+<div class="notice notice--error" *ngIf="loadError">
+  <span class="notice__icon" aria-hidden="true">!</span>
+  <span class="notice__body">
+    <strong class="notice__title">Chargement impossible</strong>
+    {{ loadError }}
+  </span>
+</div>
+
+<div class="skeleton" *ngIf="!borrow && !loadError">
+  <i style="width:32%"></i><i style="width:90%"></i><i style="width:76%"></i>
+</div>
+
+<div class="empty-state" *ngIf="borrow && borrow.length === 0">
+  <p class="empty-state__title">Aucun emprunt enregistré</p>
+  <p class="empty-state__text">Aucun emprunt n'a encore été enregistré ici.</p>
+</div>
+
+<div class="table-panel" *ngIf="borrow && borrow.length > 0">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
+          <th>Réf. livre</th>
+          <th>Emprunté le</th>
+          <th>Rendu le</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let borrower of borrow">
-            <td> {{ borrower.bookId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
+          <td class="num">{{ borrower.bookId }}</td>
+          <td class="num">{{ borrower.issueDate }}</td>
+          <td class="num">
+            <span *ngIf="borrower.returnDate != null">{{ borrower.returnDate }}</span>
+            <span *ngIf="borrower.returnDate === null" class="statut statut--attente">Pas encore rendu</span>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -17,7 +17,26 @@ export class HeaderComponent implements OnInit {
   ) { }
 
   name = this.userAuthService.getName();
+
+  // Tiroir de navigation mobile : piloté par Angular, pas par le JS de Bootstrap.
+  menuOpen = false;
+
   ngOnInit(): void {
+  }
+
+  public toggleMenu() {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  public closeMenu() {
+    this.menuOpen = false;
+  }
+
+  public initials(): string {
+    if (!this.name) {
+      return '?';
+    }
+    return String(this.name).trim().charAt(0);
   }
 
   public isLoggedIn() {

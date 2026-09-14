@@ -18,11 +18,11 @@ public class Books {
     Integer noOfCopies;
 
     public void borrowBook() {
-        this.noOfCopies--;
+        this.noOfCopies = (this.noOfCopies == null ? 0 : this.noOfCopies) - 1;
     }
 
     public void returnBook() {
-        this.noOfCopies++;
+        this.noOfCopies = (this.noOfCopies == null ? 0 : this.noOfCopies) + 1;
     }
 
 }
