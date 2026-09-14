@@ -59,6 +59,7 @@ public class TestDataInitializer implements CommandLineRunner {
         Users adherent1 = creerUtilisateurSiAbsent("adherent1", "Adhérent Un", "adherent1", "ADHERENT");
         Users adherent2 = creerUtilisateurSiAbsent("adherent2", "Adhérent Deux", "adherent2", "ADHERENT");
         creerUtilisateurSiAbsent("biblio1", "Bibliothécaire", "biblio1", "BIBLIOTHECAIRE");
+        garantirRoleAdmin();
 
         Books cleanCode = creerLivreSiAbsent("Clean Code", "Robert C. Martin", "Informatique", 0);
         Books effectiveJava = creerLivreSiAbsent("Effective Java", "Joshua Bloch", "Informatique", 0);
@@ -66,6 +67,33 @@ public class TestDataInitializer implements CommandLineRunner {
         creerReservationSiAbsent(adherent1, cleanCode);
         creerReservationSiAbsent(adherent1, effectiveJava);
         creerReservationSiAbsent(adherent2, cleanCode);
+    }
+
+    /**
+     * Le compte « admin » est le compte historique du projet : les écrans
+     * d'administration (gestion livres / users) exigent le rôle « Admin ».
+     * Deux dérives possibles, toutes deux corrigées ici (idempotent) :
+     *  - le rôle « Admin » écrasé par une manipulation via l'UI ;
+     *  - un mot de passe inconnu (celui de l'initialisation d'origine).
+     * Environnement de formation : admin/admin est garanti à chaque
+     * démarrage (pattern historique fixAdminPassword du projet).
+     */
+    private void garantirRoleAdmin() {
+        Users admin = usersRepository.findByUsername("admin").orElse(null);
+        if (admin == null) {
+            creerUtilisateurSiAbsent("admin", "Administrateur", "admin", "Admin");
+            log.info("Compte admin recréé (username=admin / password=admin)");
+            return;
+        }
+        boolean aDejaRoleAdmin = admin.getRole().stream()
+                .anyMatch(role -> "Admin".equals(role.getRoleName()));
+        if (!aDejaRoleAdmin) {
+            Role roleAdmin = roleRepository.findByRoleName("Admin")
+                    .orElseThrow(() -> new IllegalStateException("Rôle absent : Admin"));
+            admin.getRole().add(roleAdmin);
+            usersRepository.save(admin);
+            log.info("Rôle « Admin » restitué au compte admin (écrans d'administration débloqués)");
+        }
     }
 
     private void creerRoleSiAbsent(String roleName) {

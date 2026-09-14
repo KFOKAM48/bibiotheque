@@ -24,15 +24,15 @@
           </li>
 
           <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
+            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['ADHERENT','BIBLIOTHECAIRE','Admin'])">Borrow Books</a>
           </li>
 
           <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
+            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['ADHERENT','BIBLIOTHECAIRE','Admin'])">Return Books</a>
           </li>
 
           <li class="nav-item">
-            <a routerLink="/reservations" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin','User'])">Reservations</a>
+            <a routerLink="/reservations" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin','ADHERENT','BIBLIOTHECAIRE'])">Reservations</a>
           </li>
 
           <li class="nav-item right-text" *ngIf="isLoggedIn()">
