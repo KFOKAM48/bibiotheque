@@ -4,13 +4,19 @@ import { NgForm } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Users } from '../_model/users';
 import { UserAuthService } from './user-auth.service';
+import { environment } from '../../environments/environment';
+
+/** Rôles « personnel » — accès complet à la gestion (biblio + rôle hérité Admin). */
+export const STAFF_ROLES = ['Admin', 'BIBLIOTHECAIRE'];
+/** Rôles « adhérent » — emprunt / retour / ses réservations. */
+export const MEMBER_ROLES = ['User', 'ADHERENT'];
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
 
-  private baseURL = "http://localhost:8080/admin/users";
+  private baseURL = `${environment.apiUrl}/admin/users`;
   requestHeader = new HttpHeaders(
     { 'No-Auth': 'True' }
   );
@@ -21,29 +27,38 @@ export class UsersService {
   ) { }
 
   public login(loginData: NgForm) {
-    return this.httpClient.post("http://localhost:8080/authenticate", loginData, {
+    return this.httpClient.post(`${environment.apiUrl}/authenticate`, loginData, {
       headers: this.requestHeader,
     });
   }
 
   public roleMatch(allowedRoles: any): boolean {
-    let isMatch = false;
     const userRoles: any = this.userAuthService.getRoles();
-
-    if (userRoles != null && userRoles) {
-      for (let i = 0; i < userRoles.length; i++) {
-        for (let j = 0; j < allowedRoles.length; j++) {
-          if (userRoles[i].roleName === allowedRoles[j]) {
-            isMatch = true;
-            return isMatch;
-          } else {
-            return isMatch;
-          }
-        }
-      }
+    if (!userRoles || !Array.isArray(userRoles)) {
+      return false;
     }
+    // Comparer TOUTES les paires avant de conclure — un early-return
+    // ici faisait échouer tout rôle qui n'est pas le premier de la liste.
+    return userRoles.some((r: any) =>
+      allowedRoles.some((allowed: any) => r?.roleName === allowed)
+    );
+  }
 
-    return false;
+  /** Le compte connecté est-il du personnel (Admin ou BIBLIOTHECAIRE) ? */
+  isStaff(): boolean {
+    return this.roleMatch(STAFF_ROLES);
+  }
+
+  /** Un nom de rôle désigne-t-il du personnel ? (badges, selects, droits UI) */
+  isStaffRole(roleName: string): boolean {
+    return STAFF_ROLES.includes(roleName);
+  }
+
+  /** Clé de traduction du libellé d'un rôle, quel que soit le modèle (legacy ou Séance 4). */
+  roleLabelKey(roleName: string): string {
+    if (roleName === 'Admin') return 'users.role.admin';
+    if (roleName === 'BIBLIOTHECAIRE') return 'users.role.bibliothecaire';
+    return 'users.role.user';
   }
 
   getUsersList(): Observable<Users[]> {

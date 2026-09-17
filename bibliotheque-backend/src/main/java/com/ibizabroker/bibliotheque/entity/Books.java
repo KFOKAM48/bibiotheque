@@ -2,7 +2,7 @@ package com.ibizabroker.bibliotheque.entity;
 
 import lombok.Data;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Data
 @Entity
@@ -16,6 +16,7 @@ public class Books {
     String bookAuthor;
     String bookGenre;
     Integer noOfCopies;
+    String imageUrl;
 
     public void borrowBook() {
         this.noOfCopies--;

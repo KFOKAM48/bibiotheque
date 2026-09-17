@@ -1,7 +1,13 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
 import { Users } from '../_model/users';
+import { Borrow } from '../_model/borrow';
+import { Books } from '../_model/books';
 import { UsersService } from '../_service/users.service';
+import { BooksService } from '../_service/books.service';
+import { BorrowService } from '../_service/borrow.service';
+import { TranslationService } from '../_service/translation.service';
+import { ToastService } from '../_service/toast.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-users-list',
@@ -10,35 +16,195 @@ import { UsersService } from '../_service/users.service';
 })
 export class UsersListComponent implements OnInit {
 
-  users: Users[];
+  users: Users[] = [];
+  loading = false;
 
-  constructor(private usersService: UsersService,
-    private router: Router) { }
+  // Pagination
+  currentPage = 1;
+  pageSize = 10;
+
+  get paginatedUsers(): Users[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.users.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.users.length / this.pageSize);
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  get resultsInfo(): string {
+    if (this.users.length === 0) return '';
+    const start = (this.currentPage - 1) * this.pageSize + 1;
+    const end = Math.min(this.currentPage * this.pageSize, this.users.length);
+    return `${start}–${end} sur ${this.users.length}`;
+  }
+
+  goToPage(page: number) {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+  showCreateModal = false;
+  showEditModal = false;
+  editUser: Users = new Users();
+  editUserId: number = 0;
+
+  showCreatePassword = false;
+
+  // Create form
+  newUser: Users = new Users();
+  newSelectedRole = 'User';
+  createLoading = false;
+
+  // Edit form
+  editSelectedRole = '';
+  editLoading = false;
+
+  // Details modal
+  showDetailModal = false;
+  detailLoading = false;
+  detailError: string | null = null;
+  detailUser: Users | null = null;
+  detailBorrows: Borrow[] = [];
+
+  /** Cache des livres pour afficher les titres dans l'historique d'emprunts. */
+  booksCache: Books[] = [];
+
+  constructor(
+    private usersService: UsersService,
+    private booksService: BooksService,
+    private borrowService: BorrowService,
+    public t: TranslationService,
+    private toast: ToastService
+  ) { }
 
   ngOnInit(): void {
     this.getUsers();
-    // this.users = [{
-    //   "userId": 1,
-    //   "name": "tarun",
-    //   "username": "tarungowda",
-    //   "role": "STUDENT",
-    //   "password": "sdklfjlakdsf"
-    // }]
+    this.booksService.getBooksList().subscribe(books => this.booksCache = books);
+  }
+
+  getBookName(bookId: number): string {
+    const book = this.booksCache.find(b => b.bookId === bookId);
+    return book ? book.bookName : 'Livre #' + bookId;
   }
 
   private getUsers() {
-    this.usersService.getUsersList().subscribe(data =>{
-      this.users = data;
-      console.log(this.users);
+    this.loading = true;
+    this.usersService.getUsersList().subscribe({
+      next: (data) => {
+        this.users = data;
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+      }
     });
   }
 
+  /** Détails en modale — identité + historique d'emprunts de l'adhérent. */
   userDetails(userId: number) {
-    this.router.navigate(['user-details', userId ]);
+    this.showDetailModal = true;
+    this.detailLoading = true;
+    this.detailError = null;
+    this.detailUser = null;
+    this.detailBorrows = [];
+    this.usersService.getUserById(userId).subscribe({
+      next: (user) => {
+        this.detailUser = user;
+        this.borrowService.getBooksBorrowedByUser(userId).subscribe({
+          next: (borrows) => {
+            this.detailBorrows = borrows;
+            this.detailLoading = false;
+          },
+          error: () => { this.detailLoading = false; }
+        });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.detailLoading = false;
+        this.detailError = err.error?.message || this.t.t('error.status', { status: err.status });
+        if (err.status === 403) { this.showDetailModal = false; }
+      }
+    });
   }
 
-  updateUser(userId: number) {
-    this.router.navigate(['update-user', userId ]);
+  /** Badge par rôle — les deux modèles de rôles sont supportés. */
+  badgeClassForRole(roleName?: string): string {
+    switch (roleName) {
+      case 'Admin': return 'status-badge status-honoree';
+      case 'BIBLIOTHECAIRE': return 'status-badge status-honoree';
+      case 'ADHERENT': return 'status-badge status-disponible';
+      default: return 'status-badge status-disponible';
+    }
   }
 
+  /** Libellé traduit par rôle — quel que soit le modèle. */
+  roleLabelForRole(roleName?: string): string {
+    return this.t.t(this.usersService.roleLabelKey(roleName || ''));
+  }
+
+  // --- Create modal ---
+  openCreateModal() {
+    this.newUser = new Users();
+    this.newSelectedRole = 'User';
+    this.showCreateModal = true;
+  }
+
+  get isCreateValid(): boolean {
+    return !!(this.newUser.name?.trim() &&
+              this.newUser.username?.trim() &&
+              this.newUser.password?.trim() &&
+              this.newSelectedRole);
+  }
+
+  submitCreate() {
+    this.createLoading = true;
+    this.newUser.role = [{ roleName: this.newSelectedRole }];
+    this.usersService.createUser(this.newUser).subscribe({
+      next: () => {
+        this.createLoading = false;
+        this.toast.success(this.t.t('toast.member.added'));
+        this.getUsers();
+        this.showCreateModal = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.createLoading = false;
+        this.toast.error(err.error?.message || this.t.t('toast.member.add.error'));
+      }
+    });
+  }
+
+  // --- Edit modal ---
+  openEditModal(user: Users) {
+    this.editUser = { ...user };
+    this.editUserId = user.userId;
+    this.editSelectedRole = user.role?.[0]?.roleName || '';
+    this.showEditModal = true;
+  }
+
+  get isEditValid(): boolean {
+    return !!(this.editUser.name?.trim() &&
+              this.editUser.username?.trim() &&
+              this.editSelectedRole);
+  }
+
+  submitEdit() {
+    this.editLoading = true;
+    this.editUser.role = [{ roleName: this.editSelectedRole }];
+    this.usersService.updateUser(this.editUserId, this.editUser).subscribe({
+      next: () => {
+        this.editLoading = false;
+        this.toast.success(this.t.t('toast.member.updated'));
+        this.getUsers();
+        this.showEditModal = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.editLoading = false;
+        this.toast.error(err.error?.message || this.t.t('toast.member.update.error'));
+      }
+    });
+  }
 }

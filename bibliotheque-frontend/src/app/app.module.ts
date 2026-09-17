@@ -5,6 +5,7 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { BooksListComponent } from './books-list/books-list.component';
 import { CreateBookComponent } from './create-book/create-book.component';
+import { DashboardComponent } from './dashboard/dashboard.component';
 import { FormsModule } from '@angular/forms';
 import { UpdateBookComponent } from './update-book/update-book.component';
 import { BookDetailsComponent } from './book-details/book-details.component';
@@ -24,12 +25,22 @@ import { AuthInterceptor } from './_auth/auth.interceptor';
 import { ForbiddenComponent } from './forbidden/forbidden.component';
 import { BorrowBookComponent } from './borrow-book/borrow-book.component';
 import { ReturnBookComponent } from './return-book/return-book.component';
+import { ReservationContainerComponent } from './reservation-container/reservation-container.component';
+import { ReservationListComponent } from './reservation-list/reservation-list.component';
+import { ReservationDetailsComponent } from './reservation-details/reservation-details.component';
+import { ReservationFormComponent } from './reservation-form/reservation-form.component';
+import { SidebarComponent } from './sidebar/sidebar.component';
+import { ModalComponent } from './_shared/modal.component';
+import { ConfirmModalComponent } from './_shared/confirm-modal.component';
+import { ToastComponent } from './_shared/toast.component';
+import { NotificationBellComponent } from './_shared/notification-bell.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     BooksListComponent,
     CreateBookComponent,
+    DashboardComponent,
     UpdateBookComponent,
     BookDetailsComponent,
     RegistrationComponent,
@@ -43,6 +54,15 @@ import { ReturnBookComponent } from './return-book/return-book.component';
     ForbiddenComponent,
     BorrowBookComponent,
     ReturnBookComponent,
+    ReservationContainerComponent,
+    ReservationListComponent,
+    ReservationDetailsComponent,
+    ReservationFormComponent,
+    SidebarComponent,
+    ModalComponent,
+    ConfirmModalComponent,
+    ToastComponent,
+    NotificationBellComponent,
   ],
   imports: [
     BrowserModule,

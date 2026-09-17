@@ -6,6 +6,7 @@ import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UsersService } from '../_service/users.service';
+import { TranslationService } from '../_service/translation.service';
 
 @Component({
   selector: 'app-user-details',
@@ -22,20 +23,27 @@ export class UserDetailsComponent implements OnInit {
   constructor(private route: ActivatedRoute,
     private bookService: BooksService,
     private borrowService: BorrowService,
-    public userService: UsersService
+    public userService: UsersService,
+    public t: TranslationService
   ) { }
+
+  books: Books[] = [];
 
   ngOnInit(): void {
     this.id = this.route.snapshot.params['userId'];
-    // console.log(this.id);
     this.user = new Users();
     this.userService.getUserById(this.id).subscribe( data => {
       this.user = data;
-      console.log(data);
     })
 
+    this.bookService.getBooksList().subscribe(data => this.books = data);
     this.getBorrowedByUser(this.id);
     
+  }
+
+  getBookName(bookId: number): string {
+    const book = this.books.find(b => b.bookId === bookId);
+    return book ? book.bookName : 'Livre #' + bookId;
   }
 
   private getBorrowedByUser(userId: number) {
