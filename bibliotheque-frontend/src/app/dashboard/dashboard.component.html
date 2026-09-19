@@ -1,0 +1,146 @@
+<div class="dash">
+
+  <!-- En-tête -->
+  <header class="dash-head anim-rise">
+    <div>
+      <h1 class="dash-head__title">{{ 'dashboard.title' | translate }}</h1>
+      <p class="dash-head__sub">
+        {{ 'dashboard.welcomeName' | translate: { name: userName } }}
+        — {{ 'dashboard.welcomeText' | translate }}
+      </p>
+    </div>
+    <div class="dash-head__actions" *ngIf="isAdmin">
+      <button type="button" class="ds-btn ds-btn--primary" (click)="navigateTo('/create-book')">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        {{ 'nav.addBook' | translate }}
+      </button>
+      <button type="button" class="ds-btn ds-btn--secondary" (click)="navigateTo('/reservations')">
+        <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+        {{ 'dashboard.newReservation' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Chargement -->
+  <div class="dash-grid" *ngIf="loading" aria-busy="true">
+    <span class="sr-only">{{ 'dashboard.loading' | translate }}</span>
+    <div class="ds-skeleton ds-skeleton--card" *ngFor="let s of skeletonCards"></div>
+  </div>
+
+  <!-- Erreur -->
+  <div class="dash-error anim-rise-sm" *ngIf="errorMessage && !loading" role="alert">
+    <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+    <span>{{ errorMessage | translate }}</span>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" (click)="loadStats()">
+      <i class="fas fa-rotate-right" aria-hidden="true"></i>
+      {{ 'common.retry' | translate }}
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+
+    <!-- Compteurs. La première carte est pleine : elle porte la mesure la plus
+         structurante, les suivantes restent calmes. -->
+    <div class="dash-grid anim-stagger" *ngIf="isAdmin">
+      <button type="button" class="stat stat--feature" (click)="navigateTo('/books')">
+        <span class="stat__label">{{ 'dashboard.books' | translate }}</span>
+        <span class="stat__value">{{ stats.livres }}</span>
+        <span class="stat__foot">
+          <i class="fas fa-book" aria-hidden="true"></i>
+          {{ 'dashboard.inCatalogue' | translate }}
+        </span>
+        <span class="stat__go" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+      </button>
+
+      <button type="button" class="stat" (click)="navigateTo('/users')">
+        <span class="stat__label">{{ 'dashboard.members' | translate }}</span>
+        <span class="stat__value">{{ stats.adherents }}</span>
+        <span class="stat__foot">
+          <i class="fas fa-users" aria-hidden="true"></i>
+          {{ 'dashboard.registered' | translate }}
+        </span>
+        <span class="stat__go" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+      </button>
+
+      <button type="button" class="stat" (click)="navigateTo('/borrow-book')">
+        <span class="stat__label">{{ 'dashboard.loansInProgress' | translate }}</span>
+        <span class="stat__value">{{ stats.emprunts }}</span>
+        <span class="stat__foot">
+          <i class="fas fa-right-left" aria-hidden="true"></i>
+          {{ 'dashboard.toReturn' | translate }}
+        </span>
+        <span class="stat__go" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+      </button>
+
+      <button type="button" class="stat" (click)="navigateTo('/reservations')">
+        <span class="stat__label">{{ 'dashboard.reservations' | translate }}</span>
+        <span class="stat__value">{{ stats.reservations }}</span>
+        <span class="stat__foot">
+          <i class="fas fa-calendar-check" aria-hidden="true"></i>
+          {{ 'dashboard.allStatuses' | translate }}
+        </span>
+        <span class="stat__go" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+      </button>
+    </div>
+
+    <div class="dash-cols">
+
+      <!-- Actions rapides -->
+      <section class="ds-card anim-rise">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title">
+            <i class="fas fa-bolt" aria-hidden="true"></i>
+            {{ 'dashboard.quickActions' | translate }}
+          </h2>
+        </div>
+        <div class="ds-card__body">
+          <div class="quick" *ngIf="isAdmin">
+            <button type="button" class="quick__item" (click)="navigateTo('/create-book')">
+              <span class="quick__icon"><i class="fas fa-plus" aria-hidden="true"></i></span>
+              {{ 'nav.addBook' | translate }}
+            </button>
+            <button type="button" class="quick__item" (click)="navigateTo('/register-user')">
+              <span class="quick__icon"><i class="fas fa-user-plus" aria-hidden="true"></i></span>
+              {{ 'nav.addMember' | translate }}
+            </button>
+            <button type="button" class="quick__item" (click)="navigateTo('/reservations')">
+              <span class="quick__icon"><i class="fas fa-calendar-plus" aria-hidden="true"></i></span>
+              {{ 'dashboard.newReservation' | translate }}
+            </button>
+          </div>
+
+          <div class="quick" *ngIf="!isAdmin">
+            <button type="button" class="quick__item" (click)="navigateTo('/borrow-book')">
+              <span class="quick__icon"><i class="fas fa-book-open-reader" aria-hidden="true"></i></span>
+              {{ 'dashboard.recordLoan' | translate }}
+            </button>
+            <button type="button" class="quick__item" (click)="navigateTo('/return-book')">
+              <span class="quick__icon"><i class="fas fa-rotate-left" aria-hidden="true"></i></span>
+              {{ 'dashboard.recordReturn' | translate }}
+            </button>
+            <button type="button" class="quick__item" (click)="navigateTo('/reservations')">
+              <span class="quick__icon"><i class="fas fa-calendar-plus" aria-hidden="true"></i></span>
+              {{ 'dashboard.newReservation' | translate }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Carte d'identité, sur fond inversé comme dans la maquette -->
+      <section class="ident anim-rise">
+        <span class="ident__badge">{{ roleKey | translate }}</span>
+        <p class="ident__name">{{ userName }}</p>
+        <p class="ident__hint">{{ 'dashboard.identityHint' | translate }}</p>
+        <button type="button" class="ident__cta" (click)="navigateTo('/reservations')">
+          <i class="fas fa-calendar-check" aria-hidden="true"></i>
+          {{ 'nav.reservations' | translate }}
+        </button>
+      </section>
+
+    </div>
+  </ng-container>
+
+  <footer class="dash-foot">
+    <p>{{ 'dashboard.rights' | translate }}</p>
+  </footer>
+</div>

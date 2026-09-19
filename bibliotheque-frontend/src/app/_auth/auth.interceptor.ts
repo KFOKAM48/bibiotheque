@@ -9,7 +9,7 @@ import { Injectable } from '@angular/core';
 export class AuthInterceptor implements HttpInterceptor {
   constructor(
     private userAuthService: UserAuthService,
-    private router:Router
+    private router: Router
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -23,24 +23,39 @@ export class AuthInterceptor implements HttpInterceptor {
 
     return next.handle(req).pipe(
         catchError(
-            (err:HttpErrorResponse) => {
-                console.log(err.status);
-                if(err.status === 401) {
+            (err: HttpErrorResponse) => {
+                if (err.status === 401) {
                     this.router.navigate(['/login']);
-                } else if(err.status === 403) {
+                } else if (err.status === 403 && !this.porteUnMessageMetier(err)) {
+                    // 403 « droits insuffisants », sans corps exploitable : l'écran
+                    // dédié est la bonne réponse.
                     this.router.navigate(['/forbidden']);
                 }
-                return throwError("Some thing is wrong");
+                // Un 403 porteur d'un message métier (par exemple RS-04/RS-05 :
+                // « vous n'avez pas le droit ») est destiné à l'écran
+                // appelant : le rediriger ferait perdre l'explication. Comme pour
+                // les 400/404/409/500, on laisse donc passer l'erreur pour que le
+                // composant affiche le texte du serveur.
+                return throwError(() => err);
             }
         )
     );
   }
 
-  private addToken(request:HttpRequest<any>, token:string) {
+  /** Le serveur a-t-il joint une explication affichable à l'erreur ? */
+  private porteUnMessageMetier(err: HttpErrorResponse): boolean {
+    const corps: any = err.error;
+    if (typeof corps === 'string') {
+      return corps.trim().length > 0;
+    }
+    return corps != null && typeof corps.message === 'string' && corps.message.trim().length > 0;
+  }
+
+  private addToken(request: HttpRequest<any>, token: string) {
       return request.clone(
           {
               setHeaders: {
-                  Authorization : `Bearer ${token}`
+                  Authorization: `Bearer ${token}`
               }
           }
       );

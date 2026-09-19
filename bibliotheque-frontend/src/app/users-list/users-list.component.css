@@ -1,0 +1,76 @@
+.users-page {
+  min-height: 100%;
+  padding: var(--space-8);
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.user-cell__avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+  color: var(--text-on-brand);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.user-cell__name { font-weight: var(--weight-medium); }
+
+.user-cell__username {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.user-actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.users-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-lg);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.users-error span { flex: 1; min-width: 12rem; }
+
+/* Plusieurs rôles par compte : on les espace pour qu'ils restent lisibles. */
+td .ds-badge + .ds-badge { margin-left: var(--space-1); }
+
+/* Onglets « Adhérents » / « Archives ».
+   Le design system n'espace pas icône et libellé dans un onglet (aucun onglet
+   n'en portait jusqu'ici) : on le fait localement plutôt que de modifier un
+   composant partagé pour un seul usage. */
+.members-tabs {
+  margin-bottom: var(--space-5);
+}
+
+.members-tabs .ds-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.text-end { text-align: right; }
+
+@media (max-width: 767.98px) {
+  .users-page { padding: var(--space-5) var(--space-4); }
+}

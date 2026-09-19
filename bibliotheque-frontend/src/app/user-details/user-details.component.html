@@ -1,22 +1,95 @@
-<h2>Borrow history of {{ user.name }}</h2>
-<table class="table table-info table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let borrower of borrow">
-            <td> {{ borrower.bookId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
-        </tr>
-    </tbody>
-</table>
+<div class="user-details-container">
+  <!-- Header -->
+  <div class="page-header page-header--with-action">
+    <h2 class="page-title"><i class="fas fa-user me-2"></i> {{ 'members.detailsTitle' | translate }}</h2>
+    <!-- Réintégration d'un compte supprimé : Admin uniquement. -->
+    <button type="button"
+            class="ds-btn ds-btn--primary"
+            *ngIf="estAdmin && !loading && !errorMessage && !estActif"
+            [disabled]="reactivating"
+            (click)="reactiver()">
+      <i class="fas fa-user-check" aria-hidden="true"></i>
+      {{ 'members.reactivate' | translate }}
+    </button>
+  </div>
+
+  <!-- Chargement -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner-ring"></div>
+    <p>{{ 'members.loadingDetails' | translate }}</p>
+  </div>
+
+  <!-- Erreur -->
+  <div *ngIf="errorMessage && !loading" class="error-state">
+    <div class="error-icon"><i class="fas fa-exclamation-triangle"></i></div>
+    <p class="error-text">{{ errorMessage }}</p>
+    <button class="btn-retry" (click)="retry()"><i class="fas fa-sync-alt me-1"></i> {{ 'common.retry' | translate }}</button>
+  </div>
+
+  <!-- Données -->
+  <div *ngIf="!loading && !errorMessage" class="content-section">
+    <!-- Carte info adhérent -->
+    <div class="user-card">
+      <div class="user-avatar">{{ user.name?.charAt(0) || '?' }}</div>
+      <div class="user-info">
+        <h3>{{ user.name }}</h3>
+        <span class="user-role">{{ user.role?.[0]?.roleName || 'Utilisateur' }}</span>
+        <span class="account-status" [class.account-status--inactive]="!estActif">
+          <i class="fas" [ngClass]="estActif ? 'fa-circle-check' : 'fa-circle-xmark'" aria-hidden="true"></i>
+          {{ (estActif ? 'members.statusActive' : 'members.statusInactive') | translate }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Trace d'audit : quand et pourquoi le compte a été supprimé -->
+    <div class="audit-card" *ngIf="!estActif">
+      <div class="audit-card__icon"><i class="fas fa-clock-rotate-left"></i></div>
+      <dl class="audit-card__facts">
+        <div class="audit-card__row">
+          <dt>{{ 'members.deactivatedOn' | translate }}</dt>
+          <dd>{{ user.dateDesactivation || '—' }}</dd>
+        </div>
+        <div class="audit-card__row">
+          <dt>{{ 'members.deactivationMotif' | translate }}</dt>
+          <dd>{{ user.motifDesactivation || ('members.noMotif' | translate) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Historique emprunts -->
+    <div class="section-card">
+      <h3 class="section-title"><i class="fas fa-history me-2"></i> {{ 'borrow.history' | translate }}</h3>
+
+      <div *ngIf="borrow.length === 0 && !loading" class="empty-state">
+        <div class="empty-icon"><i class="fas fa-inbox"></i></div>
+        <p>{{ 'borrow.noHistory' | translate }}</p>
+      </div>
+
+      <div *ngIf="borrow.length > 0" class="table-responsive">
+        <table class="modern-table">
+          <thead>
+            <tr>
+              <th>{{ 'borrow.bookId' | translate }}</th>
+              <th>{{ 'borrow.issueDate' | translate }}</th>
+              <th>{{ 'borrow.returnDate' | translate }}</th>
+              <th>{{ 'reservations.status' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let borrower of borrow; let i = index"
+                [style.animation-delay]="i * 0.05 + 's'"
+                class="fade-in-row">
+              <td class="cell-id">#{{ borrower.bookId }}</td>
+              <td>{{ borrower.issueDate }}</td>
+              <td>{{ borrower.returnDate || '—' }}</td>
+              <td>
+                <span *ngIf="borrower.returnDate != null" class="status-badge returned"><i class="fas fa-check me-1"></i> {{ 'borrow.returned' | translate }}</span>
+                <span *ngIf="borrower.returnDate === null" class="status-badge active"><i class="fas fa-hourglass-half me-1"></i> {{ 'borrow.ongoing' | translate }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

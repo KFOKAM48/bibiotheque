@@ -1,0 +1,141 @@
+<div class="reservations-page bg-grid">
+
+  <!-- En-tête -->
+  <header class="ds-page-header anim-rise">
+    <div>
+      <h1 class="ds-page-header__title">
+        <span class="ds-page-header__icon" aria-hidden="true"><i class="fas fa-calendar-check"></i></span>
+        {{ 'reservations.title' | translate }}
+      </h1>
+      <p class="ds-page-header__subtitle">
+        {{ (estBibliothecaire ? 'reservations.subtitle' : 'reservations.subtitleMember') | translate }}
+      </p>
+    </div>
+  </header>
+
+  <!-- Compteurs par statut -->
+  <div class="stats-grid anim-stagger" *ngIf="!loading">
+    <div class="stat-card">
+      <span class="stat-card__icon stat-card__icon--brand" aria-hidden="true"><i class="fas fa-chart-simple"></i></span>
+      <div>
+        <p class="stat-card__label">{{ 'reservations.total' | translate }}</p>
+        <p class="stat-card__value">{{ reservations.length }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__icon stat-card__icon--warning" aria-hidden="true"><i class="fas fa-hourglass-half"></i></span>
+      <div>
+        <p class="stat-card__label">{{ 'reservations.status.EN_ATTENTE' | translate }}</p>
+        <p class="stat-card__value">{{ getCountByStatut('EN_ATTENTE') }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__icon stat-card__icon--success" aria-hidden="true"><i class="fas fa-circle-check"></i></span>
+      <div>
+        <p class="stat-card__label">{{ 'reservations.status.DISPONIBLE' | translate }}</p>
+        <p class="stat-card__value">{{ getCountByStatut('DISPONIBLE') }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card__icon stat-card__icon--info" aria-hidden="true"><i class="fas fa-book-open-reader"></i></span>
+      <div>
+        <p class="stat-card__label">{{ 'reservations.status.HONOREE' | translate }}</p>
+        <p class="stat-card__value">{{ getCountByStatut('HONOREE') }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-row anim-rise" *ngIf="!loading && !errorMessage">
+    <section class="ds-card stats-row__chart">
+      <div class="ds-card__body">
+        <app-bar-chart
+          [data]="reservationsParJour"
+          titleKey="chart.perDayTitle"
+          subtitleKey="chart.perDaySubtitle"
+          unitKey="chart.reservationsUnit">
+        </app-bar-chart>
+      </div>
+    </section>
+
+    <section class="ds-card stats-row__meter">
+      <div class="ds-card__body">
+        <app-arc-meter
+          [value]="honorees"
+          [max]="terminees"
+          titleKey="chart.fulfilmentTitle"
+          captionKey="chart.fulfilmentCaption"
+          emptyKey="chart.noFinished">
+        </app-arc-meter>
+      </div>
+    </section>
+  </div>
+
+  <!-- Erreur de chargement -->
+  <div class="load-error anim-rise-sm" *ngIf="errorMessage && !loading" role="alert">
+    <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+    <span>{{ errorMessage | translate: errorParams }}</span>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" (click)="loadData()">
+      <i class="fas fa-rotate-right" aria-hidden="true"></i>
+      {{ 'common.retry' | translate }}
+    </button>
+  </div>
+
+  <!-- Filtre par statut -->
+  <div class="filter-row" *ngIf="!loading && !errorMessage">
+    <span class="filter-row__label">{{ 'reservations.filterByStatus' | translate }}</span>
+    <div class="ds-segmented" role="group" [attr.aria-label]="'reservations.filterByStatus' | translate">
+      <button type="button"
+              class="ds-segmented__item"
+              [class.is-active]="selectedStatut === ''"
+              [attr.aria-pressed]="selectedStatut === ''"
+              (click)="onFilterChange('')">
+        {{ 'reservations.allStatuses' | translate }}
+      </button>
+      <button type="button"
+              class="ds-segmented__item"
+              *ngFor="let s of statuts"
+              [class.is-active]="selectedStatut === s"
+              [attr.aria-pressed]="selectedStatut === s"
+              (click)="onFilterChange(s)">
+        {{ 'reservations.status.' + s | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Chargement : squelette plutôt qu'un spinner, la page garde sa forme -->
+  <div class="ds-card" *ngIf="loading" aria-busy="true">
+    <div class="ds-card__body">
+      <span class="sr-only">{{ 'common.loading' | translate }}</span>
+      <div class="ds-skeleton ds-skeleton--title"></div>
+      <div class="ds-skeleton ds-skeleton--row" *ngFor="let row of skeletonRows"></div>
+    </div>
+  </div>
+
+  <!-- Liste -->
+  <div class="anim-rise" *ngIf="!loading && !errorMessage">
+    <app-reservations-list
+      [reservations]="reservations"
+      [currentUserRole]="estBibliothecaire ? 'BIBLIOTHECAIRE' : 'ADHERENT'"
+      (annuler)="onAnnulerReservation($event)"
+      (supprimer)="onSupprimerReservation($event)"
+      (details)="onVoirReservation($event)">
+    </app-reservations-list>
+  </div>
+
+  <!-- Formulaire de création -->
+  <div class="ds-divider" *ngIf="!loading">{{ 'reservations.createTitle' | translate }}</div>
+
+  <app-reservation-form
+    *ngIf="!loading"
+    [books]="books"
+    [users]="users"
+    [estBibliothecaire]="estBibliothecaire"
+    [(formError)]="formError"
+    [(formSuccess)]="formSuccess"
+    [isFormValid]="isFormValid"
+    [(reservation)]="newReservation"
+    (submitForm)="onCreateReservation()">
+  </app-reservation-form>
+
+</div>

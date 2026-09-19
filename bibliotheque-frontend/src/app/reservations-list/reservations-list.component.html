@@ -1,0 +1,156 @@
+<div class="ds-card">
+
+  <!-- Barre d'outils : recherche + compteur -->
+  <div class="ds-table-toolbar">
+    <div class="ds-table-toolbar__search">
+      <div class="ds-input-group">
+        <span class="ds-input-group__icon" aria-hidden="true"><i class="fas fa-magnifying-glass"></i></span>
+        <input type="search"
+               class="ds-input"
+               [ngModel]="query"
+               (ngModelChange)="onQueryChange($event)"
+               [attr.placeholder]="'reservations.searchPlaceholder' | translate"
+               [attr.aria-label]="'common.search' | translate">
+      </div>
+    </div>
+    <span class="ds-badge ds-badge--brand">
+      {{ 'reservations.count' | translate: { count: visible.length } }}
+    </span>
+  </div>
+
+  <!-- Aucune réservation du tout -->
+  <app-empty-state *ngIf="reservations.length === 0"
+                   art="empty"
+                   titleKey="empty.reservationsTitle"
+                   textKey="empty.reservationsText">
+  </app-empty-state>
+
+  <!-- Des réservations existent, mais la recherche ne renvoie rien -->
+  <app-empty-state *ngIf="reservations.length > 0 && visible.length === 0"
+                   art="search"
+                   titleKey="empty.searchTitle"
+                   textKey="empty.searchText"
+                   [params]="{ query: query }">
+  </app-empty-state>
+
+  <!-- Tableau -->
+  <div class="ds-table-wrap" *ngIf="visible.length > 0">
+    <table class="ds-table">
+      <caption class="sr-only">{{ 'reservations.title' | translate }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            <button type="button" class="ds-th-sort" [class.is-active]="isSorted('livreNom')"
+                    (click)="sortBy('livreNom')">
+              {{ 'reservations.book' | translate }}
+              <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('livreNom')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col" *ngIf="estBibliothecaire">
+            <button type="button" class="ds-th-sort" [class.is-active]="isSorted('adherentNom')"
+                    (click)="sortBy('adherentNom')">
+              {{ 'reservations.member' | translate }}
+              <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('adherentNom')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col">
+            <button type="button" class="ds-th-sort" [class.is-active]="isSorted('dateReservation')"
+                    (click)="sortBy('dateReservation')">
+              {{ 'reservations.reservedOn' | translate }}
+              <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('dateReservation')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col">
+            <button type="button" class="ds-th-sort" [class.is-active]="isSorted('dateExpiration')"
+                    (click)="sortBy('dateExpiration')">
+              {{ 'reservations.expiresOn' | translate }}
+              <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('dateExpiration')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col">
+            <button type="button" class="ds-th-sort" [class.is-active]="isSorted('statut')"
+                    (click)="sortBy('statut')">
+              {{ 'reservations.status' | translate }}
+              <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('statut')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col" class="text-end">{{ 'common.actions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody class="anim-stagger">
+        <tr *ngFor="let reservation of pageItems; trackBy: trackById">
+          <td>
+            <div class="res-book">
+              <span class="res-book__icon" aria-hidden="true"><i class="fas fa-book"></i></span>
+              <span class="res-book__name">{{ reservation.livreNom }}</span>
+            </div>
+          </td>
+          <td *ngIf="estBibliothecaire">{{ reservation.adherentNom }}</td>
+          <td class="res-date">{{ reservation.dateReservation }}</td>
+          <td class="res-date">{{ reservation.dateExpiration }}</td>
+          <td>
+            <span [ngClass]="getStatutClass(reservation.statut)">
+              <span class="ds-badge__dot" aria-hidden="true"></span>
+              {{ statutKey(reservation.statut) | translate }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="res-actions">
+              <!-- Consultation de la fiche : ouverte aux deux rôles (RS-03 s'applique à l'API). -->
+              <button type="button"
+                      class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm res-action-details"
+                      (click)="onDetails(reservation)"
+                      [attr.aria-label]="('reservations.detailsAction' | translate) + ' — ' + reservation.livreNom">
+                <i class="fas fa-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button"
+                      class="ds-btn ds-btn--subtle-danger ds-btn--sm res-action-cancel"
+                      *ngIf="canCancel(reservation.statut)"
+                      (click)="onAnnuler(reservation)">
+                <i class="fas fa-ban" aria-hidden="true"></i>
+                {{ 'common.cancel' | translate }}
+              </button>
+              <!-- Suppression définitive : bibliothécaire / admin uniquement. -->
+              <button type="button"
+                      class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm res-action-delete"
+                      *ngIf="estBibliothecaire"
+                      (click)="onSupprimer(reservation)"
+                      [attr.aria-label]="('reservations.deleteAction' | translate) + ' — ' + reservation.livreNom">
+                <i class="fas fa-trash" aria-hidden="true"></i>
+              </button>
+              <span class="res-no-action"
+                    *ngIf="!canCancel(reservation.statut) && !estBibliothecaire"
+                    aria-hidden="true">—</span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination : masquée tant qu'il n'y a qu'une page -->
+  <div class="ds-pagination" *ngIf="totalPages > 1">
+    <span>
+      {{ 'common.page' | translate }} {{ page }} {{ 'common.of' | translate }} {{ totalPages }}
+    </span>
+    <div class="ds-pagination__pages">
+      <button type="button" class="ds-page-btn" [disabled]="page === 1" (click)="goToPage(page - 1)"
+              [attr.aria-label]="'common.previous' | translate">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+      </button>
+      <button type="button"
+              class="ds-page-btn"
+              *ngFor="let p of pages"
+              [class.is-current]="p === page"
+              [attr.aria-current]="p === page ? 'page' : null"
+              (click)="goToPage(p)">
+        {{ p }}
+      </button>
+      <button type="button" class="ds-page-btn" [disabled]="page === totalPages" (click)="goToPage(page + 1)"
+              [attr.aria-label]="'common.next' | translate">
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+</div>

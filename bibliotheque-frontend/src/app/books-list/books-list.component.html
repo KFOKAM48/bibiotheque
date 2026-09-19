@@ -1,27 +1,152 @@
-<h2>Book List</h2>
-<table class="table table-success table-striped">
-    <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
+<div class="books-page bg-grid">
+
+  <header class="ds-page-header anim-rise">
+    <div>
+      <h1 class="ds-page-header__title">
+        <span class="ds-page-header__icon" aria-hidden="true"><i class="fas fa-book"></i></span>
+        {{ 'books.title' | translate }}
+      </h1>
+      <p class="ds-page-header__subtitle">{{ 'books.subtitle' | translate }}</p>
+    </div>
+    <a routerLink="/create-book" class="ds-btn ds-btn--primary">
+      <i class="fas fa-plus" aria-hidden="true"></i>
+      {{ 'nav.addBook' | translate }}
+    </a>
+  </header>
+
+  <!-- Chargement : squelette, la page garde sa forme -->
+  <div class="ds-card" *ngIf="loading" aria-busy="true">
+    <div class="ds-card__body">
+      <span class="sr-only">{{ 'common.loading' | translate }}</span>
+      <div class="ds-skeleton ds-skeleton--title"></div>
+      <div class="ds-skeleton ds-skeleton--row" *ngFor="let row of skeletonRows"></div>
+    </div>
+  </div>
+
+  <!-- Erreur de chargement -->
+  <div class="books-error anim-rise-sm" *ngIf="!loading && errorMessage && books.length === 0" role="alert">
+    <i class="fas fa-plug-circle-xmark" aria-hidden="true"></i>
+    <span>{{ errorMessage | translate }}</span>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" (click)="retry()">
+      <i class="fas fa-rotate-right" aria-hidden="true"></i>
+      {{ 'common.retry' | translate }}
+    </button>
+  </div>
+
+  <div class="ds-card anim-rise" *ngIf="!loading && !(errorMessage && books.length === 0)">
+
+    <!-- Recherche -->
+    <div class="ds-table-toolbar">
+      <div class="ds-table-toolbar__search">
+        <div class="ds-input-group">
+          <span class="ds-input-group__icon" aria-hidden="true"><i class="fas fa-magnifying-glass"></i></span>
+          <input type="search"
+                 class="ds-input"
+                 [ngModel]="query"
+                 (ngModelChange)="onQueryChange($event)"
+                 [attr.placeholder]="'books.searchPlaceholder' | translate"
+                 [attr.aria-label]="'common.search' | translate">
+        </div>
+      </div>
+      <span class="ds-badge ds-badge--brand">
+        {{ visible.length }} {{ 'common.results' | translate }}
+      </span>
+    </div>
+
+    <!-- Catalogue vide -->
+    <app-empty-state *ngIf="books.length === 0"
+                     art="empty"
+                     titleKey="empty.booksTitle"
+                     textKey="empty.booksText">
+      <a routerLink="/create-book" class="ds-btn ds-btn--primary">
+        <i class="fas fa-plus" aria-hidden="true"></i>
+        {{ 'nav.addBook' | translate }}
+      </a>
+    </app-empty-state>
+
+    <!-- Recherche sans résultat -->
+    <app-empty-state *ngIf="books.length > 0 && visible.length === 0"
+                     art="search"
+                     titleKey="empty.searchTitle"
+                     textKey="empty.searchText"
+                     [params]="{ query: query }">
+    </app-empty-state>
+
+    <!-- Tableau -->
+    <div class="ds-table-wrap" *ngIf="visible.length > 0">
+      <table class="ds-table">
+        <caption class="sr-only">{{ 'books.title' | translate }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <button type="button" class="ds-th-sort" [class.is-active]="isSorted('bookName')"
+                      (click)="sortBy('bookName')">
+                {{ 'books.name' | translate }}
+                <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('bookName')" aria-hidden="true"></i>
+              </button>
+            </th>
+            <th scope="col">
+              <button type="button" class="ds-th-sort" [class.is-active]="isSorted('bookAuthor')"
+                      (click)="sortBy('bookAuthor')">
+                {{ 'books.author' | translate }}
+                <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('bookAuthor')" aria-hidden="true"></i>
+              </button>
+            </th>
+            <th scope="col" class="d-none d-sm-table-cell">
+              <button type="button" class="ds-th-sort" [class.is-active]="isSorted('bookGenre')"
+                      (click)="sortBy('bookGenre')">
+                {{ 'books.genre' | translate }}
+                <i class="fas ds-th-sort__icon" [ngClass]="sortIcon('bookGenre')" aria-hidden="true"></i>
+              </button>
+            </th>
+            <th scope="col">{{ 'books.copies' | translate }}</th>
+            <th scope="col" class="text-end">{{ 'common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody class="anim-stagger">
+          <tr *ngFor="let book of visible; trackBy: trackById">
             <td>
-                <button (click) = "bookDetails(book.bookId)" class="btn btn-success"> View </button>
-                <button (click) = "updateBook(book.bookId)" class="btn btn-info"  style="margin-left: 10px"> Edit </button>
-                <button (click) = "deleteBook(book.bookId)" class="btn btn-danger" style="margin-left: 10px"> Delete </button>                
+              <div class="book-cell">
+                <span class="book-cell__icon" aria-hidden="true"><i class="fas fa-book"></i></span>
+                <span class="book-cell__name">{{ book.bookName }}</span>
+              </div>
             </td>
-        </tr>
-    </tbody>
-</table>
+            <td>{{ book.bookAuthor }}</td>
+            <td class="d-none d-sm-table-cell">
+              <span class="ds-badge ds-badge--neutral">{{ book.bookGenre }}</span>
+            </td>
+            <td>
+              <span class="ds-badge"
+                    [ngClass]="book.noOfCopies > 0 ? 'ds-badge--success' : 'ds-badge--danger'">
+                <span class="ds-badge__dot" aria-hidden="true"></span>
+                {{ book.noOfCopies }}
+                <span class="sr-only">
+                  {{ (book.noOfCopies > 0 ? 'books.available' : 'books.unavailable') | translate }}
+                </span>
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="book-actions">
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm"
+                        (click)="bookDetails(book.bookId)"
+                        [attr.aria-label]="('books.detailsTitle' | translate) + ' — ' + book.bookName">
+                  <i class="fas fa-eye" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm"
+                        (click)="updateBook(book.bookId)"
+                        [attr.aria-label]="('common.edit' | translate) + ' — ' + book.bookName">
+                  <i class="fas fa-pen" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm book-actions__delete"
+                        (click)="deleteBook(book)"
+                        [attr.aria-label]="('common.delete' | translate) + ' — ' + book.bookName">
+                  <i class="fas fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,257 @@
+/* =============================================================================
+   BiblioGest — Design tokens
+   -----------------------------------------------------------------------------
+   Source unique de vérité du design system. Aucune valeur brute (couleur, espace,
+   durée) ne doit apparaître ailleurs : les composants consomment ces variables.
+
+   Palette : vert émeraude, monochrome. Une seule couleur d'identité — les autres
+   teintes sont réservées aux statuts (succès, alerte, erreur, information).
+
+   Les noms historiques (--primary, --surface, --radius…) sont conservés tels
+   quels pour que les feuilles de style existantes continuent de fonctionner ;
+   les échelles complètes viennent s'ajouter par-dessus.
+   ============================================================================= */
+
+:root {
+  /* --- Rampe de marque : émeraude -----------------------------------------
+     --brand-500 est le ton d'identité. Il a été choisi pour offrir un
+     contraste de 4,97:1 avec du texte blanc, soit le niveau AA en texte
+     courant : un bouton plein reste lisible sans assombrissement. */
+  --brand-50:  #ecf7f1;
+  --brand-100: #d1ecdf;
+  --brand-200: #a4d8be;
+  --brand-300: #6ebf99;
+  --brand-400: #3ca173;
+  --brand-500: #17804c;
+  --brand-600: #12693e;
+  --brand-700: #0f5532;
+  --brand-800: #0c4429;
+  --brand-900: #093520;
+  --brand-950: #052115;
+
+  /* --- Rampe neutre -------------------------------------------------------
+     Légèrement désaturée vers le vert : posés côte à côte, les gris et la
+     marque appartiennent visiblement à la même famille. */
+  --neutral-0:   #ffffff;
+  --neutral-50:  #f6f8f7;
+  --neutral-100: #eef1f0;
+  --neutral-200: #e1e6e3;
+  --neutral-300: #c8d0cc;
+  --neutral-400: #96a29c;
+  --neutral-500: #68756f;
+  --neutral-600: #4e5a55;
+  --neutral-700: #3a443f;
+  --neutral-800: #232b27;
+  --neutral-900: #141a17;
+  --neutral-950: #0a0f0d;
+
+  /* --- Alias historiques (ne pas renommer) -------------------------------- */
+  --primary: var(--brand-500);
+  --primary-dark: var(--brand-600);
+  --primary-light: var(--brand-400);
+  --primary-bg: var(--brand-50);
+  --sidebar-bg: var(--brand-950);
+
+  /* --- Surfaces ------------------------------------------------------------ */
+  --canvas: var(--neutral-50);          /* fond de page */
+  --surface: var(--neutral-0);          /* cartes, panneaux */
+  --surface-raised: var(--neutral-0);   /* éléments flottants (dropdown, modale) */
+  --surface-sunken: var(--neutral-100); /* zones en creux (champs, puits) */
+  --surface-hover: var(--neutral-50);
+  --overlay: rgba(10, 15, 13, 0.45);    /* voile derrière les modales */
+
+  /* Surface « inversée » : cartes sombres posées dans une page claire,
+     comme le bloc chronomètre de la maquette de référence. */
+  --surface-invert: #101713;
+  --text-on-invert: var(--neutral-100);
+
+  /* --- Bordures ------------------------------------------------------------ */
+  --border: var(--neutral-200);
+  --border-strong: var(--neutral-300);
+  --border-subtle: var(--neutral-100);
+
+  /* --- Texte --------------------------------------------------------------- */
+  /* Trois niveaux de lecture, tous conformes AA sur --canvas comme sur
+     --surface : 13,6:1 / 6,8:1 / 4,5:1. Le gris le plus clair de la rampe
+     (--neutral-400) est réservé aux traits et aux icônes décoratives — il ne
+     porte jamais de texte, il n'atteint que 2,6:1. */
+  --text-primary: var(--neutral-800);
+  --text-secondary: var(--neutral-600);
+  --text-muted: var(--neutral-500);
+  --text-on-brand: #ffffff;
+
+  /* --- Couleurs sémantiques ------------------------------------------------
+     Réservées aux statuts. Le vert sémantique est volontairement distinct de
+     la marque : sans quoi « succès » et « couleur de l'application » se
+     confondraient et le statut ne dirait plus rien. */
+  --success: #0f7a3d;
+  --success-bg: #e3f5e9;
+  --success-border: #9dd9b4;
+  --warning: #b45309;
+  --warning-bg: #fdf3e3;
+  --warning-border: #f2c891;
+  --danger: #c62828;
+  --danger-bg: #fdeaea;
+  --danger-border: #f2b0b0;
+  --info: #1d6fa5;
+  --info-bg: #e6f2f9;
+  --info-border: #a6cee5;
+
+  /* --- Échelle typographique (ratio 1.200) --------------------------------- */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+               'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+
+  --text-xs:   0.75rem;   /* 12 */
+  --text-sm:   0.875rem;  /* 14 */
+  --text-base: 1rem;      /* 16 */
+  --text-lg:   1.125rem;  /* 18 */
+  --text-xl:   1.25rem;   /* 20 */
+  --text-2xl:  1.5rem;    /* 24 */
+  --text-3xl:  1.875rem;  /* 30 */
+  --text-4xl:  2.25rem;   /* 36 */
+  --text-5xl:  3rem;      /* 48 */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.4;
+  --leading-normal: 1.6;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+
+  /* --- Échelle d'espacement (base 4px) ------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* --- Rayons -------------------------------------------------------------- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 999px;
+
+  /* --- Élévations ----------------------------------------------------------
+     Ombres très basses en thème clair : la maquette de référence sépare les
+     cartes par la bordure et le fond, pas par l'ombre portée. */
+  --shadow-xs: 0 1px 2px rgba(10, 15, 13, 0.04);
+  --shadow-sm: 0 1px 3px rgba(10, 15, 13, 0.06);
+  --shadow-md: 0 4px 12px rgba(10, 15, 13, 0.08);
+  --shadow-lg: 0 8px 24px rgba(10, 15, 13, 0.10);
+  --shadow-xl: 0 16px 40px rgba(10, 15, 13, 0.14);
+  --shadow-brand: 0 8px 20px rgba(23, 128, 76, 0.28);
+
+  /* --- Mouvement ----------------------------------------------------------- */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 400ms;
+  --duration-slower: 700ms;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* --- Focus --------------------------------------------------------------- */
+  --focus-ring: 0 0 0 3px rgba(23, 128, 76, 0.40);
+  --focus-ring-danger: 0 0 0 3px rgba(198, 40, 40, 0.35);
+
+  /* --- Gabarit ------------------------------------------------------------- */
+  --sidebar-width: 260px;
+  --sidebar-width-collapsed: 72px;
+  --topbar-height: 68px;
+  --content-max: 1440px;
+
+  /* --- Couches ------------------------------------------------------------- */
+  --z-sidebar: 100;
+  --z-topbar: 90;
+  --z-dropdown: 200;
+  --z-overlay: 900;
+  --z-modal: 1000;
+  --z-toast: 1100;
+}
+
+/* =============================================================================
+   Thème sombre
+   -----------------------------------------------------------------------------
+   Ce n'est pas le thème clair assombri : les rôles sont réattribués.
+
+   1. Le fond est un noir légèrement vert, pas un gris bleuté — sinon la marque
+      verte se détache comme une pièce rapportée.
+   2. La marque s'éclaircit : --brand-500 sur le fond sombre ne donne que
+      3,86:1, sous le seuil AA de 4,5:1. Le thème bascule sur #35b174, qui
+      remonte à 6,5:1.
+   3. Les surfaces s'éclaircissent avec l'élévation, au lieu de porter une ombre
+      — une ombre noire sur un fond noir ne se voit pas.
+   ============================================================================= */
+
+.dark-mode {
+  --canvas: #0b100e;
+  --surface: #131a16;
+  --surface-raised: #1b241f;
+  --surface-sunken: #0e1411;
+  --surface-hover: #1e2823;
+  --overlay: rgba(5, 8, 7, 0.72);
+
+  --surface-invert: #1b241f;
+  --text-on-invert: var(--neutral-100);
+
+  --border: #26322c;
+  --border-strong: #34443c;
+  --border-subtle: #1c2620;
+
+  --text-primary: #e6ece9;
+  --text-secondary: #9aa8a1;
+  --text-muted: #76847e;
+
+  /* La marque s'éclaircit pour rester lisible sur fond sombre. */
+  --primary: #35b174;
+  --primary-dark: #2b9962;
+  --primary-light: #5bc890;
+  --primary-bg: rgba(53, 177, 116, 0.14);
+  --sidebar-bg: #0d1310;
+
+  /* Sémantique éclaircie de la même façon. */
+  --success: #4ecb87;
+  --success-bg: rgba(78, 203, 135, 0.14);
+  --success-border: rgba(78, 203, 135, 0.35);
+  --warning: #e8a556;
+  --warning-bg: rgba(232, 165, 86, 0.14);
+  --warning-border: rgba(232, 165, 86, 0.35);
+  --danger: #ef7a7a;
+  --danger-bg: rgba(239, 122, 122, 0.14);
+  --danger-border: rgba(239, 122, 122, 0.35);
+  --info: #6bb2dd;
+  --info-bg: rgba(107, 178, 221, 0.14);
+  --info-border: rgba(107, 178, 221, 0.35);
+
+  /* Ombres presque inopérantes sur fond noir : on les garde discrètes et on
+     s'appuie sur l'éclaircissement des surfaces pour marquer l'élévation. */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --shadow-xl: 0 18px 46px rgba(0, 0, 0, 0.7);
+  --shadow-brand: 0 8px 24px rgba(53, 177, 116, 0.3);
+
+  --focus-ring: 0 0 0 3px rgba(91, 200, 144, 0.5);
+  --focus-ring-danger: 0 0 0 3px rgba(239, 122, 122, 0.45);
+}
