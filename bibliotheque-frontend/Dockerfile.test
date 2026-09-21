@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# Bibliothèque — image de TEST du frontend Angular 14 (Karma + Jasmine)
+#
+# L'image de production (Dockerfile) est un simple serveur nginx sans Node ni
+# navigateur. Pour exécuter les tests (Karma), il faut Node ET un navigateur
+# Chrome. Cette image dédiée fournit les deux :
+#   - node:16  : la version de Node officiellement supportée par Angular 14 ;
+#   - chromium : le navigateur utilisé par Karma en mode headless.
+#
+# Dépendances npm installées à la construction (mises en cache dans l'image),
+# donc l'exécution des tests avec `docker compose run` est réutilisable.
+# ---------------------------------------------------------------------------
+
+FROM node:16-bookworm
+
+# --- Chromium headless (utilisé par karma-chrome-launcher) -----------------
+# On installe chromium et on expose un wrapper qui le lance en root avec les
+# options indispensables en conteneur : --no-sandbox (pas d'utilisateur non
+# root) et --disable-dev-shm-usage (mémoire /dev/shm limitée par défaut).
+# Base : node:16-bookworm (Debian 12). L'ancien `node:16` reposait sur Debian 10
+# (buster), en fin de vie : ses dépôts apt renvoient 404, ce qui cassait
+# `apt-get install chromium`.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && printf '%s\n' '#!/bin/sh' 'exec /usr/bin/chromium --no-sandbox --disable-dev-shm-usage "$@"' \
+        > /usr/local/bin/chrome-biblio \
+    && chmod +x /usr/local/bin/chrome-biblio
+
+# karma-chrome-launcher utilise CHROME_BIN pour lancer le navigateur.
+ENV CHROME_BIN=/usr/local/bin/chrome-biblio
+
+# --- Application ------------------------------------------------------------
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+
+# ng test en UNE passe, sans surveillance (--watch=false), en Chromium
+# headless. `npm test -- <args>` transmet les arguments à `ng test`.
+ENTRYPOINT ["npm", "test", "--", "--watch=false", "--browsers=ChromeHeadless"]

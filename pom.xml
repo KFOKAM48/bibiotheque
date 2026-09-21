@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM AGRÉGATEUR de la racine du projet.
+  Il permet de lancer `mvn test` directement depuis la racine du dépôt,
+  sans avoir a faire : cd bibliotheque-backend && mvn test.
+
+  Ce n'est PAS un parent : chaque module garde son propre parent
+  (le backend utilise spring-boot-starter-parent). Ici on ne fait que lister
+  les modules a construire, et le packaging "pom" rend ce module racine
+  sans sources ni tests (les phases de test y sont donc un no-op).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.ibizabroker</groupId>
+    <artifactId>bibliotheque-root</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>bibliotheque (root)</name>
+    <description>Agrégateur Maven de la bibliothèque : mvn test à la racine.</description>
+
+    <modules>
+        <module>bibliotheque-backend</module>
+    </modules>
+</project>

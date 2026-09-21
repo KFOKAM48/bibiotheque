@@ -17,6 +17,9 @@ RUN npm run build -- --configuration production
 
 # ---- Étape 2 : serveur statique ------------------------------------------
 FROM nginx:1.25-alpine
+# Config nginx personnalisée : fallback SPA (évite le 404 au rafraîchissement
+# d'une route comme /books) et cache des assets versionnés.
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/bibliotheque-frontend /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
