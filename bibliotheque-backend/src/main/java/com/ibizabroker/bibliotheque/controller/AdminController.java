@@ -53,7 +53,7 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    @PreAuthorize("hasRole('Admin')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     public List<Users> getAllUsers() {
         return usersRepository.findAll();
     }

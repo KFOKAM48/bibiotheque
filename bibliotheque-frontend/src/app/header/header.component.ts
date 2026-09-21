@@ -27,7 +27,13 @@ export class HeaderComponent implements OnInit, OnDestroy {
     private sidebarService: SidebarService,
   ) { }
 
-  name = this.userAuthService.getName();
+  // Getter (et non champ simple) : le nom est relu à chaque cycle de détection
+  // de changement, donc il suit bien la personne connectée (et se vide au logout).
+  // Avant, `name = userAuthService.getName()` n'était lu qu'une fois à la création
+  // du composant (toujours présent), d'où un profil figé sur le 1er nom lu.
+  get name(): string {
+    return this.userAuthService.getName() || '';
+  }
 
   ngOnInit(): void {
     this.sub = this.sidebarService.isCollapsed$.subscribe(

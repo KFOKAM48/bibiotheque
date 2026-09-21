@@ -61,6 +61,8 @@
 			<artifactId>jjwt</artifactId>
 			<version>0.9.1</version>
 		</dependency>
+		<!-- Les tests d'intégration utilisent PostgreSQL lancé par Docker
+		     (docker-compose.test.yml), via le driver org.postgresql déclaré plus haut. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
@@ -69,6 +71,14 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Base de test en mémoire : permet de lancer `mvn test` directement,
+		     sans avoir à démarrer Docker ou un PostgreSQL local.
+		     H2 est utilisé en MODE=PostgreSQL (voir application-test.properties). -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

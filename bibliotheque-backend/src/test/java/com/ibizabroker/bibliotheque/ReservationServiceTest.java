@@ -65,7 +65,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    void rg03_devrait_refuser_la_4eme_reservation_active() {
+    void rg03_adherent_avec_trois_reservations_actives_recoit_un_refus() {
         // Arrange : l'adhérent a déjà 3 réservations actives
         Integer adherentId = 1;
         Integer livreId = 10;
@@ -98,7 +98,7 @@ class ReservationServiceTest {
     }
 
     @Test
-    void rg03_autoriser_la_3eme_reservation_active() {
+    void rg03_adherent_avec_deux_reservations_actives_peut_creer_une_troisieme() {
         // Arrange : l'adhérent a 2 réservations actives (doit être autorisé)
         Integer adherentId = 1;
         Integer livreId = 10;

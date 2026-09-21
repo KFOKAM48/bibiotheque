@@ -32,7 +32,10 @@ export class UsersService {
     if (userRoles && userRoles.length) {
       for (let i = 0; i < userRoles.length; i++) {
         for (let j = 0; j < allowedRoles.length; j++) {
-          if (userRoles[i].roleName === allowedRoles[j]) {
+          // Comparaison insensible à la casse : la base stocke "ADHERENT"
+          // alors que les routes du frontend utilisent "Adherent", etc.
+          if (userRoles[i].roleName &&
+              userRoles[i].roleName.toLowerCase() === String(allowedRoles[j]).toLowerCase()) {
             return true;
           }
         }

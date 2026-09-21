@@ -35,14 +35,19 @@ export class LoginComponent implements OnInit {
 
         // Un compte sans rôle ferait planter role[0] et gèlerait la page de
         // login : on accède au rôle de façon défensive.
+        // La casse des rôles peut varier entre la base et le frontend
+        // (ex. "ADHERENT" en base vs "Adherent" attendu), on compare en minuscules.
         const roles = response.user.role;
         const role = roles && roles[0] ? roles[0].roleName : null;
-        if(role === 'Admin') {
+        const roleLower = role ? role.toLowerCase() : '';
+        if (roleLower === 'admin') {
           this.router.navigate(['/books']);
-        } else if (role === 'User' || role === 'Adherent') {
+        } else if (roleLower === 'user' || roleLower === 'adherent') {
           this.router.navigate(['/borrow-book']);
+        } else if (roleLower === 'bibliothecaire') {
+          this.router.navigate(['/reservations']);
         } else {
-          console.error('Compte sans rôle valide :', response.user);
+          console.error('Compte sans rôle valide :', response.user, role);
         }
       },
       (error: any)=>{
