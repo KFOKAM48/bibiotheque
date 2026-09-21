@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# Compose pour les TESTS uniquement (backend + frontend).
+#
+# À lancer via le script à la racine :  ./test.sh
+# (équivaut à : docker compose -f docker-compose.test.yml run --rm ...)
+#
+# Contrairement à docker-compose.yml (qui DÉMARRE l'application), ce fichier
+# exécute les suites de tests dans des conteneurs jetables puis s'arrête.
+# Depuis la migration H2, les tests backend tournent en base en mémoire et ne
+# nécessitent plus de conteneur PostgreSQL de test.
+# ---------------------------------------------------------------------------
+
+services:
+
+  # Tests backend (JUnit 5 + Mockito) -> ./mvnw test sur une base H2 en mémoire
+  # (MODE=PostgreSQL, cf. application-test.properties). On réutilise l'image
+  # Maven/JDK 17 et on monte le code source de l'hôte. Le volume maven-cache
+  # garde ~/.m2 entre 2 runs. Aucun conteneur de base de données requis.
+  backend-test:
+    image: maven:3.8.6-eclipse-temurin-17
+    working_dir: /app
+    command: ["mvn", "-q", "test"]
+    volumes:
+      - ./bibliotheque-backend:/app
+      - maven-cache:/root/.m2
+
+  # Tests frontend (Angular 14 + Karma + Jasmine, Chromium headless).
+  # L'image est construite à partir de Dockerfile.test (Node 16 + Chromium,
+  # dépendances npm mises en cache à la construction).
+  frontend-test:
+    build:
+      context: ./bibliotheque-frontend
+      dockerfile: Dockerfile.test
+
+volumes:
+  maven-cache:

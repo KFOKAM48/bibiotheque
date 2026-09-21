@@ -1,22 +1,52 @@
-<h2>Borrow history of {{ user.name }}</h2>
-<table class="table table-info table-striped">
-    <thead>
+<div class="page-container">
+  <div class="page-header">
+    <h2 class="page-title">
+      <ri-icon name="FiClock"></ri-icon> {{ translate.t('history.title') }}
+    </h2>
+    <p class="page-subtitle">{{ user.name }}</p>
+  </div>
+
+  <!-- Erreur de chargement (ex. serveur injoignable) -->
+  <div *ngIf="loadError" class="alert-modern alert-modern-danger mb-4">
+    <ri-icon name="FiAlertTriangle"></ri-icon>
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <div>{{ loadError }}</div>
+      <button class="btn btn-outline-modern btn-sm" (click)="loadDetails()">
+        <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('errors.retry') }}
+      </button>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
         <tr>
-            <th> Book ID </th>
-            <th> Issue Date </th>
-            <th> Return Date </th>
+          <th>{{ translate.t('return.bookId') }}</th>
+          <th>{{ translate.t('history.issueDate') }}</th>
+          <th>{{ translate.t('history.returnDate') }}</th>
+          <th>{{ translate.t('history.status') }}</th>
         </tr>
-    </thead>
-    <tbody>
+      </thead>
+      <tbody>
         <tr *ngFor="let borrower of borrow">
-            <td> {{ borrower.bookId }} </td>
-            <td> {{ borrower.issueDate }} </td>
-            <div *ngIf="borrower.returnDate != null">
-                <td> {{ borrower.returnDate }} </td>
-            </div>
-            <div *ngIf="borrower.returnDate === null">
-                <td> Book not returned yet </td>
-            </div>
+          <td>
+            <strong>{{ borrower.bookId }}</strong>
+          </td>
+          <td>{{ borrower.issueDate }}</td>
+          <td>
+            <span *ngIf="borrower.returnDate != null">{{ borrower.returnDate }}</span>
+            <span *ngIf="borrower.returnDate === null" class="text-muted">—</span>
+          </td>
+          <td>
+            <span *ngIf="borrower.returnDate != null" class="badge-modern badge-available">
+              <ri-icon name="FiCheckCircle"></ri-icon> {{ translate.t('history.returned') }}
+            </span>
+            <span *ngIf="borrower.returnDate === null" class="badge-modern badge-pending">
+              <ri-icon name="FiClock"></ri-icon> {{ translate.t('history.inProgress') }}
+            </span>
+          </td>
         </tr>
-    </tbody>
-</table>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -24,6 +24,11 @@ import { AuthInterceptor } from './_auth/auth.interceptor';
 import { ForbiddenComponent } from './forbidden/forbidden.component';
 import { BorrowBookComponent } from './borrow-book/borrow-book.component';
 import { ReturnBookComponent } from './return-book/return-book.component';
+import { ReservationsComponent } from './reservations/reservations.component';
+import { ReservationListComponent } from './reservation-list/reservation-list.component';
+import { ReservationCreateComponent } from './reservation-create/reservation-create.component';
+import { ReservationService } from './_service/reservation.service';
+import { RiIconComponent } from './_icons/ri-icon.component';
 
 @NgModule({
   declarations: [
@@ -43,6 +48,10 @@ import { ReturnBookComponent } from './return-book/return-book.component';
     ForbiddenComponent,
     BorrowBookComponent,
     ReturnBookComponent,
+    ReservationsComponent,
+    ReservationListComponent,
+    ReservationCreateComponent,
+    RiIconComponent,
   ],
   imports: [
     BrowserModule,
@@ -59,7 +68,8 @@ import { ReturnBookComponent } from './return-book/return-book.component';
       multi: true
     },
     UsersService,
-    BooksService
+    BooksService,
+    ReservationService
    ],
   bootstrap: [AppComponent]
 })

@@ -1,3 +1,8 @@
-<div class="container">
-    <p class="forbidden text-center">You do not have access to this page.</p>
+<div class="error-page">
+  <ri-icon name="FiShield"></ri-icon>
+  <h2>{{ translate.t('forbidden.title') }}</h2>
+  <p>{{ translate.t('forbidden.desc') }}</p>
+  <a routerLink="/" class="btn btn-primary-modern">
+    <ri-icon name="FiHome"></ri-icon> {{ translate.t('forbidden.home') }}
+  </a>
 </div>

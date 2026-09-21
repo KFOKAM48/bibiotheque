@@ -6,6 +6,8 @@ import { Users } from '../_model/users';
 import { BooksService } from '../_service/books.service';
 import { BorrowService } from '../_service/borrow.service';
 import { UsersService } from '../_service/users.service';
+import { TranslationService } from '../_service/translation.service';
+import { ErrorMessageService } from '../_service/error-message.service';
 
 @Component({
   selector: 'app-book-details',
@@ -18,38 +20,48 @@ export class BookDetailsComponent implements OnInit {
   book: Books;
   borrow: Borrow[];
   user: Users;
+  loadError: string | null = null;
 
   constructor(private route: ActivatedRoute,
     private bookService: BooksService,
     private borrowService: BorrowService,
-    public userService: UsersService
+    private errorMessages: ErrorMessageService,
+    public userService: UsersService,
+    public translate: TranslationService
   ) { }
 
   ngOnInit(): void {
     this.id = this.route.snapshot.params['bookId'];
-    // console.log(this.id);
-    this.book = new Books();
-    this.bookService.getBookById(this.id).subscribe( data => {
-      this.book = data;
-      console.log(data);
-    })
-
-    this.getBorrowHistory(this.id);
-    
+    this.loadDetails();
   }
 
-  private getBorrowHistory(bookId: number) {
-    this.borrowService.getBookBorrowHistory(bookId).subscribe(data => {
-      this.borrow = data;
-      console.log(data);
+  loadDetails(): void {
+    this.loadError = null;
+    this.book = new Books();
+    this.bookService.getBookById(this.id).subscribe({
+      next: (data) => {
+        this.book = data;
+      },
+      error: (err) => {
+        this.loadError = this.errorMessages.fromHttp(err, this.translate.t('errors.loadBook'));
+      }
+    });
+
+    this.borrowService.getBookBorrowHistory(this.id).subscribe({
+      next: (data) => {
+        this.borrow = data;
+      },
+      error: (err) => {
+        this.loadError = this.errorMessages.fromHttp(err, this.translate.t('errors.loadHistory'));
+      }
     });
   }
 
-  public getUserData(userId: number):string {
+  public getUserData(userId: number): string {
     this.user = new Users();
-    this.userService.getUserById(userId).subscribe( data => {
+    this.userService.getUserById(userId).subscribe(data => {
       this.user = data;
-    })
+    });
     return this.user.name;
   }
 }

@@ -6,6 +6,8 @@ import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
+import com.ibizabroker.bibliotheque.exceptions.ConflictException;
+import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
@@ -30,11 +32,13 @@ public class BorrowController {
 
     @PostMapping
     public String borrowBook(@RequestBody Borrow borrow) {
-        Users user = usersRepository.findById(borrow.getUserId()).get();
-        Books book = booksRepository.findById(borrow.getBookId()).get();
+        Users user = usersRepository.findById(borrow.getUserId())
+                .orElseThrow(() -> new NotFoundException("Adhérent introuvable."));
+        Books book = booksRepository.findById(borrow.getBookId())
+                .orElseThrow(() -> new NotFoundException("Livre introuvable."));
 
         if (book.getNoOfCopies() < 1) {
-            return "The book \"" + book.getBookName() + "\" is out of stock!";
+            throw new ConflictException("Ce livre n'est plus disponible (aucun exemplaire en stock).");
         }
 
         book.borrowBook();
@@ -49,7 +53,7 @@ public class BorrowController {
         borrow.setIssueDate(currentDate);
         borrow.setDueDate(overdueDate);
         borrowRepository.save(borrow);
-        return user.getName() + " has borrowed one copy of \"" + book.getBookName() + "\"!";
+        return user.getName() + " a emprunté un exemplaire de \"" + book.getBookName() + "\" !";
     }
 
     @GetMapping
@@ -59,8 +63,10 @@ public class BorrowController {
 
     @PutMapping
     public Borrow returnBook(@RequestBody Borrow borrow) {
-        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
-        Books book = booksRepository.findById(borrowBook.getBookId()).get();
+        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId())
+                .orElseThrow(() -> new NotFoundException("Emprunt introuvable."));
+        Books book = booksRepository.findById(borrowBook.getBookId())
+                .orElseThrow(() -> new NotFoundException("Livre introuvable."));
 
         book.returnBook();
         booksRepository.save(book);

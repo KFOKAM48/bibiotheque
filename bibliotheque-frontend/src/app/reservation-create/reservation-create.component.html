@@ -1,0 +1,39 @@
+<div class="form-card mb-4">
+  <div class="form-card-header">
+    <ri-icon name="FiPlusCircle"></ri-icon>
+    <h3>{{ translate.t('reservations.create.title') }}</h3>
+  </div>
+  <div class="form-card-body">
+    <!-- Affichage des erreurs métier -->
+    <div *ngIf="error" class="alert-modern alert-modern-danger mb-4">
+      <ri-icon name="FiAlertTriangle"></ri-icon>
+      {{ error }}
+    </div>
+
+    <form (ngSubmit)="onSubmit()" class="form-modern">
+      <div class="form-group-modern">
+        <label class="form-label">{{ translate.t('reservations.book') }}</label>
+        <select [(ngModel)]="livreId" name="livreId" class="form-control-modern">
+          <option [ngValue]="null" disabled>{{ translate.t('reservations.book.placeholder') }}</option>
+          <option *ngFor="let book of books" [ngValue]="book.bookId">
+            {{ book.bookName }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group-modern">
+        <label class="form-label">{{ translate.t('reservations.member') }}</label>
+        <select [(ngModel)]="adherentId" name="adherentId" class="form-control-modern">
+          <option [ngValue]="null" disabled>{{ translate.t('reservations.member.placeholder') }}</option>
+          <option *ngFor="let user of users" [ngValue]="user.userId">
+            {{ user.name }}
+          </option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary-modern" [disabled]="!canSubmit">
+        <ri-icon name="FiCheck"></ri-icon> {{ translate.t('reservations.create.btn') }}
+      </button>
+    </form>
+  </div>
+</div>

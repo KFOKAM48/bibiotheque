@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------------
+# .dockerignore — frontend
+#
+# Le "COPY . ." du Dockerfile enverrait sinon node_modules (~480 Mo) et le cache
+# Angular (~800 Mo) dans le contexte de build, rendant les builds très lents.
+# Ces dossiers sont régénérés/montés à l'intérieur de l'image, pas besoin
+# de les copier depuis l'hôte.
+# ---------------------------------------------------------------------------
+
+node_modules
+.angular
+dist
+target
+.git
+.gitignore
+*.log
+.env
+.env.*
+Dockerfile
+Dockerfile.test
+.dockerignore

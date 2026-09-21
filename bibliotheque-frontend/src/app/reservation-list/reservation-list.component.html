@@ -1,0 +1,94 @@
+<!-- État de chargement -->
+<div *ngIf="loading" class="loading-container">
+  <div class="spinner-modern"></div>
+  <p class="loading-text">{{ translate.t('reservations.loading') }}</p>
+</div>
+
+<!-- État d'erreur -->
+<div *ngIf="!loading && error" class="alert-modern alert-modern-danger mt-4">
+  <ri-icon name="FiAlertTriangle"></ri-icon>
+  <div class="d-flex align-items-center justify-content-between w-100">
+    <div>
+      <strong>{{ translate.t('reservations.error') }}</strong> {{ error }}
+    </div>
+    <button class="btn btn-outline-modern btn-sm" (click)="retry.emit()">
+      <ri-icon name="FiRefreshCw"></ri-icon> {{ translate.t('reservations.retry') }}
+    </button>
+  </div>
+</div>
+
+<!-- État liste vide -->
+<div *ngIf="!loading && !error && reservations.length === 0" class="empty-state">
+  <ri-icon name="FiX"></ri-icon>
+  <p>{{ translate.t('reservations.empty') }}</p>
+</div>
+
+<!-- État données -->
+<div *ngIf="!loading && !error && reservations.length > 0" class="mt-4">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <label class="form-label mb-0 fw-semibold" style="white-space: nowrap;">
+      <ri-icon name="FiFilter"></ri-icon> {{ translate.t('reservations.filter') }}
+    </label>
+    <select [(ngModel)]="filterStatut" name="filterStatut" class="form-control-modern" style="width: auto;">
+      <option value="">{{ translate.t('reservations.filter.all') }}</option>
+      <option value="EN_ATTENTE">{{ translate.t('reservations.status.enAttente') }}</option>
+      <option value="DISPONIBLE">{{ translate.t('reservations.status.disponible') }}</option>
+      <option value="ANNULEE">{{ translate.t('reservations.status.annulee') }}</option>
+      <option value="EXPIREE">{{ translate.t('reservations.status.expiree') }}</option>
+      <option value="HONOREE">{{ translate.t('reservations.status.honoree') }}</option>
+    </select>
+  </div>
+
+  <div class="table-wrapper">
+    <table class="table-modern">
+      <thead>
+        <tr>
+          <th>{{ translate.t('reservations.bookCol') }}</th>
+          <th>{{ translate.t('reservations.memberCol') }}</th>
+          <th>{{ translate.t('reservations.status') }}</th>
+          <th>{{ translate.t('reservations.dateRes') }}</th>
+          <th>{{ translate.t('reservations.dateExp') }}</th>
+          <th>{{ translate.t('reservations.actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of filteredReservations">
+          <td>
+            <strong>{{ r.livreNom }}</strong>
+          </td>
+          <td>{{ r.adherentNom }}</td>
+          <td>
+            <span class="badge-modern"
+                  [ngClass]="{
+                    'badge-pending': r.statut === 'EN_ATTENTE',
+                    'badge-available': r.statut === 'DISPONIBLE',
+                    'badge-cancelled': r.statut === 'ANNULEE',
+                    'badge-expired': r.statut === 'EXPIREE',
+                    'badge-honored': r.statut === 'HONOREE'
+                  }">
+              {{ r.statut === 'EN_ATTENTE' ? translate.t('reservations.status.enAttente') :
+                 r.statut === 'DISPONIBLE' ? translate.t('reservations.status.disponible') :
+                 r.statut === 'ANNULEE' ? translate.t('reservations.status.annulee') :
+                 r.statut === 'EXPIREE' ? translate.t('reservations.status.expiree') :
+                 r.statut === 'HONOREE' ? translate.t('reservations.status.honoree') : r.statut }}
+            </span>
+          </td>
+          <td>{{ r.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ r.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <button *ngIf="canCancel(r.statut)"
+                    class="btn btn-danger-modern"
+                    (click)="onConfirmCancel(r.reservationId)">
+              <ri-icon name="FiXCircle"></ri-icon> {{ translate.t('reservations.cancel') }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p *ngIf="filteredReservations.length === 0 && filterStatut" class="empty-state" style="padding: 32px;">
+    <ri-icon name="FiSearch" style="font-size: 1.5rem;"></ri-icon>
+    {{ translate.t('reservations.noMatch') }} « {{ filterStatut }} ».
+  </p>
+</div>

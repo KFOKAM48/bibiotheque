@@ -1,49 +1,99 @@
-<header>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-      <a class="navbar-brand" style="color: rgb(241, 223, 223);" href="#">Library Management System</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+<div class="layout">
+  <!-- ===== TOP BAR ===== -->
+  <header class="topbar">
+    <a routerLink="/" class="topbar-brand">
+      <ri-icon name="FiBookOpen" size="22px"></ri-icon>
+      <span class="brand-text">Bibliothèque</span>
+    </a>
 
-          <li class="nav-item">
-            <a routerLink="/books" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Book List</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/create-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Add Book</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/users" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">User List</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/register-user" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['Admin'])">Register User</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/borrow-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Borrow Books</a>
-          </li>
-
-          <li class="nav-item">
-            <a routerLink="/return-book" routerLinkActive="active" class="nav-link" *ngIf="userService.roleMatch(['User'])">Return Books</a>
-          </li>
-
-          <li class="nav-item right-text" *ngIf="isLoggedIn()">
-            <div class="nav-link disabled text-right">
-              <strong>
-                Hey {{name}}
-              </strong>
-            </div>
-          </li>
-
-        </ul>
-        <button *ngIf="!isLoggedIn()" type="button" class="btn btn-success" routerLink="/login">Login</button>
-        <button *ngIf="isLoggedIn()" type="button" class="btn btn-danger" (click)="logout()">Logout</button>
+    <div class="topbar-actions">
+      <div class="user-greeting" *ngIf="isLoggedIn()">
+        <ri-icon name="FiUser" size="16px"></ri-icon>
+        <span>{{ name }}</span>
       </div>
+
+      <button class="btn-icon-toggle" (click)="toggleTheme()" [title]="themeService.isDarkMode() ? 'Mode clair' : 'Mode sombre'">
+        <ri-icon [name]="themeService.isDarkMode() ? 'FiSun' : 'FiMoon'" size="18px"></ri-icon>
+      </button>
+
+      <button class="btn-icon-toggle" (click)="toggleLang()" [title]="translate.isFrench() ? 'Switch to English' : 'Passer en français'">
+        <span class="lang-label">{{ translate.isFrench() ? 'EN' : 'FR' }}</span>
+      </button>
+
+      <button *ngIf="!isLoggedIn()" class="btn-login" routerLink="/login">
+        <ri-icon name="FiLogIn" size="16px"></ri-icon>
+        <span class="btn-login-label">{{ translate.t('nav.login') }}</span>
+      </button>
+
+      <!-- Mobile hamburger -->
+      <button class="mobile-menu-btn" (click)="toggleMobileMenu()">
+        <ri-icon name="FiMenu" size="20px"></ri-icon>
+      </button>
     </div>
-  </nav>
-</header>
+  </header>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed" [class.mobile-open]="mobileMenuOpen">
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+      <ul class="nav-list">
+        <!-- Admin Navigation -->
+        <li class="nav-item" *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/books" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiBook" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.books') }}</span>
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/create-book" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiPlusCircle" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.add') }}</span>
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/users" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiUsers" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.users') }}</span>
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/register-user" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiUserPlus" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.register') }}</span>
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="userService.roleMatch(['Admin'])">
+          <a routerLink="/reservations" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiCalendar" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.reservations') }}</span>
+          </a>
+        </li>
+
+        <!-- User Navigation -->
+        <li class="nav-item" *ngIf="userService.roleMatch(['User','Adherent'])">
+          <a routerLink="/borrow-book" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiBookmarkPlus" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.borrow') }}</span>
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="userService.roleMatch(['User','Adherent'])">
+          <a routerLink="/return-book" routerLinkActive="active-link" class="sidebar-link" (click)="closeMobileMenu()">
+            <ri-icon name="FiBookmarkCheck" size="20px"></ri-icon>
+            <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.return') }}</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Logout at bottom -->
+    <div class="sidebar-footer">
+      <button class="sidebar-link logout-link" *ngIf="isLoggedIn()" (click)="logout(); closeMobileMenu()">
+        <ri-icon name="FiLogOut" size="20px"></ri-icon>
+        <span class="link-text" *ngIf="!sidebarCollapsed">{{ translate.t('nav.logout') }}</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Mobile overlay -->
+  <div class="sidebar-overlay" *ngIf="mobileMenuOpen" (click)="closeMobileMenu()"></div>
+</div>

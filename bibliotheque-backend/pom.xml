@@ -15,6 +15,9 @@
 	<description>Library Management System</description>
 	<properties>
 		<java.version>1.8</java.version>
+		<!-- Lombok 1.18.16 (défaut du parent Boot 2.4.5) ne compile pas sur JDK 17+ :
+		     on le monte à 1.18.30, compatible JDK 17/21 (stratégie "moderniser"). -->
+		<lombok.version>1.18.30</lombok.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -37,9 +40,16 @@
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>mysql</groupId>
-			<artifactId>mysql-connector-java</artifactId>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>42.7.11</version>
 			<scope>runtime</scope>
+		</dependency>
+		<!-- Documentation de l'API : http://localhost:8080/swagger-ui.html -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-ui</artifactId>
+			<version>1.5.13</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
@@ -51,6 +61,8 @@
 			<artifactId>jjwt</artifactId>
 			<version>0.9.1</version>
 		</dependency>
+		<!-- Les tests d'intégration utilisent PostgreSQL lancé par Docker
+		     (docker-compose.test.yml), via le driver org.postgresql déclaré plus haut. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
@@ -59,6 +71,14 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Base de test en mémoire : permet de lancer `mvn test` directement,
+		     sans avoir à démarrer Docker ou un PostgreSQL local.
+		     H2 est utilisé en MODE=PostgreSQL (voir application-test.properties). -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

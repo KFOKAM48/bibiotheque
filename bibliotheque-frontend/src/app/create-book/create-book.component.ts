@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Books } from '../_model/books';
 import { BooksService } from '../_service/books.service';
+import { TranslationService } from '../_service/translation.service';
+import { ErrorMessageService } from '../_service/error-message.service';
 
 @Component({
   selector: 'app-create-book',
@@ -11,18 +13,26 @@ import { BooksService } from '../_service/books.service';
 export class CreateBookComponent implements OnInit {
 
   book: Books = new Books();
+  errorMessage: string | null = null;
+
   constructor(private booksService: BooksService,
-    private router: Router) { }
+    private router: Router,
+    private errorMessages: ErrorMessageService,
+    public translate: TranslationService) { }
 
   ngOnInit(): void {
   }
 
   saveBook() {
-    this.booksService.createBook(this.book).subscribe(data => {
-      console.log(data);
-      this.goToBooksList();
-    },
-    error => console.log(error));
+    this.errorMessage = null;
+    this.booksService.createBook(this.book).subscribe({
+      next: () => {
+        this.goToBooksList();
+      },
+      error: (err) => {
+        this.errorMessage = this.errorMessages.fromHttp(err, this.translate.t('errors.createBook'));
+      }
+    });
   }
 
   goToBooksList() {
@@ -30,7 +40,6 @@ export class CreateBookComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.book);
     this.saveBook();
   }
 
