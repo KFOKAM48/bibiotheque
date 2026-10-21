@@ -31,6 +31,9 @@ export class AuthGuard implements CanActivate {
           return false;
         }
       }
+
+      // Route protegee mais sans restriction de role : il suffit d'etre connecte.
+      return true;
     }
 
     this.router.navigate(['/login']);
