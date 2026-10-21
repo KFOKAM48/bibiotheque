@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { UserAuthService } from '../_service/user-auth.service';
+import { TranslationService } from '../_service/translation.service';
 
 @Component({
   selector: 'app-home',
@@ -7,9 +9,13 @@ import { Component, OnInit } from '@angular/core';
 })
 export class HomeComponent implements OnInit {
 
-  constructor() { }
+  constructor(private userAuthService: UserAuthService, public t: TranslationService) { }
 
   ngOnInit(): void {
+  }
+
+  isLoggedIn(): boolean {
+    return !!this.userAuthService.isLoggedIn();
   }
 
 }

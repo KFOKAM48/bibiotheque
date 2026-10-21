@@ -1,25 +1,77 @@
-<h2>List of available books in the library</h2>
-<table class="table table-success table-striped">
+<div class="page-header">
+  <div class="page-header-icon" style="background: linear-gradient(135deg, #5b4cd4, #7c4dff);">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
+      <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492z"/>
+    </svg>
+  </div>
+  <div>
+    <h2>{{ t.t('borrow.title') }}</h2>
+    <p>{{ t.t('borrow.subtitle') }}</p>
+  </div>
+</div>
+
+<!-- Messages -->
+<div *ngIf="errorMessage" class="form-message form-error" style="max-width: 600px;">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+    <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/>
+  </svg>
+  {{ errorMessage }}
+</div>
+<div *ngIf="successMessage" class="form-message form-success" style="max-width: 600px;">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+    <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"/>
+  </svg>
+  {{ successMessage }}
+</div>
+
+<!-- Loading -->
+<div *ngIf="loading" class="loading-state">
+  <div class="spinner"></div>
+  <p>{{ t.t('loading.text') }}</p>
+</div>
+
+<!-- Empty state -->
+<div *ngIf="!loading && books.length === 0" class="empty-state">
+  <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" viewBox="0 0 16 16" style="opacity: 0.3;">
+    <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492z"/>
+  </svg>
+  <h3>{{ t.t('borrow.empty.title') }}</h3>
+  <p>{{ t.t('borrow.empty.text') }}</p>
+</div>
+
+<!-- Table -->
+<div *ngIf="!loading && books.length > 0" class="table-responsive">
+  <table class="data-table">
     <thead>
-        <tr>
-            <th> Book ID </th>
-            <th> Name </th>
-            <th> Author </th>
-            <th> Genre </th>
-            <th> Number of copies available </th>
-            <th> Actions </th>
-        </tr>
+      <tr>
+        <th>{{ t.t('borrow.table.title') }}</th>
+        <th>{{ t.t('borrow.table.author') }}</th>
+        <th>{{ t.t('borrow.table.genre') }}</th>
+        <th>{{ t.t('borrow.table.copies') }}</th>
+        <th>{{ t.t('borrow.table.action') }}</th>
+      </tr>
     </thead>
     <tbody>
-        <tr *ngFor="let book of books">
-            <td> {{ book.bookId }} </td>
-            <td> {{ book.bookName }} </td>
-            <td> {{ book.bookAuthor }} </td>
-            <td> {{ book.bookGenre }} </td>
-            <td> {{ book.noOfCopies }} </td>
-            <td>
-                <button (click) = "borrowBook(book.bookId)" class="btn btn-success"> Borrow </button>
-            </td>
-        </tr>
+      <tr *ngFor="let book of books">
+        <td><strong>{{ book.bookName }}</strong></td>
+        <td>{{ book.bookAuthor }}</td>
+        <td>
+          <span class="status-badge status-disponible">{{ book.bookGenre }}</span>
+        </td>
+        <td>
+          <span [class]="book.noOfCopies > 0 ? 'status-badge status-disponible' : 'status-badge status-expiree'">
+            {{ book.noOfCopies }}
+          </span>
+        </td>
+        <td>
+          <button (click)="borrowBook(book.bookId)" class="btn-action btn-action-success"
+                  [disabled]="book.noOfCopies < 1 || borrowingBookId === book.bookId">
+            <span *ngIf="borrowingBookId === book.bookId" class="spinner-sm"></span>
+            {{ borrowingBookId === book.bookId ? t.t('borrow.action.loading') : t.t('borrow.action') }}
+          </button>
+        </td>
+      </tr>
     </tbody>
-</table>
+  </table>
+</div>

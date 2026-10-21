@@ -1,0 +1,287 @@
+/* ============================================
+   LOADING PAGE
+   ============================================ */
+
+.loading-page {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeOut 0.4s ease 0.8s forwards;
+}
+
+@keyframes fadeOut {
+  to { opacity: 0; pointer-events: none; }
+}
+
+.loading-content {
+  text-align: center;
+}
+
+.loading-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.loading-icon {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, #4f6df5, #7c4dff);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.loading-title {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.spinner-ring {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--accent-purple);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* ============================================
+   LAYOUT — Desktop (sidebar visible)
+   ============================================ */
+
+.app-layout {
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.app-main {
+  padding: 2rem 2.5rem;
+  height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--bg-primary);
+}
+
+/* When sidebar is present (desktop) */
+.has-sidebar .app-main {
+  margin-left: 260px;
+}
+
+/* When no sidebar (login page, not connected) */
+.main-full {
+  margin-left: 0;
+  max-width: 100%;
+  height: 100vh;
+  padding: 0;
+}
+
+/* ============================================
+   TOP NAVBAR
+   ============================================ */
+
+.top-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 48px;
+  padding: 0 1.5rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  margin-left: 260px;
+}
+
+.navbar-spacer {
+  flex: 1;
+}
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.navbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.navbar-btn:hover {
+  border-color: var(--accent-purple);
+  color: var(--accent-purple);
+  background: rgba(124, 77, 255, 0.06);
+}
+
+/* ============================================
+   MOBILE HEADER (hidden on desktop)
+   ============================================ */
+
+.mobile-header {
+  display: none;
+}
+
+/* ============================================
+   SIDEBAR OVERLAY (hidden on desktop)
+   ============================================ */
+
+.sidebar-overlay {
+  display: none;
+}
+
+/* ============================================
+   RESPONSIVE — Tablet (< 1024px)
+   Sidebar still visible, less padding
+   ============================================ */
+
+@media (max-width: 1024px) {
+  .app-main {
+    padding: 1.5rem;
+  }
+
+  /* Sidebar still visible, no margin needed — CSS handles it */
+  .has-sidebar .app-main {
+    margin-left: 260px;
+  }
+}
+
+/* ============================================
+   RESPONSIVE — Mobile (< 768px)
+   Sidebar hidden, hamburger toggle
+   ============================================ */
+
+@media (max-width: 768px) {
+  /* Show mobile header */
+  .mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    padding: 0 1rem;
+    height: 52px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .hamburger {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+
+  .hamburger:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .mobile-brand {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+  }
+
+  /* Sidebar overlay */
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 250;
+  }
+
+  /* Hide top navbar on mobile */
+  .top-navbar {
+    display: none;
+  }
+
+  .mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .mobile-actions .navbar-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Main content */
+  .app-main {
+    padding: 1rem;
+    height: calc(100vh - 52px);
+  }
+
+  .has-sidebar .app-main {
+    margin-left: 0;
+  }
+}
+
+/* ============================================
+   RESPONSIVE — Small mobile (< 480px)
+   ============================================ */
+
+@media (max-width: 480px) {
+  .app-main {
+    padding: 0.75rem;
+  }
+
+  .page-header {
+    flex-wrap: wrap;
+  }
+
+  .page-header-icon {
+    display: none;
+  }
+}
