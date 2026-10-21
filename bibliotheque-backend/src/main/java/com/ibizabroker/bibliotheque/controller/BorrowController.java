@@ -6,17 +6,21 @@ import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Books;
 import com.ibizabroker.bibliotheque.entity.Borrow;
 import com.ibizabroker.bibliotheque.entity.Users;
+import com.ibizabroker.bibliotheque.exceptions.ConflictException;
+import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Calendar;
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
 @RestController
 @RequestMapping("/borrow")
+@Tag(name = "Emprunts", description = "Gestion des emprunts de livres")
 public class BorrowController {
 
     @Autowired
@@ -29,53 +33,59 @@ public class BorrowController {
     private BooksRepository booksRepository;
 
     @PostMapping
-    public String borrowBook(@RequestBody Borrow borrow) {
-        Users user = usersRepository.findById(borrow.getUserId()).get();
-        Books book = booksRepository.findById(borrow.getBookId()).get();
+    @Operation(summary = "Emprunter un livre", description = "Enregistre l'emprunt d'un livre par un adhérent. Le livre doit être en stock.")
+    public Borrow borrowBook(@RequestBody Borrow borrow) {
+        // .get() sur un Optional vide levait NoSuchElementException, non gerée ->
+        // 500 muet. orElseThrow donne un vrai 404 via GlobalExceptionHandler.
+        usersRepository.findById(borrow.getUserId())
+                .orElseThrow(() -> new NotFoundException("Utilisateur non trouvé avec l'id: " + borrow.getUserId()));
+        Books book = booksRepository.findById(borrow.getBookId())
+                .orElseThrow(() -> new NotFoundException("Livre non trouvé avec l'id: " + borrow.getBookId()));
 
+        // Avant : renvoyait un texte brut en 200, indiscernable d'un succès pour
+        // le frontend (et cassait le parsing JSON d'Angular dans les deux cas).
         if (book.getNoOfCopies() < 1) {
-            return "The book \"" + book.getBookName() + "\" is out of stock!";
+            throw new ConflictException("Le livre \"" + book.getBookName() + "\" est en rupture de stock");
         }
 
         book.borrowBook();
         booksRepository.save(book);
 
-        Date currentDate = new Date();
-        Date overdueDate = new Date();
-        Calendar c = Calendar.getInstance();
-        c.setTime(overdueDate);
-        c.add(Calendar.DATE, 7);
-        overdueDate = c.getTime();
+        LocalDateTime currentDate = LocalDateTime.now();
         borrow.setIssueDate(currentDate);
-        borrow.setDueDate(overdueDate);
-        borrowRepository.save(borrow);
-        return user.getName() + " has borrowed one copy of \"" + book.getBookName() + "\"!";
+        borrow.setDueDate(currentDate.plusDays(7));
+        return borrowRepository.save(borrow);
     }
 
     @GetMapping
+    @Operation(summary = "Lister tous les emprunts", description = "Retourne la liste de tous les emprunts enregistrés.")
     public List<Borrow> getAllBorrow() {
         return borrowRepository.findAll();
     }
 
     @PutMapping
+    @Operation(summary = "Retourner un livre", description = "Enregistre le retour d'un livre emprunté. Incrémente le nombre d'exemplaires disponibles.")
     public Borrow returnBook(@RequestBody Borrow borrow) {
-        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId()).get();
-        Books book = booksRepository.findById(borrowBook.getBookId()).get();
+        Borrow borrowBook = borrowRepository.findById(borrow.getBorrowId())
+                .orElseThrow(() -> new NotFoundException("Emprunt non trouvé avec l'id: " + borrow.getBorrowId()));
+        Books book = booksRepository.findById(borrowBook.getBookId())
+                .orElseThrow(() -> new NotFoundException("Livre non trouvé avec l'id: " + borrowBook.getBookId()));
 
         book.returnBook();
         booksRepository.save(book);
 
-        Date currentDate = new Date();
-        borrowBook.setReturnDate(currentDate);
+        borrowBook.setReturnDate(LocalDateTime.now());
         return borrowRepository.save(borrowBook);
     }
 
     @GetMapping("user/{id}")
+    @Operation(summary = "Emprunts d'un utilisateur", description = "Retourne tous les emprunts d'un adhérent identifié par son ID.")
     public List<Borrow> booksBorrowedByUser(@PathVariable Integer id) {
         return borrowRepository.findByUserId(id);
     }
 
     @GetMapping("book/{id}")
+    @Operation(summary = "Historique d'emprunt d'un livre", description = "Retourne l'historique complet des emprunts d'un livre identifié par son ID.")
     public List<Borrow> bookBorrowHistory(@PathVariable Integer id) {
         return borrowRepository.findByBookId(id);
     }
