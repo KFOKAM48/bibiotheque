@@ -1,0 +1,132 @@
+<div class="container mt-4 mb-5">
+  <h2>Réservations</h2>
+
+  <!-- ================= FORMULAIRE DE CREATION ================= -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Nouvelle réservation</h5>
+
+      <form (ngSubmit)="creerReservation()" autocomplete="off">
+        <div class="row g-3 align-items-end">
+
+          <div class="col-md-4">
+            <label class="form-label" for="livreSelect">Livre</label>
+            <select
+              id="livreSelect"
+              class="form-select"
+              name="livreId"
+              [(ngModel)]="nouvelleReservation.livreId">
+              <option [ngValue]="null" disabled>-- Choisir un livre --</option>
+              <option *ngFor="let book of books" [ngValue]="book.bookId">
+                {{ book.bookName }} ({{ book.noOfCopies }} copie(s))
+              </option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label" for="adherentSelect">Adhérent</label>
+            <select
+              id="adherentSelect"
+              class="form-select"
+              name="adherentId"
+              [(ngModel)]="nouvelleReservation.adherentId">
+              <option [ngValue]="null" disabled>-- Choisir un adhérent --</option>
+              <option *ngFor="let user of users" [ngValue]="user.userId">
+                {{ user.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <button
+              type="submit"
+              class="btn btn-success"
+              [disabled]="!formulaireValide || creationEnCours">
+              <span *ngIf="creationEnCours" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+              Réserver
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <div class="alert alert-danger mt-3 mb-0" role="alert" *ngIf="creationErreur">
+        {{ creationErreur }}
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FILTRE PAR STATUT ================= -->
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <label class="form-label" for="statutFiltre">Filtrer par statut</label>
+      <select
+        id="statutFiltre"
+        class="form-select"
+        name="statutFiltre"
+        [(ngModel)]="statutFiltre"
+        (ngModelChange)="onFiltreChange()">
+        <option value="">Tous</option>
+        <option *ngFor="let s of statuts" [value]="s">{{ s }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="alert alert-danger" role="alert" *ngIf="annulationErreur">
+    {{ annulationErreur }}
+  </div>
+
+  <!-- ================= ETAT : CHARGEMENT ================= -->
+  <div class="text-center my-5" *ngIf="listState === 'chargement'">
+    <div class="spinner-border text-success" role="status">
+      <span class="visually-hidden">Chargement…</span>
+    </div>
+    <p class="mt-2 text-muted">Chargement des réservations…</p>
+  </div>
+
+  <!-- ================= ETAT : ERREUR ================= -->
+  <div class="alert alert-danger" role="alert" *ngIf="listState === 'erreur'">
+    <p class="mb-2">{{ listErrorMessage }}</p>
+    <button class="btn btn-outline-danger btn-sm" (click)="chargerReservations()">
+      Réessayer
+    </button>
+  </div>
+
+  <!-- ================= ETAT : LISTE VIDE ================= -->
+  <div class="alert alert-info" role="alert" *ngIf="listState === 'vide'">
+    Aucune réservation.
+  </div>
+
+  <!-- ================= ETAT : DONNEES ================= -->
+  <table class="table table-success table-striped" *ngIf="listState === 'donnees'">
+    <thead>
+      <tr>
+        <th>Livre</th>
+        <th>Adhérent</th>
+        <th>Statut</th>
+        <th>Date de réservation</th>
+        <th>Date d'expiration</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let reservation of reservations">
+        <td>{{ reservation.livreNom }}</td>
+        <td>{{ reservation.adherentNom }}</td>
+        <td>{{ reservation.statut }}</td>
+        <td>{{ reservation.dateReservation | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>{{ reservation.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+        <td>
+          <button
+            *ngIf="peutAnnuler(reservation)"
+            class="btn btn-danger btn-sm"
+            [disabled]="annulationEnCoursId === reservation.id"
+            (click)="annuler(reservation)">
+            <span *ngIf="annulationEnCoursId === reservation.id" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            Annuler
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

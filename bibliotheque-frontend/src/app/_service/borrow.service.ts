@@ -2,13 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Borrow } from '../_model/borrow';
+import { environment } from 'src/environments/environment.prod';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BorrowService {
 
-  private baseURL = "http://localhost:8080/borrow";
+  private baseURL = `${environment.apiUrl}/admin/borrows`;
 
   constructor(private httpClient: HttpClient) { }
 

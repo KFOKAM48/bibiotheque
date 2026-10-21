@@ -1,5 +1,4 @@
 package com.ibizabroker.bibliotheque.controller;
-
 import com.ibizabroker.bibliotheque.dao.UsersRepository;
 import com.ibizabroker.bibliotheque.entity.Users;
 import com.ibizabroker.bibliotheque.exceptions.NotFoundException;
@@ -22,8 +21,11 @@ public class AdminController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    // Etait auparavant sans controle d'acces (n'importe quel utilisateur authentifie
+    // pouvait creer un compte). Alignee sur les autres endpoints de gestion des
+    // utilisateurs : Admin et BIBLIOTHECAIRE.
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     @PostMapping("/users")
-//    @PreAuthorize("hasRole('Admin')")
     public Users addUserByAdmin(@RequestBody Users user) {
 //        Role role = new Role();
 ////        role.setRoleName(UserConstant.DEFAULT_ROLE);
@@ -39,19 +41,19 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    @PreAuthorize("hasRole('Admin')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     public List<Users> getAllUsers() {
         return usersRepository.findAll();
     }
 
-    @PreAuthorize("hasRole('Admin')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     @GetMapping("/users/{id}")
     public ResponseEntity<Users> getUserById(@PathVariable Integer id) {
         Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
         return ResponseEntity.ok(user);
     }
 
-    @PreAuthorize("hasRole('Admin')")
+    @PreAuthorize("hasAnyRole('Admin','BIBLIOTHECAIRE')")
     @PutMapping("/users/{id}")
     public ResponseEntity<Users> updateUser(@PathVariable Integer id, @RequestBody Users userDetails) {
         Users user = usersRepository.findById(id).orElseThrow(() -> new NotFoundException("User with id "+ id +" does not exist."));
