@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Users } from '../_model/users';
 import { UsersService } from '../_service/users.service';
+import { Roles } from '../_auth/roles';
 
 @Component({
   selector: 'app-registration',
@@ -11,18 +12,25 @@ import { UsersService } from '../_service/users.service';
 export class RegistrationComponent implements OnInit {
 
   user: Users = new Users();
+  saving = false;
+  errorMessage = '';
+  successMessage = '';
   constructor(private usersService: UsersService,
     private router: Router) { }
 
   ngOnInit(): void {
+    this.user.role = [{ roleName: Roles.adherent }];
   }
 
   saveUser() {
+    this.saving = true;
+    this.errorMessage = '';
     this.usersService.createUser(this.user).subscribe(data => {
-      console.log(data);
-      this.goToUsersList();
+      this.saving = false;
+      this.successMessage = 'Le compte a été créé avec succès.';
+      setTimeout(() => this.goToUsersList(), 700);
     },
-    error => console.log(error));
+    () => { this.saving = false; this.errorMessage = 'Le compte n’a pas pu être créé. Vérifiez que l’identifiant n’est pas déjà utilisé.'; });
   }
 
   goToUsersList() {
@@ -30,7 +38,6 @@ export class RegistrationComponent implements OnInit {
   }
 
   onSubmit() {
-    console.log(this.user);
     this.saveUser();
   }
 

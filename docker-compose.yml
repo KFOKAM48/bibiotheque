@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16
+    container_name: bibliotheque-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bibliotheque
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  adminer:
+    image: adminer:4
+    container_name: bibliotheque-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+
+volumes:
+  db-data:
