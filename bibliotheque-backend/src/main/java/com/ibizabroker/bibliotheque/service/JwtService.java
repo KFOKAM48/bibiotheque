@@ -58,6 +58,8 @@ public class JwtService implements UserDetailsService {
         }
     }
 
+    // private set getAuthority
+
     private Set getAuthority(Users user) {
         Set<SimpleGrantedAuthority> authorities = new HashSet<>();
         user.getRole().forEach(role -> {
